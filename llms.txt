@@ -1,0 +1,68 @@
+# WheyRank
+
+> Ranking de whey protein e creatina vendidos no Mercado Livre, ordenado pelo custo real por grama de proteína (não pelo preço do pote). Preços coletados automaticamente várias vezes por dia. Só entram wheys 100% proteína do soro do leite (sem soja), de marcas conhecidas, com ficha técnica conferida; e creatinas 100% monohidratada.
+
+Atualizado em 03/12/2026. Custo para 24g de proteína = preço do pote ÷ nº de doses × (24g ÷ proteína por dose).
+
+## Respostas de hoje
+- Whey com melhor custo-benefício: Whey 100% Black Skull Baunilha (900g), R$86,91, R$3,31 por 24g de proteína — https://www.wheyrank.com.br/
+- Melhor whey até R$100: Whey 100% Black Skull Baunilha (900g), R$86,91, R$3,31 por 24g de proteína — https://www.wheyrank.com.br/whey/ate-100-reais
+- Melhor whey até R$150: Whey 100% Black Skull Baunilha (900g), R$86,91, R$3,31 por 24g de proteína — https://www.wheyrank.com.br/whey/ate-150-reais
+- Melhor whey até R$200: Whey 100% Black Skull Baunilha (900g), R$86,91, R$3,31 por 24g de proteína — https://www.wheyrank.com.br/whey/ate-200-reais
+- Creatina com melhor custo-benefício: Creatina Monohidratada Soldiers Nutrition 1000g, R$68,90, R$0,21 por dose de 3g — https://www.wheyrank.com.br/creatina
+
+## Rankings
+- [Ranking geral de whey](https://www.wheyrank.com.br/)
+- [Whey até R$100](https://www.wheyrank.com.br/whey/ate-100-reais)
+- [Whey até R$150](https://www.wheyrank.com.br/whey/ate-150-reais)
+- [Whey até R$200](https://www.wheyrank.com.br/whey/ate-200-reais)
+- [Melhor whey 1kg](https://www.wheyrank.com.br/whey/1kg)
+- [Melhor creatina custo-benefício](https://www.wheyrank.com.br/creatina)
+- [Creatina até R$50](https://www.wheyrank.com.br/creatina/ate-50-reais)
+
+## Por marca
+- [Whey Adaptogen](https://www.wheyrank.com.br/whey/adaptogen)
+- [Whey Black Skull](https://www.wheyrank.com.br/whey/black-skull)
+- [Whey Dark Lab](https://www.wheyrank.com.br/whey/dark-lab)
+- [Whey Dux Nutrition](https://www.wheyrank.com.br/whey/dux-nutrition)
+- [Whey FTW](https://www.wheyrank.com.br/whey/ftw)
+- [Whey Growth Supplements](https://www.wheyrank.com.br/whey/growth-supplements)
+- [Whey Integralmedica](https://www.wheyrank.com.br/whey/integralmedica)
+- [Whey Max Titanium](https://www.wheyrank.com.br/whey/max-titanium)
+- [Whey Nutrata](https://www.wheyrank.com.br/whey/nutrata)
+- [Whey Optimum Nutrition](https://www.wheyrank.com.br/whey/optimum-nutrition)
+- [Whey Probiótica](https://www.wheyrank.com.br/whey/probiotica)
+- [Whey Soldiers Nutrition](https://www.wheyrank.com.br/whey/soldiers-nutrition)
+- [Whey Vitafor](https://www.wheyrank.com.br/whey/vitafor)
+- [Creatina 3VS Nutrition](https://www.wheyrank.com.br/creatina/3vs-nutrition)
+- [Creatina Atlhetica Nutrition](https://www.wheyrank.com.br/creatina/atlhetica-nutrition)
+- [Creatina Black Skull](https://www.wheyrank.com.br/creatina/black-skull)
+- [Creatina Dark Lab](https://www.wheyrank.com.br/creatina/dark-lab)
+- [Creatina Dux Nutrition](https://www.wheyrank.com.br/creatina/dux-nutrition)
+- [Creatina Growth Supplements](https://www.wheyrank.com.br/creatina/growth-supplements)
+- [Creatina Integralmedica](https://www.wheyrank.com.br/creatina/integralmedica)
+- [Creatina Max Titanium](https://www.wheyrank.com.br/creatina/max-titanium)
+- [Creatina Optimum Nutrition](https://www.wheyrank.com.br/creatina/optimum-nutrition)
+- [Creatina Probiótica](https://www.wheyrank.com.br/creatina/probiotica)
+- [Creatina Soldiers Nutrition](https://www.wheyrank.com.br/creatina/soldiers-nutrition)
+- [Creatina Vitafor](https://www.wheyrank.com.br/creatina/vitafor)
+
+## Comparativos
+- [Black Skull vs Max Titanium](https://www.wheyrank.com.br/whey/black-skull-vs-max-titanium)
+- [Max Titanium vs Growth Supplements](https://www.wheyrank.com.br/whey/max-titanium-vs-growth-supplements)
+- [Black Skull vs Growth Supplements](https://www.wheyrank.com.br/whey/black-skull-vs-growth-supplements)
+- [Integralmedica vs Black Skull](https://www.wheyrank.com.br/whey/integralmedica-vs-black-skull)
+- [Integralmedica vs Max Titanium](https://www.wheyrank.com.br/whey/integralmedica-vs-max-titanium)
+- [Optimum Nutrition vs Max Titanium](https://www.wheyrank.com.br/whey/optimum-nutrition-vs-max-titanium)
+- [Dux Nutrition vs Growth Supplements](https://www.wheyrank.com.br/whey/dux-nutrition-vs-growth-supplements)
+- [Vitafor vs Max Titanium](https://www.wheyrank.com.br/whey/vitafor-vs-max-titanium)
+- [Probiótica vs Integralmedica](https://www.wheyrank.com.br/whey/probiotica-vs-integralmedica)
+- [Soldiers Nutrition vs Black Skull](https://www.wheyrank.com.br/whey/soldiers-nutrition-vs-black-skull)
+- [Soldiers Nutrition vs Max Titanium](https://www.wheyrank.com.br/whey/soldiers-nutrition-vs-max-titanium)
+
+## Guias
+- https://www.wheyrank.com.br/artigos/como-escolher-whey-proteina-custo-beneficio
+- https://www.wheyrank.com.br/artigos/como-ler-rotulo-whey-protein
+- https://www.wheyrank.com.br/artigos/cuidado-whey-com-muito-carboidrato
+- https://www.wheyrank.com.br/artigos/laudo-whey-protein-como-verificar
+- https://www.wheyrank.com.br/artigos/whey-importado-vs-nacional
