@@ -647,7 +647,7 @@ function paginaRankingCreatina({ faqs, marcasCr }) {
     const emoji = ['🥇', '🥈', '🥉'][i] || pos;
     return `<div class="card"${i >= POR_PAG ? ' hidden' : ''}><div class="card-pos ${clase}">${emoji}</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(c.nome)} · ${esc(c.marca)} · ${c.peso_g}g</span>${c.nota ? `<span class="nota-ml"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>${Number(c.nota).toFixed(1)}</span>` : ''}</div>
-<div class="card-pills"><span class="pill highlight">100% monohidratada</span><span class="pill">~${c.doses} doses de 3g</span>${c.creapure ? '<span class="pill highlight">Creapure</span>' : ''}</div></div>
+<div class="card-pills"><span class="pill highlight">100% monohidratada</span><span class="pill">~${c.doses} doses de 3g</span>${c.creapure ? '<span class="pill highlight">Creapure</span>' : ''}</div>${sparkC(c)}</div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">${brl(c.preco)}</div><div class="pote-sub">pote · ${c.peso_g}g</div></div>
 <div class="meta-block"><div class="meta-label">por dose 3g</div><div class="meta-custo">${brl(c.dose3)}</div><div class="meta-sub">${brl(c.porGrama * 100)} / 100g</div></div>
 ${c.link_ml ? `<a href="${esc(c.link_ml)}" target="_blank" rel="noopener sponsored" class="btn-ml" ${dataAttrs(nomeCr(c), c.marca, pos, 'ranking')}>Mercado Livre →</a>` : ''}</div></div>`;
@@ -844,7 +844,7 @@ for (const p of paginasCr) { const { arquivo, html } = p(); fs.writeFileSync(arq
     const emoji = ['🥇', '🥈', '🥉'][i] || pos;
     return `<div class="card"><div class="card-pos ${clase}">${emoji}</div>
 <div class="card-info"><div class="card-name">${esc(w.nome)} · ${esc(w.marca)}${w.sabor ? ' · ' + esc(w.sabor) : ''}</div>
-<div class="card-pills">${w.perc < 50 ? `<span class="pill" style="border-color:rgba(255,92,92,.4);color:#ff5c5c;background:rgba(255,92,92,.07)">⚠ ${w.perc}% prot · muito carboidrato</span>` : `<span class="pill highlight">${w.perc}% prot</span>`}<span class="pill">${w.prot_por_dose}g / ${w.dose_g}g dose</span><span class="pill">${w.num_doses} doses</span></div></div>
+<div class="card-pills">${w.perc < 50 ? `<span class="pill" style="border-color:rgba(255,92,92,.4);color:#ff5c5c;background:rgba(255,92,92,.07)">⚠ ${w.perc}% prot · muito carboidrato</span>` : `<span class="pill highlight">${w.perc}% prot</span>`}<span class="pill">${w.prot_por_dose}g / ${w.dose_g}g dose</span><span class="pill">${w.num_doses} doses</span></div>${sparkW(w)}</div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">${brl(w.preco)}</div><div class="pote-sub">pacote · ${w.peso_g}g</div></div>
 <div class="meta-block"><div class="meta-label">p/ ${META}g prot</div><div class="meta-custo">${brl(w.custo)}</div></div>
 ${w.link_ml ? `<a href="${esc(w.link_ml)}" target="_blank" rel="noopener sponsored" class="btn-ml" ${dataAttrs(nomeProd(w), w.marca, pos, 'ranking')}>Mercado Livre →</a>` : ''}</div></div>`;
@@ -854,6 +854,17 @@ ${w.link_ml ? `<a href="${esc(w.link_ml)}" target="_blank" rel="noopener sponsor
 ${cards}
 </div>`);
 
+  {
+    const dados = {};
+    for (const w of todos) {
+      const h = historico['w' + w.id]; if (!h) continue;
+      const dias = Object.keys(h).sort().slice(-DIAS_PROMO);
+      const p = promo('w' + w.id, w.preco);
+      const ant = dias.filter(d => d < hojeISO).map(d => h[d]);
+      dados[w.id] = { p: dias.map(d => [diaMes(d), h[d]]), n: p ? +p.normal.toFixed(2) : null, k: p?.dias || 0, m: ant.length ? Math.min(...ant) : null };
+    }
+    if (html.includes('<!-- GERADO:HIST -->')) html = substituir(html, 'HIST', `<script>window.WR_HIST=${JSON.stringify(dados)};</script>`);
+  }
   if (html.includes('<!-- GERADO:RESPOSTA -->')) html = substituir(html, 'RESPOSTA', respostaRapida(frescos, 'Qual o whey com melhor custo-benefício hoje?'));
 
   const barato = [...frescos].sort((a, b) => a.preco - b.preco)[0];
