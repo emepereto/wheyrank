@@ -516,8 +516,12 @@ if (creatinas.length) {
     }
     return null;
   };
-  const kits = ORC.map(o => ({ orc: o, k: kit(o) })).filter(x => x.k);
+  // sem repetir o mesmo par em orçamentos maiores
+  const vistos = new Set();
+  const par = k => `${k.w.id}-${k.c.id}`;
+  const kits = ORC.map(o => ({ orc: o, k: kit(o) })).filter(x => x.k && !vistos.has(par(x.k)) && vistos.add(par(x.k)));
   const ideal = { w: frescos[0], c: creatinas[0], total: frescos[0].preco + creatinas[0].preco };
+  const cards = vistos.has(par(ideal)) ? kits : [...kits, { orc: 0, k: ideal }];
   const k0 = kits[0]?.k || ideal;
   const faqs = [
     { q: 'Qual o melhor kit de whey e creatina custo-benefício?', a: `Comprando separado, os líderes de custo-benefício hoje são o <strong>${esc(nomeProd(ideal.w))}</strong> (${brl(ideal.w.preco)}) e a <strong>${esc(nomeCr(ideal.c))}</strong> (${brl(ideal.c.preco)}): ${brl(ideal.total)} no total.` },
@@ -547,7 +551,7 @@ if (creatinas.length) {
   <div style="margin:-16px 0 24px;">${btnCr(k0.c, `Ver a creatina por ${brl(k0.c.preco)} →`, { pos: 2, local: 'resposta' })}</div>
   <p>Montamos o par escolhendo o <strong>whey com menor custo por grama de proteína</strong> e a <strong>creatina monohidratada com menor preço por grama</strong> que cabem em cada orçamento.</p>
   <div class="example-grid">
-    ${[...kits, { orc: 0, k: ideal }].map(card).join('\n    ')}
+    ${cards.map(card).join('\n    ')}
   </div>
   ${faqHTML(faqs)}
   ${linksRelacionados(url)}`,
