@@ -12,8 +12,8 @@ const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_KEY;
 const META = 24;              // g de proteína usados no cálculo padrão (igual à home)
 const DIAS_FRESCO = 30;       // produtos com preço mais velho que isso ficam fora das páginas geradas
-const FAIXAS = [100, 150, 200]; // páginas "melhor whey até R$X" (até R$150 é a que mais converte, via ChatGPT)
-const FAIXA_CR = 50;           // página "melhor creatina até R$X"
+const FAIXAS = [80, 100, 120, 150, 200]; // páginas "melhor whey até R$X" (até R$150 é a que mais converte, via ChatGPT)
+const FAIXAS_CR = [30, 50];     // páginas "melhor creatina até R$X"
 const INDEXNOW_KEY = 'c3f1a9e27b6d4e5f8a0b2c4d6e8f1a3b'; // arquivo /<chave>.txt na raiz (Bing/ChatGPT search)
 const COMPARATIVOS = [
   ['Black Skull', 'Max Titanium'],
@@ -27,6 +27,9 @@ const COMPARATIVOS = [
   ['Probiótica', 'Integralmedica'],
   ['Soldiers Nutrition', 'Black Skull'],
   ['Soldiers Nutrition', 'Max Titanium'],
+  ['Adaptogen', 'Black Skull'],
+  ['Adaptogen', 'Max Titanium'],
+  ['Dark Lab', 'Growth Supplements'],
 ];
 
 if (!SUPABASE_URL || !SUPABASE_KEY) { console.error('Defina SUPABASE_URL e SUPABASE_KEY'); process.exit(1); }
@@ -205,6 +208,76 @@ ${SCRIPT_GA}
 `;
 }
 
+// ── Creatina ───────────────────────────────────────────────
+// Todas são monohidratada pura, então o ranking justo é preço por grama de creatina.
+const crResp = await fetch(`${SUPABASE_URL}/rest/v1/creatinas?select=*&ativo=eq.true`, {
+  headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+});
+const creatinas = (crResp.ok ? await crResp.json() : [])
+  .filter(c => c.preco_atual && c.disponivel !== false && (hoje - new Date(c.preco_atualizado_em)) / 864e5 <= DIAS_FRESCO)
+  .map(c => {
+    const preco = Number(c.preco_atual);
+    return { ...c, preco, porGrama: preco / c.peso_g, dose3: (preco / c.peso_g) * 3, doses: Math.round(c.peso_g / 3) };
+  })
+  .sort((a, b) => a.porGrama - b.porGrama);
+const nomeCr = c => `${c.nome} ${c.marca} ${c.peso_g}g${c.creapure ? ' (Creapure)' : ''}`;
+const btnCr = (c, txt = 'Comprar →', { pos = 0, local = '' } = {}) => c.link_ml ? `<a href="${esc(c.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomeCr(c), c.marca, pos, local)}>${txt}</a>` : '';
+const ultimaCr = creatinas.map(c => c.preco_atualizado_em).filter(Boolean).sort().pop();
+function respostaRapidaCr(lista, pergunta) {
+  const a = lista[0];
+  const b = lista.find(c => c.marca !== a.marca);
+  return blocoRR({
+    data: dataBR(ultimaCr), link: a.link_ml, nome: nomeCr(a), marca: a.marca,
+    texto: `<strong>${pergunta}</strong> Pelo preço por grama, hoje é a <strong>${esc(nomeCr(a))}</strong>: <strong>${brl(a.preco)}</strong> no Mercado Livre, ou ${brl(a.dose3)} por dose de 3g (~${a.doses} doses no pote).${b ? ` Se preferir outra marca, a melhor opção é a ${esc(nomeCr(b))}, por ${brl(b.preco)}.` : ''}`,
+    btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
+    nota: `Preço coletado em ${dataBR(ultimaCr)}. ${NOTA_ML.replace('potes', 'unidades')}`,
+  });
+}
+
+function tabelaCr(lista) {
+  return `<div class="tabela-wrap"><table class="tabela">
+<thead><tr><th>#</th><th>Creatina</th><th>Pote</th><th>Por dose de 3g</th><th>R$/100g</th><th></th></tr></thead>
+<tbody>
+${lista.map((c, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomeCr(c))}</strong><br><small>~${c.doses} doses de 3g · monohidratada pura</small></td><td>${brl(c.preco)}</td><td class="custo">${brl(c.dose3)}</td><td>${brl(c.porGrama * 100)}</td><td>${btnCr(c, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
+</tbody></table></div>
+<p class="nota-tab">Preços do Mercado Livre coletados em ${dataBR(ultimaCr)}; podem variar. Todas as creatinas da lista são 100% monohidratada, então comparamos o preço por grama.</p>`;
+}
+const itemListCr = (lista, nome) => ({
+  '@type': 'ItemList', name: nome, itemListOrder: 'https://schema.org/ItemListOrderAscending',
+  numberOfItems: Math.min(lista.length, 10),
+  itemListElement: lista.slice(0, 10).map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: nomeCr(c) })),
+});
+
+// ── Histórico de preços (menor preço de cada dia por produto) ──
+// O scraper só guarda o preço atual no Supabase; o histórico fica no repositório (commitado pelo Actions).
+// Formato: { "w<id>" | "c<id>": { "AAAA-MM-DD": preco } }. Usado na página de promoções.
+const ARQ_HIST = 'dados/historico-precos.json';
+const historico = fs.existsSync(ARQ_HIST) ? JSON.parse(fs.readFileSync(ARQ_HIST, 'utf8')) : {};
+{
+  const registrar = (chave, preco) => { const h = (historico[chave] ||= {}); h[hojeISO] = Math.min(h[hojeISO] ?? Infinity, preco); };
+  frescos.forEach(w => registrar('w' + w.id, w.preco));
+  creatinas.forEach(c => registrar('c' + c.id, c.preco));
+  const limite = new Date(hoje - 120 * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const linhas = Object.keys(historico).sort().map(k => {
+    const dias = Object.fromEntries(Object.entries(historico[k]).filter(([d]) => d >= limite).sort());
+    historico[k] = dias;
+    return `  ${JSON.stringify(k)}: ${JSON.stringify(dias)}`;
+  });
+  fs.mkdirSync('dados', { recursive: true });
+  fs.writeFileSync(ARQ_HIST, `{\n${linhas.join(',\n')}\n}\n`);
+}
+const DIAS_PROMO = 30, MIN_DIAS_PROMO = 5, DESCONTO_PROMO = 0.08;
+// Compara o preço de hoje com a mediana dos dias anteriores (mediana ignora leituras estranhas isoladas).
+function promo(chave, precoHoje) {
+  const desde = new Date(hoje - DIAS_PROMO * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const h = historico[chave] || {};
+  const vals = Object.keys(h).filter(d => d < hojeISO && d >= desde).map(d => h[d]).sort((a, b) => a - b);
+  if (vals.length < MIN_DIAS_PROMO) return null;
+  const m = vals.length / 2;
+  const normal = vals.length % 2 ? vals[Math.floor(m)] : (vals[m - 1] + vals[m]) / 2;
+  return { normal, desconto: 1 - precoHoje / normal, dias: vals.length, menor: precoHoje < vals[0] };
+}
+
 // ── Páginas geradas ────────────────────────────────────────
 const geradas = []; // { url, titulo, curto }
 const porMarca = {};
@@ -232,7 +305,7 @@ for (const m of marcas) {
     url,
     html: pagina({
       url, tag: 'Ranking por marca',
-      titulo: `Whey ${m}: preço e custo-benefício (${MesAno})`,
+      titulo: `Whey ${m} é bom? Preço e custo-benefício (${MesAno})`,
       descricao: `Compare os wheys ${m}: preço atualizado no Mercado Livre, % de proteína e custo real por grama. Melhor opção hoje: ${nomeProd(melhor)} a ${brl(melhor.preco)}.`,
       h1: `Whey <em>${esc(m)}</em>: qual vale mais a pena?`,
       corpo: `  ${respostaRapida(lista, `Qual o whey ${esc(m)} com melhor custo-benefício?`)}
@@ -352,6 +425,176 @@ for (const [a, b] of COMPARATIVOS) {
   }));
 }
 
+// Promoções do dia: preço de hoje x preço normal (mediana dos últimos 30 dias, do histórico)
+{
+  const url = '/whey/promocao';
+  const pct = x => `${Math.round(x * 100)}%`;
+  const wp = frescos.map(w => ({ w, p: promo('w' + w.id, w.preco) })).filter(x => x.p);
+  const cp = creatinas.map(c => ({ c, p: promo('c' + c.id, c.preco) })).filter(x => x.p);
+  const emPromo = wp.filter(x => x.p.desconto >= DESCONTO_PROMO).sort((a, b) => b.p.desconto - a.p.desconto);
+  const crPromo = cp.filter(x => x.p.desconto >= DESCONTO_PROMO).sort((a, b) => b.p.desconto - a.p.desconto);
+  const temHist = wp.length >= 5;
+  const dataHoje = dataBR(ultimaColeta);
+  const linhaW = ({ w, p }, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${brl(w.custo)} por ${META}g de proteína${p.menor ? ' · <span style="color:#c8f135">menor preço em ' + p.dias + ' dias</span>' : ''}</small></td><td><strong>${brl(w.preco)}</strong></td><td>${brl(p.normal)}</td><td class="custo">-${pct(p.desconto)}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'promo' })}</td></tr>`;
+  const linhaC = ({ c, p }, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomeCr(c))}</strong><br><small>${brl(c.dose3)} por dose de 3g</small></td><td><strong>${brl(c.preco)}</strong></td><td>${brl(p.normal)}</td><td class="custo">-${pct(p.desconto)}</td><td>${btnCr(c, 'Comprar →', { pos: i + 1, local: 'promo' })}</td></tr>`;
+  const tab = (linhas, rot) => `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>#</th><th>${rot}</th><th>Hoje</th><th>Preço normal</th><th>Queda</th><th></th></tr></thead><tbody>
+${linhas.join('\n')}
+</tbody></table></div>`;
+  const top = emPromo[0];
+  const rr = top
+    ? blocoRR({ data: dataHoje, link: top.w.link_ml, nome: nomeProd(top.w), marca: top.w.marca,
+        texto: `<strong>Tem whey em promoção hoje?</strong> Sim: ${emPromo.length === 1 ? '1 whey está' : `${emPromo.length} wheys estão`} pelo menos ${pct(DESCONTO_PROMO)} abaixo do preço normal. A maior queda é do <strong>${esc(nomeProd(top.w))}</strong>: <strong>${brl(top.w.preco)}</strong>, contra ${brl(top.p.normal)} normalmente (-${pct(top.p.desconto)}).`,
+        btnTxt: `Ver ${esc(top.w.marca)} por ${brl(top.w.preco)} no Mercado Livre →`,
+        nota: `"Preço normal" = mediana dos preços diários dos últimos ${DIAS_PROMO} dias no Mercado Livre. ${NOTA_ML}` })
+    : respostaRapida(frescos, `Tem whey em promoção hoje? ${temHist ? `Nenhum whey está ${pct(DESCONTO_PROMO)} ou mais abaixo do preço normal hoje.` : 'Ainda estamos juntando o histórico de preços para comparar.'} O melhor custo-benefício do dia:`);
+  const faqs = [
+    { q: 'Tem whey em promoção hoje?', a: top ? `Sim. Em ${dataHoje}, ${emPromo.slice(0, 3).map(x => `${esc(nomeProd(x.w))} por ${brl(x.w.preco)} (-${pct(x.p.desconto)})`).join('; ')}.` : `Em ${dataHoje}, nenhum whey que acompanhamos está pelo menos ${pct(DESCONTO_PROMO)} abaixo do preço normal. O melhor custo-benefício continua sendo o ${esc(nomeProd(frescos[0]))}, por ${brl(frescos[0].preco)}.` },
+    { q: 'Como saber se a promoção de whey é de verdade?', a: `Compare com o preço dos dias anteriores, não com o preço "riscado" do anúncio. Aqui o preço normal é a mediana dos preços diários dos últimos ${DIAS_PROMO} dias no Mercado Livre, e só chamamos de promoção quando o preço de hoje está pelo menos ${pct(DESCONTO_PROMO)} abaixo dele.` },
+    { q: 'Quando o whey fica mais barato?', a: 'Os preços mudam toda semana. Datas como Black Friday, Dia do Consumidor (15/03) e as campanhas mensais do Mercado Livre costumam ter quedas, mas nem todo produto baixa. Esta página é atualizada várias vezes por dia.' },
+  ];
+  geradas.unshift({ url, curto: 'Whey em promoção hoje', tipo: 'promo' });
+  paginas.push(() => ({
+    url,
+    html: pagina({
+      url, tag: 'Promoções do dia',
+      titulo: `Whey em promoção hoje (${dataHoje}): preços abaixo do normal no Mercado Livre`,
+      descricao: top ? `Hoje ${emPromo.length} whey(s) abaixo do preço normal. Maior queda: ${nomeProd(top.w)} por ${brl(top.w.preco)} (-${pct(top.p.desconto)}). Comparamos com o histórico de preços, não com o preço riscado.` : `Wheys abaixo do preço normal hoje no Mercado Livre, comparados com o histórico de preços de ${DIAS_PROMO} dias. Atualizado várias vezes por dia.`,
+      h1: `Whey em <em>promoção hoje</em>`,
+      corpo: `  ${rr}
+  <p>Comparamos o preço de hoje de cada whey com o <strong>preço normal</strong> dele (a mediana dos preços diários dos últimos ${DIAS_PROMO} dias). Assim dá para ver quem baixou de verdade, sem cair no preço "riscado" do anúncio.</p>
+  ${emPromo.length ? `<h2>Wheys abaixo do preço normal</h2>\n  ${tab(emPromo.map(linhaW), 'Whey')}` : `<p><strong>Hoje nenhum whey está ${pct(DESCONTO_PROMO)} ou mais abaixo do preço normal.</strong> ${temHist ? 'Veja abaixo os melhores custo-benefício do dia.' : 'O histórico de preços começou em novembro de 2026; a comparação fica mais precisa a cada dia.'}</p>\n  ${top3Box(frescos)}`}
+  ${crPromo.length ? `<h2>Creatinas abaixo do preço normal</h2>\n  ${tab(crPromo.map(linhaC), 'Creatina')}` : ''}
+  ${faqHTML(faqs)}
+  ${linksRelacionados(url)}`,
+      ld: [faqLD(faqs), itemListLD(emPromo.length ? emPromo.map(x => x.w) : frescos, 'Whey em promoção hoje')],
+    }),
+  }));
+}
+
+// Por sabor (só sabores com pelo menos 5 opções)
+{
+  const porSabor = {};
+  frescos.filter(w => w.sabor).forEach(w => (porSabor[w.sabor] ||= []).push(w));
+  for (const [sabor, lista] of Object.entries(porSabor).filter(([, l]) => l.length >= 5)) {
+    const s = sabor.toLowerCase();
+    const url = `/whey/sabor-${slug(sabor)}`;
+    const faqs = [
+      { q: `Qual o melhor whey sabor ${s}?`, a: `Pelo custo por grama de proteína, hoje é o <strong>${esc(nomeProd(lista[0]))}</strong>: ${brl(lista[0].preco)} o pote de ${lista[0].peso_g}g, ou ${brl(lista[0].custo)} para cada ${META}g de proteína.` },
+      { q: `Qual o whey sabor ${s} mais barato?`, a: (b => `O pote mais barato é o ${esc(nomeProd(b))} (${b.peso_g}g), por ${brl(b.preco)}.`)([...lista].sort((a, b) => a.preco - b.preco)[0]) },
+      { q: `Quais marcas têm whey sabor ${s}?`, a: [...new Set(lista.map(w => w.marca))].join(', ') + `: ${lista.length} opções no ranking.` },
+    ];
+    geradas.push({ url, curto: `Whey sabor ${s}`, tipo: 'sabor' });
+    paginas.push(() => ({
+      url,
+      html: pagina({
+        url, tag: 'Por sabor',
+        titulo: `Melhor whey sabor ${s} custo-benefício (${MesAno})`,
+        descricao: `Hoje o melhor whey sabor ${s} é o ${nomeProd(lista[0])} (${brl(lista[0].preco)}). ${lista.length} wheys sabor ${s} ranqueados pelo custo real por grama de proteína.`,
+        h1: `Melhor whey sabor <em>${esc(s)}</em>`,
+        corpo: `  ${respostaRapida(lista, `Qual o melhor whey sabor ${esc(s)}?`)}
+  <p>Todos os wheys sabor <strong>${esc(s)}</strong> do ranking, ordenados pelo custo real de proteína: quanto você paga por cada ${META}g de proteína, e não só o preço do pote.</p>
+  ${top3Box(lista)}
+  <h2>Ranking de whey sabor ${esc(s)}</h2>
+  ${tabela(lista)}
+  ${faqHTML(faqs)}
+  ${linksRelacionados(url)}`,
+        ld: [faqLD(faqs), itemListLD(lista, `Melhor whey sabor ${s}`)],
+      }),
+    }));
+  }
+}
+
+// Kit whey + creatina por orçamento
+if (creatinas.length) {
+  const url = '/whey/kit-whey-e-creatina';
+  const ORC = [150, 200, 250];
+  // Para cada orçamento: o whey de melhor custo que ainda deixa espaço para uma creatina, + a creatina de melhor preço/grama que cabe.
+  const kit = orc => {
+    for (const w of frescos) {
+      const c = creatinas.find(c => w.preco + c.preco <= orc);
+      if (c) return { w, c, total: w.preco + c.preco };
+    }
+    return null;
+  };
+  const kits = ORC.map(o => ({ orc: o, k: kit(o) })).filter(x => x.k);
+  const ideal = { w: frescos[0], c: creatinas[0], total: frescos[0].preco + creatinas[0].preco };
+  const k0 = kits[0]?.k || ideal;
+  const faqs = [
+    { q: 'Qual o melhor kit de whey e creatina custo-benefício?', a: `Comprando separado, os líderes de custo-benefício hoje são o <strong>${esc(nomeProd(ideal.w))}</strong> (${brl(ideal.w.preco)}) e a <strong>${esc(nomeCr(ideal.c))}</strong> (${brl(ideal.c.preco)}): ${brl(ideal.total)} no total.` },
+    ...kits.map(({ orc, k }) => ({ q: `Qual o melhor whey e creatina até R$${orc}?`, a: `${esc(nomeProd(k.w))} (${brl(k.w.preco)}) + ${esc(nomeCr(k.c))} (${brl(k.c.preco)}) = ${brl(k.total)}.` })),
+    { q: 'Vale a pena comprar kit pronto de whey e creatina?', a: 'Só se o preço do kit for menor que a soma dos dois separados. Muitas vezes montar o próprio par, escolhendo o melhor custo de cada um, sai mais barato e você escolhe as marcas.' },
+  ];
+  const card = ({ orc, k }) => `<div class="example-card">
+      <div class="example-card-label">${orc ? `Até R$${orc}` : 'Melhor custo-benefício'}</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:6px;">🥛 ${esc(nomeProd(k.w))} · ${brl(k.w.preco)}</div>
+      <div style="margin-bottom:10px;">${btnML(k.w, `Whey por ${brl(k.w.preco)} →`, { pos: 1, local: 'kit' })}</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:6px;">⚡ ${esc(nomeCr(k.c))} · ${brl(k.c.preco)}</div>
+      <div style="margin-bottom:10px;">${btnCr(k.c, `Creatina por ${brl(k.c.preco)} →`, { pos: 2, local: 'kit' })}</div>
+      <div class="example-card-price">${brl(k.total)}</div>
+      <div class="example-card-detail">total dos dois</div>
+    </div>`;
+  geradas.push({ url, curto: 'Kit whey + creatina', tipo: 'kit' });
+  paginas.push(() => ({
+    url,
+    html: pagina({
+      url, tag: 'Whey + creatina',
+      titulo: `Melhor kit whey e creatina custo-benefício (${MesAno})`,
+      descricao: `Melhor combinação de whey e creatina por orçamento, com preços do Mercado Livre de hoje. Até R$${ORC[0]}: ${nomeProd(k0.w)} + ${nomeCr(k0.c)} por ${brl(k0.total)}.`,
+      h1: `Kit <em>whey + creatina</em>: o melhor por orçamento`,
+      corpo: `  ${blocoRR({ data: dataBR(ultimaColeta), link: k0.w.link_ml, nome: nomeProd(k0.w), marca: k0.w.marca,
+        texto: `<strong>Qual o melhor kit de whey e creatina?</strong> ${kits[0] ? `Até R$${kits[0].orc}, ` : ''}o melhor par hoje é o <strong>${esc(nomeProd(k0.w))}</strong> (${brl(k0.w.preco)}) com a <strong>${esc(nomeCr(k0.c))}</strong> (${brl(k0.c.preco)}): <strong>${brl(k0.total)}</strong> no total, comprando separado no Mercado Livre.`,
+        btnTxt: `Ver o whey por ${brl(k0.w.preco)} no Mercado Livre →`, nota: `Preços de ${dataBR(ultimaColeta)}. A creatina fica no botão logo abaixo. ${NOTA_ML}` })}
+  <div style="margin:-16px 0 24px;">${btnCr(k0.c, `Ver a creatina por ${brl(k0.c.preco)} →`, { pos: 2, local: 'resposta' })}</div>
+  <p>Montamos o par escolhendo o <strong>whey com menor custo por grama de proteína</strong> e a <strong>creatina monohidratada com menor preço por grama</strong> que cabem em cada orçamento.</p>
+  <div class="example-grid">
+    ${[...kits, { orc: 0, k: ideal }].map(card).join('\n    ')}
+  </div>
+  ${faqHTML(faqs)}
+  ${linksRelacionados(url)}`,
+      ld: [faqLD(faqs)],
+    }),
+  }));
+}
+
+// Preço por grama de proteína (o critério do site, como resposta direta)
+{
+  const url = '/whey/preco-por-grama-de-proteina';
+  const g = w => w.custo / META;
+  const l = frescos[0];
+  const media = frescos.reduce((s, w) => s + g(w), 0) / frescos.length;
+  const caro = frescos[frescos.length - 1];
+  const faqs = [
+    { q: 'Quanto custa 1g de proteína no whey?', a: `Hoje vai de <strong>${brl(g(l))}</strong> (${esc(nomeProd(l))}) a ${brl(g(caro))} (${esc(nomeProd(caro))}) por grama de proteína. A média dos ${frescos.length} wheys que acompanhamos é ${brl(media)}.` },
+    { q: 'Como calcular o preço por grama de proteína do whey?', a: `Divida o preço do pote pela proteína total do pote. Proteína total = proteína por dose × número de doses. Exemplo: ${esc(nomeProd(l))} custa ${brl(l.preco)} e tem ${l.prot_por_dose}g × ${l.num_doses} doses = ${Math.round(l.prot_por_dose * l.num_doses)}g de proteína, ou seja, ${brl(g(l))} por grama.` },
+    { q: 'Qual o whey mais barato por grama de proteína?', a: `Hoje é o <strong>${esc(nomeProd(l))}</strong>, a ${brl(g(l))} por grama de proteína (${brl(l.preco)} o pote).` },
+    { q: 'Por que não comparar só o preço do pote?', a: 'Porque cada whey tem uma quantidade diferente de proteína por dose e de doses por pote. Um pote mais barato pode entregar menos proteína e sair mais caro por grama.' },
+  ];
+  const tabG = `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>#</th><th>Whey</th><th>Pote</th><th>Proteína no pote</th><th>R$ por g de proteína</th><th></th></tr></thead><tbody>
+${frescos.slice(0, 15).map((w, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${w.prot_por_dose}g por dose de ${w.dose_g}g</small></td><td>${brl(w.preco)}</td><td>${Math.round(w.prot_por_dose * w.num_doses)}g</td><td class="custo">${brl(g(w))}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
+</tbody></table></div>`;
+  geradas.push({ url, curto: 'Preço por grama de proteína', tipo: 'conceito' });
+  paginas.push(() => ({
+    url,
+    html: pagina({
+      url, tag: 'Como comparar',
+      titulo: `Quanto custa 1g de proteína no whey? Ranking por preço por grama (${MesAno})`,
+      descricao: `Hoje o grama de proteína no whey custa de ${brl(g(l))} a ${brl(g(caro))}. Veja o cálculo e o ranking dos wheys pelo preço por grama de proteína, com preços do Mercado Livre.`,
+      h1: `Quanto custa <em>1g de proteína</em> no whey?`,
+      corpo: `  ${blocoRR({ data: dataBR(ultimaColeta), link: l.link_ml, nome: nomeProd(l), marca: l.marca,
+        texto: `<strong>Quanto custa 1g de proteína no whey?</strong> Hoje, de <strong>${brl(g(l))}</strong> a ${brl(g(caro))}. O mais barato por grama é o <strong>${esc(nomeProd(l))}</strong>: ${brl(l.preco)} o pote com ${Math.round(l.prot_por_dose * l.num_doses)}g de proteína. A média dos ${frescos.length} wheys que acompanhamos é ${brl(media)} por grama.`,
+        btnTxt: `Ver ${esc(l.marca)} por ${brl(l.preco)} no Mercado Livre →`, nota: `Preços de ${dataBR(ultimaColeta)}. ${NOTA_ML}` })}
+  <h2>Como calcular</h2>
+  <p><strong>Preço por grama de proteína = preço do pote ÷ (proteína por dose × número de doses).</strong> É a forma justa de comparar wheys: um pote mais barato pode ter menos proteína por dose, menos doses, ou as duas coisas.</p>
+  <p>Exemplo com o líder de hoje: ${brl(l.preco)} ÷ (${l.prot_por_dose}g × ${l.num_doses} doses) = <strong>${brl(g(l))} por grama</strong>, ou ${brl(l.custo)} para cada ${META}g de proteína (uma dose típica).</p>
+  <h2>Os 15 wheys mais baratos por grama de proteína</h2>
+  ${tabG}
+  ${faqHTML(faqs)}
+  ${linksRelacionados(url)}`,
+      ld: [faqLD(faqs), itemListLD(frescos, 'Whey por preço por grama de proteína')],
+    }),
+  }));
+}
+
 // Escreve páginas (limpa as antigas geradas)
 fs.rmSync('whey', { recursive: true, force: true });
 fs.mkdirSync('whey');
@@ -359,46 +602,6 @@ for (const p of paginas) {
   const { url, html } = p();
   fs.writeFileSync(path.join('whey', url.replace('/whey/', '') + '.html'), html);
 }
-
-// ── Creatina ───────────────────────────────────────────────
-// Todas são monohidratada pura, então o ranking justo é preço por grama de creatina.
-const crResp = await fetch(`${SUPABASE_URL}/rest/v1/creatinas?select=*&ativo=eq.true`, {
-  headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
-});
-const creatinas = (crResp.ok ? await crResp.json() : [])
-  .filter(c => c.preco_atual && c.disponivel !== false && (hoje - new Date(c.preco_atualizado_em)) / 864e5 <= DIAS_FRESCO)
-  .map(c => {
-    const preco = Number(c.preco_atual);
-    return { ...c, preco, porGrama: preco / c.peso_g, dose3: (preco / c.peso_g) * 3, doses: Math.round(c.peso_g / 3) };
-  })
-  .sort((a, b) => a.porGrama - b.porGrama);
-const nomeCr = c => `${c.nome} ${c.marca} ${c.peso_g}g${c.creapure ? ' (Creapure)' : ''}`;
-const btnCr = (c, txt = 'Comprar →', { pos = 0, local = '' } = {}) => c.link_ml ? `<a href="${esc(c.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomeCr(c), c.marca, pos, local)}>${txt}</a>` : '';
-const ultimaCr = creatinas.map(c => c.preco_atualizado_em).filter(Boolean).sort().pop();
-function respostaRapidaCr(lista, pergunta) {
-  const a = lista[0];
-  const b = lista.find(c => c.marca !== a.marca);
-  return blocoRR({
-    data: dataBR(ultimaCr), link: a.link_ml, nome: nomeCr(a), marca: a.marca,
-    texto: `<strong>${pergunta}</strong> Pelo preço por grama, hoje é a <strong>${esc(nomeCr(a))}</strong>: <strong>${brl(a.preco)}</strong> no Mercado Livre, ou ${brl(a.dose3)} por dose de 3g (~${a.doses} doses no pote).${b ? ` Se preferir outra marca, a melhor opção é a ${esc(nomeCr(b))}, por ${brl(b.preco)}.` : ''}`,
-    btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
-    nota: `Preço coletado em ${dataBR(ultimaCr)}. ${NOTA_ML.replace('potes', 'unidades')}`,
-  });
-}
-
-function tabelaCr(lista) {
-  return `<div class="tabela-wrap"><table class="tabela">
-<thead><tr><th>#</th><th>Creatina</th><th>Pote</th><th>Por dose de 3g</th><th>R$/100g</th><th></th></tr></thead>
-<tbody>
-${lista.map((c, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomeCr(c))}</strong><br><small>~${c.doses} doses de 3g · monohidratada pura</small></td><td>${brl(c.preco)}</td><td class="custo">${brl(c.dose3)}</td><td>${brl(c.porGrama * 100)}</td><td>${btnCr(c, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
-</tbody></table></div>
-<p class="nota-tab">Preços do Mercado Livre coletados em ${dataBR(ultimaCr)}; podem variar. Todas as creatinas da lista são 100% monohidratada, então comparamos o preço por grama.</p>`;
-}
-const itemListCr = (lista, nome) => ({
-  '@type': 'ItemList', name: nome, itemListOrder: 'https://schema.org/ItemListOrderAscending',
-  numberOfItems: Math.min(lista.length, 10),
-  itemListElement: lista.slice(0, 10).map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: nomeCr(c) })),
-});
 
 // Página /creatina no MESMO padrão visual da home do whey (abas, cards, "ver mais")
 const CSS_HOME = fs.readFileSync('index.html', 'utf8').match(/<style>([\s\S]*?)<\/style>/)[1];
@@ -562,8 +765,10 @@ if (creatinas.length >= 3) {
   }
 
   // Faixa de preço da creatina
+  for (const FAIXA_CR of FAIXAS_CR) {
   const ate = creatinas.filter(c => c.preco <= FAIXA_CR);
-  if (ate.length >= 3) {
+  if (ate.length < 3) continue;
+  {
     const u = `/creatina/ate-${FAIXA_CR}-reais`;
     const fq = [
       { q: `Qual a melhor creatina até R$${FAIXA_CR}?`, a: `Pelo preço por grama, hoje é a <strong>${esc(nomeCr(ate[0]))}</strong>: ${brl(ate[0].preco)}, ou ${brl(ate[0].dose3)} por dose de 3g.` },
@@ -587,6 +792,7 @@ if (creatinas.length >= 3) {
         ld: [faqLD(fq), itemListCr(ate, `Melhor creatina até R$${FAIXA_CR}`)],
       }),
     }));
+  }
   }
 }
 fs.rmSync('creatina', { recursive: true, force: true });
@@ -632,6 +838,10 @@ ${cards}
     marca: ['Marca', g => 'Melhor whey ' + g.curto.replace('Whey ', ''), 'Preço e custo real de cada sabor'],
     faixa: ['Faixa de preço', g => g.curto, 'Os melhores para gastar pouco'],
     kg: ['Pote grande', g => g.curto, 'Potes de 1kg pelo custo real de proteína'],
+    promo: ['Hoje', g => g.curto, 'Quem está abaixo do preço normal'],
+    sabor: ['Sabor', g => g.curto, 'O melhor custo de cada sabor'],
+    kit: ['Combo', g => g.curto, 'O melhor par por orçamento'],
+    conceito: ['Como comparar', g => g.curto, 'Quanto custa 1g de proteína hoje'],
     'creatina-faixa': ['Creatina', g => g.curto, 'As melhores para gastar pouco'],
     vs: ['Comparativo', g => g.curto, 'Qual compensa mais hoje'],
     creatina: ['Novo · Creatina', g => g.curto, 'Ranking por preço por grama de creatina pura'],
@@ -765,7 +975,11 @@ ${c1 ? `- Creatina com melhor custo-benefício: ${nomeCr(c1)}, ${brl(c1.preco)},
 
 ## Rankings
 - [Ranking geral de whey](${SITE}/)
+${porTipo('promo')}
 ${porTipo('faixa')}
+${porTipo('sabor')}
+${porTipo('kit')}
+${porTipo('conceito')}
 ${porTipo('kg')}
 ${porTipo('creatina')}
 ${porTipo('creatina-faixa')}
