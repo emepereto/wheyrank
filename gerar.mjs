@@ -90,7 +90,7 @@ function tabela(lista, { mostrarPos = true } = {}) {
   return `<div class="tabela-wrap"><table class="tabela">
 <thead><tr>${mostrarPos ? '<th>#</th>' : ''}<th>Produto</th><th>Pote</th><th>Proteína</th><th>Custo p/ ${META}g prot</th><th></th></tr></thead>
 <tbody>
-${lista.map((w, i) => `<tr>${mostrarPos ? `<td class="pos">${i + 1}º</td>` : ''}<td><strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${w.prot_por_dose}g prot/dose de ${w.dose_g}g</small></td><td>${brl(w.preco)}</td><td>${w.perc}%${w.perc < 50 ? " ⚠ muito carboidrato" : ""}</td><td class="custo">${brl(w.custo)}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
+${lista.map((w, i) => `<tr>${mostrarPos ? `<td class="pos">${i + 1}º</td>` : ''}<td><strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${w.prot_por_dose}g prot/dose de ${w.dose_g}g</small><br>${sparkW(w)}</td><td>${brl(w.preco)}</td><td>${w.perc}%${w.perc < 50 ? " ⚠ muito carboidrato" : ""}</td><td class="custo">${brl(w.custo)}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
 </tbody></table></div>
 <p class="nota-tab">Preços do Mercado Livre coletados em ${dataBR(ultimaColeta)}; podem variar. Custo = preço do pote ÷ nº de doses × (${META}g ÷ proteína por dose).</p>`;
 }
@@ -102,7 +102,7 @@ function top3Box(lista, titulo = `Top 3 custo-benefício hoje`) {
   <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:#c8f135;letter-spacing:.5px;margin-bottom:10px;">${titulo}</div>
   ${t.map((w, i) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:${i ? '1px solid #2e2f35' : 'none'};flex-wrap:wrap;">
     <span style="font-size:20px;">${medalha[i]}</span>
-    <span style="flex:1;min-width:160px;color:#e8e9ec;font-size:14px;font-weight:600;">${esc(nomeProd(w))}<br><span style="color:#7a7c84;font-size:12px;font-weight:400;">${brl(w.preco)} · ${brl(w.custo)} por ${META}g de proteína</span></span>
+    <span style="flex:1;min-width:160px;color:#e8e9ec;font-size:14px;font-weight:600;">${esc(nomeProd(w))}<br><span style="color:#7a7c84;font-size:12px;font-weight:400;">${brl(w.preco)} · ${brl(w.custo)} por ${META}g de proteína</span><br>${sparkW(w)}</span>
     ${w.link_ml ? `<a href="${esc(w.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomeProd(w), w.marca, i + 1, 'top3')} style="background:#ffe600;color:#111;font-weight:700;font-size:12px;padding:8px 14px;border-radius:6px;text-decoration:none;white-space:nowrap;">Ver por ${brl(w.preco)} →</a>` : ''}
   </div>`).join('\n  ')}
   <div style="color:#7a7c84;font-size:11px;margin-top:8px;">Preços de ${dataBR(ultimaColeta)}. Links de afiliado: você paga o mesmo e apoia o site. <a href="/" style="color:#c8f135;">Ver ranking completo</a></div>
@@ -114,10 +114,11 @@ ${SCRIPT_GA}`;
 // É o trecho que assistentes de IA (ChatGPT etc.) citam, e o botão grande atende quem já chega decidido.
 const ESTILO_RR = `background:#18191d;border:1px solid rgba(200,241,53,.45);border-radius:12px;padding:16px 18px;margin:20px 0 28px;`;
 const ESTILO_RR_BTN = `display:block;text-align:center;background:#ffe600;color:#111;font-weight:700;font-size:15px;padding:13px 16px;border-radius:8px;text-decoration:none;margin:12px 0 8px;`;
-function blocoRR({ data, texto, link, btnTxt, nome, marca, nota }) {
+function blocoRR({ data, texto, link, btnTxt, nome, marca, nota, grafico = '' }) {
   return `<div class="resposta-rapida" style="${ESTILO_RR}">
   <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:#c8f135;letter-spacing:.5px;margin-bottom:6px;">Resposta rápida · ${data}</div>
   <p style="margin:0;color:#e8e9ec;">${texto}</p>
+  ${grafico ? `<div style="margin-top:10px;">${grafico}</div>` : ''}
   ${link ? `<a href="${esc(link)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nome, marca, 1, 'resposta')} style="${ESTILO_RR_BTN}">${btnTxt}</a>` : ''}
   <div style="color:#7a7c84;font-size:11px;">${nota}</div>
 </div>`;
@@ -127,7 +128,7 @@ function respostaRapida(lista, pergunta) {
   const a = lista[0];
   const b = lista.find(w => w.marca !== a.marca);
   return blocoRR({
-    data: dataBR(ultimaColeta), link: a.link_ml, nome: nomeProd(a), marca: a.marca,
+    data: dataBR(ultimaColeta), link: a.link_ml, nome: nomeProd(a), marca: a.marca, grafico: sparkW(a, { w: 180, h: 40 }),
     texto: `<strong>${pergunta}</strong> Pelo custo por grama de proteína, hoje é o <strong>${esc(nomeProd(a))}</strong> (${a.peso_g}g): <strong>${brl(a.preco)}</strong> no Mercado Livre, ou ${brl(a.custo)} para cada ${META}g de proteína (${a.prot_por_dose}g de proteína por dose de ${a.dose_g}g).${b ? ` Se preferir outra marca, a melhor opção é o ${esc(nomeProd(b))}, por ${brl(b.preco)}.` : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
     nota: `Preço coletado em ${dataBR(ultimaColeta)}. ${NOTA_ML}`,
@@ -227,7 +228,7 @@ function respostaRapidaCr(lista, pergunta) {
   const a = lista[0];
   const b = lista.find(c => c.marca !== a.marca);
   return blocoRR({
-    data: dataBR(ultimaCr), link: a.link_ml, nome: nomeCr(a), marca: a.marca,
+    data: dataBR(ultimaCr), link: a.link_ml, nome: nomeCr(a), marca: a.marca, grafico: sparkC(a, { w: 180, h: 40 }),
     texto: `<strong>${pergunta}</strong> Pelo preço por grama, hoje é a <strong>${esc(nomeCr(a))}</strong>: <strong>${brl(a.preco)}</strong> no Mercado Livre, ou ${brl(a.dose3)} por dose de 3g (~${a.doses} doses no pote).${b ? ` Se preferir outra marca, a melhor opção é a ${esc(nomeCr(b))}, por ${brl(b.preco)}.` : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
     nota: `Preço coletado em ${dataBR(ultimaCr)}. ${NOTA_ML.replace('potes', 'unidades')}`,
@@ -238,7 +239,7 @@ function tabelaCr(lista) {
   return `<div class="tabela-wrap"><table class="tabela">
 <thead><tr><th>#</th><th>Creatina</th><th>Pote</th><th>Por dose de 3g</th><th>R$/100g</th><th></th></tr></thead>
 <tbody>
-${lista.map((c, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomeCr(c))}</strong><br><small>~${c.doses} doses de 3g · monohidratada pura</small></td><td>${brl(c.preco)}</td><td class="custo">${brl(c.dose3)}</td><td>${brl(c.porGrama * 100)}</td><td>${btnCr(c, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
+${lista.map((c, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomeCr(c))}</strong><br><small>~${c.doses} doses de 3g · monohidratada pura</small><br>${sparkC(c)}</td><td>${brl(c.preco)}</td><td class="custo">${brl(c.dose3)}</td><td>${brl(c.porGrama * 100)}</td><td>${btnCr(c, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
 </tbody></table></div>
 <p class="nota-tab">Preços do Mercado Livre coletados em ${dataBR(ultimaCr)}; podem variar. Todas as creatinas da lista são 100% monohidratada, então comparamos o preço por grama.</p>`;
 }
@@ -277,6 +278,35 @@ function promo(chave, precoHoje) {
   const normal = vals.length % 2 ? vals[Math.floor(m)] : (vals[m - 1] + vals[m]) / 2;
   return { normal, desconto: 1 - precoHoje / normal, dias: vals.length, menor: precoHoje < vals[0] };
 }
+
+// Mini-gráfico (sparkline) do histórico: linha cinza (de-ênfase), tracejado = preço normal,
+// ponto verde = hoje. Cada dia tem área de hover com <title> (data + preço). Sem JS: é SVG puro.
+const diaMes = d => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+function spark(chave, precoHoje, { w = 92, h = 26, nome = '' } = {}) {
+  const hist = historico[chave] || {};
+  const dias = Object.keys(hist).sort().slice(-DIAS_PROMO);
+  if (dias.length < 3) return '';
+  const vals = dias.map(d => hist[d]);
+  const p = promo(chave, precoHoje);
+  const lo = Math.min(...vals, p?.normal ?? Infinity), hi = Math.max(...vals, p?.normal ?? -Infinity);
+  const pad = 4, x = i => pad + (i * (w - 2 * pad)) / (vals.length - 1);
+  const y = v => hi === lo ? h / 2 : pad + ((hi - v) * (h - 2 * pad)) / (hi - lo);
+  const pts = vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const passo = (w - 2 * pad) / (vals.length - 1);
+  const hits = vals.map((v, i) => `<rect x="${(x(i) - passo / 2).toFixed(1)}" y="0" width="${passo.toFixed(1)}" height="${h}" fill="transparent"><title>${diaMes(dias[i])}: ${brl(v)}</title></rect>`).join('');
+  const ult = vals.length - 1;
+  const svg = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Preço de ${esc(nome)} nos últimos ${vals.length} dias: de ${brl(Math.min(...vals))} a ${brl(Math.max(...vals))}, hoje ${brl(precoHoje)}" style="vertical-align:middle;overflow:visible">${p ? `<line x1="${pad}" x2="${w - pad}" y1="${y(p.normal).toFixed(1)}" y2="${y(p.normal).toFixed(1)}" stroke="#4a4c54" stroke-width="1" stroke-dasharray="2 3"/>` : ''}<polyline points="${pts}" fill="none" stroke="#7a7c84" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(ult).toFixed(1)}" cy="${y(vals[ult]).toFixed(1)}" r="3.5" fill="#c8f135" stroke="#18191d" stroke-width="2"/>${hits}</svg>`;
+  let txt = '';
+  if (p) {
+    const pc = Math.round(Math.abs(p.desconto) * 100);
+    txt = pc < 2 ? `<span style="color:#7a7c84">no preço normal dos últimos ${p.dias} dias</span>`
+      : p.desconto > 0 ? `<span style="color:#c8f135">▼ ${pc}% abaixo</span><span style="color:#7a7c84"> do normal dos últimos ${p.dias} dias${p.menor ? ' · menor preço do período' : ''}</span>`
+      : `<span style="color:#ff9f5c">▲ ${pc}% acima</span><span style="color:#7a7c84"> do normal dos últimos ${p.dias} dias</span>`;
+  }
+  return `<span class="hist" style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;line-height:1.3;margin-top:4px;">${svg}${txt ? `<span>${txt}</span>` : ''}</span>`;
+}
+const sparkW = (w, o) => spark('w' + w.id, w.preco, { nome: nomeProd(w), ...o });
+const sparkC = (c, o) => spark('c' + c.id, c.preco, { nome: nomeCr(c), ...o });
 
 // ── Páginas geradas ────────────────────────────────────────
 const geradas = []; // { url, titulo, curto }
@@ -435,14 +465,14 @@ for (const [a, b] of COMPARATIVOS) {
   const crPromo = cp.filter(x => x.p.desconto >= DESCONTO_PROMO).sort((a, b) => b.p.desconto - a.p.desconto);
   const temHist = wp.length >= 5;
   const dataHoje = dataBR(ultimaColeta);
-  const linhaW = ({ w, p }, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${brl(w.custo)} por ${META}g de proteína${p.menor ? ' · <span style="color:#c8f135">menor preço em ' + p.dias + ' dias</span>' : ''}</small></td><td><strong>${brl(w.preco)}</strong></td><td>${brl(p.normal)}</td><td class="custo">-${pct(p.desconto)}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'promo' })}</td></tr>`;
-  const linhaC = ({ c, p }, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomeCr(c))}</strong><br><small>${brl(c.dose3)} por dose de 3g</small></td><td><strong>${brl(c.preco)}</strong></td><td>${brl(p.normal)}</td><td class="custo">-${pct(p.desconto)}</td><td>${btnCr(c, 'Comprar →', { pos: i + 1, local: 'promo' })}</td></tr>`;
+  const linhaW = ({ w, p }, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${brl(w.custo)} por ${META}g de proteína</small><br>${sparkW(w)}</td><td><strong>${brl(w.preco)}</strong></td><td>${brl(p.normal)}</td><td class="custo">-${pct(p.desconto)}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'promo' })}</td></tr>`;
+  const linhaC = ({ c, p }, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomeCr(c))}</strong><br><small>${brl(c.dose3)} por dose de 3g</small><br>${sparkC(c)}</td><td><strong>${brl(c.preco)}</strong></td><td>${brl(p.normal)}</td><td class="custo">-${pct(p.desconto)}</td><td>${btnCr(c, 'Comprar →', { pos: i + 1, local: 'promo' })}</td></tr>`;
   const tab = (linhas, rot) => `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>#</th><th>${rot}</th><th>Hoje</th><th>Preço normal</th><th>Queda</th><th></th></tr></thead><tbody>
 ${linhas.join('\n')}
 </tbody></table></div>`;
   const top = emPromo[0];
   const rr = top
-    ? blocoRR({ data: dataHoje, link: top.w.link_ml, nome: nomeProd(top.w), marca: top.w.marca,
+    ? blocoRR({ data: dataHoje, link: top.w.link_ml, nome: nomeProd(top.w), marca: top.w.marca, grafico: sparkW(top.w, { w: 180, h: 40 }),
         texto: `<strong>Tem whey em promoção hoje?</strong> Sim: ${emPromo.length === 1 ? '1 whey está' : `${emPromo.length} wheys estão`} pelo menos ${pct(DESCONTO_PROMO)} abaixo do preço normal. A maior queda é do <strong>${esc(nomeProd(top.w))}</strong>: <strong>${brl(top.w.preco)}</strong>, contra ${brl(top.p.normal)} normalmente (-${pct(top.p.desconto)}).`,
         btnTxt: `Ver ${esc(top.w.marca)} por ${brl(top.w.preco)} no Mercado Livre →`,
         nota: `"Preço normal" = mediana dos preços diários dos últimos ${DIAS_PROMO} dias no Mercado Livre. ${NOTA_ML}` })
