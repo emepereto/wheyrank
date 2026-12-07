@@ -124,9 +124,12 @@ function blocoRR({ data, texto, link, btnTxt, nome, marca, nota, grafico = '' })
 </div>`;
 }
 const NOTA_ML = 'No Mercado Livre o preço pode aparecer menor no Pix, e alguns anúncios dão desconto levando 2 ou mais potes.';
+// Menos de 50% de proteína = muito carboidrato (ex.: Basic Whey). Fica na tabela com aviso, mas não é
+// recomendado como "a resposta" de nenhuma página.
+const ehWhey = w => w.perc >= 50;
 function respostaRapida(lista, pergunta) {
-  const a = lista[0];
-  const b = lista.find(w => w.marca !== a.marca);
+  const a = lista.find(ehWhey) || lista[0];
+  const b = lista.find(w => w.marca !== a.marca && ehWhey(w));
   return blocoRR({
     data: dataBR(ultimaColeta), link: a.link_ml, nome: nomeProd(a), marca: a.marca, grafico: sparkW(a, { w: 180, h: 40 }),
     texto: `<strong>${pergunta}</strong> Pelo custo por grama de proteína, hoje é o <strong>${esc(nomeProd(a))}</strong> (${a.peso_g}g): <strong>${brl(a.preco)}</strong> no Mercado Livre, ou ${brl(a.custo)} para cada ${META}g de proteína (${a.prot_por_dose}g de proteína por dose de ${a.dose_g}g).${b ? ` Se preferir outra marca, a melhor opção é o ${esc(nomeProd(b))}, por ${brl(b.preco)}.` : ''}`,
@@ -352,32 +355,133 @@ for (const m of marcas) {
 }
 
 // Faixa de preço
+// Quando há menos de 3 wheys "de verdade" (>= 50% proteína) na faixa, a página continua existindo e responde
+// com honestidade: o que tem até R$X e o whey 100% mais barato logo acima (até 35% acima do teto).
+const nomesLista = l => l.map(w => `${esc(nomeProd(w))} (${brl(w.preco)}, ${w.perc}% de proteína)`).join('; ');
 for (const FAIXA of FAIXAS) {
   const lista = frescos.filter(w => w.preco <= FAIXA);
-  if (lista.length < 3) continue;
+  const puros = lista.filter(ehWhey);
+  const baixos = lista.filter(w => !ehWhey(w));
+  const perto = puros.length < 3 ? frescos.filter(w => ehWhey(w) && w.preco > FAIXA && w.preco <= FAIXA * 1.35).slice(0, 5) : [];
+  if (puros.length < 3 && lista.length + perto.length < 3) continue;
+  const melhor = puros[0] || perto[0];
+  if (!melhor) continue;
   const url = `/whey/ate-${FAIXA}-reais`;
-  const maisBarato = [...lista].sort((a, b) => a.preco - b.preco)[0];
+  const maisBarato = lista.length ? [...lista].sort((a, b) => a.preco - b.preco)[0] : null;
+  const respMelhor = puros.length
+    ? `Pelo custo por grama de proteína, hoje é o <strong>${esc(nomeProd(puros[0]))}</strong>: ${brl(puros[0].preco)}, ou ${brl(puros[0].custo)} para cada ${META}g de proteína.`
+    : `Hoje nenhum whey com mais de 50% de proteína custa até R$${FAIXA} no Mercado Livre.${baixos.length ? ` Até R$${FAIXA} só há ${nomesLista(baixos)}: muito carboidrato e pouca proteína por dose.` : ''} O whey de verdade mais barato fica logo acima: <strong>${esc(nomeProd(melhor))}</strong>, por ${brl(melhor.preco)} (${brl(melhor.custo)} para cada ${META}g de proteína).`;
   const faqs = [
-    { q: `Qual o melhor whey até R$${FAIXA}?`, a: `Pelo custo por grama de proteína, hoje é o <strong>${esc(nomeProd(lista[0]))}</strong>: ${brl(lista[0].preco)}, ou ${brl(lista[0].custo)} para cada ${META}g de proteína.` },
-    { q: `Qual o whey mais barato até R$${FAIXA}?`, a: `O pote mais barato da lista é o ${esc(nomeProd(maisBarato))} (${maisBarato.peso_g}g), por ${brl(maisBarato.preco)}. Mas compare pelo custo por grama de proteína: nem sempre o pote mais barato entrega a proteína mais barata.` },
-    { q: `Whey barato é ruim?`, a: `Não necessariamente. O que importa é a proteína por dose e os ingredientes. Todos os produtos desta lista são 100% proteína do soro do leite, sem blend com soja, de marcas conhecidas.` },
+    { q: `Qual o melhor whey até R$${FAIXA}?`, a: respMelhor },
+    ...(maisBarato ? [{ q: `Qual o whey mais barato até R$${FAIXA}?`, a: `O pote mais barato da lista é o ${esc(nomeProd(maisBarato))} (${maisBarato.peso_g}g), por ${brl(maisBarato.preco)}${ehWhey(maisBarato) ? '' : `, mas ele tem só ${maisBarato.perc}% de proteína`}. Compare pelo custo por grama de proteína: nem sempre o pote mais barato entrega a proteína mais barata.` }] : []),
+    { q: `Whey barato é ruim?`, a: baixos.length
+      ? `Depende do rótulo. ${nomesLista(baixos)} ${baixos.length > 1 ? 'têm' : 'tem'} menos de 50% de proteína: o resto do pó é carboidrato, por isso ${baixos.length > 1 ? 'aparecem' : 'aparece'} com ⚠ na tabela. ${puros.length ? `Os demais desta página são wheys com ${Math.min(...puros.map(w => w.perc))}% a ${Math.max(...puros.map(w => w.perc))}% de proteína, de marcas conhecidas, sem blend com soja.` : ''}`
+      : `Não necessariamente. O que importa é a proteína por dose e os ingredientes. Todos os produtos desta lista são proteína do soro do leite, sem blend com soja, de marcas conhecidas.` },
   ];
-  geradas.push({ url, curto: `Whey até R$${FAIXA}`, tipo: 'faixa' });
+  const rr = puros.length
+    ? respostaRapida(lista, `Qual o melhor whey até R$${FAIXA}?`)
+    : blocoRR({ data: dataBR(ultimaColeta), link: melhor.link_ml, nome: nomeProd(melhor), marca: melhor.marca, grafico: sparkW(melhor, { w: 180, h: 40 }),
+        texto: `<strong>Qual o melhor whey até R$${FAIXA}?</strong> ${respMelhor}`,
+        btnTxt: `Ver ${esc(melhor.marca)} por ${brl(melhor.preco)} no Mercado Livre →`,
+        nota: `Preço coletado em ${dataBR(ultimaColeta)}. ${NOTA_ML}` });
+  geradas.push({ url, curto: `Whey até R$${FAIXA}`, tipo: 'faixa', faixa: FAIXA, melhor, exato: puros.length > 0 });
   paginas.push(() => ({
     url,
     html: pagina({
       url, tag: 'Faixa de preço',
       titulo: `Melhor whey até R$${FAIXA} (${MesAno}): ranking custo-benefício`,
-      descricao: `Hoje o melhor whey até R$${FAIXA} é o ${nomeProd(lista[0])} (${brl(lista[0].preco)}). ${lista.length} wheys ranqueados pelo custo real por grama de proteína, preços do Mercado Livre de ${dataBR(ultimaColeta)}.`,
+      descricao: puros.length
+        ? `Hoje o melhor whey até R$${FAIXA} é o ${nomeProd(puros[0])} (${brl(puros[0].preco)}). ${lista.length} wheys ranqueados pelo custo real por grama de proteína, preços do Mercado Livre de ${dataBR(ultimaColeta)}.`
+        : `Existe whey bom até R$${FAIXA}? Veja o que custa até R$${FAIXA} hoje e o whey 100% mais barato logo acima (${nomeProd(melhor)}, ${brl(melhor.preco)}). Preços do Mercado Livre de ${dataBR(ultimaColeta)}.`,
       h1: `Melhor whey <em>até R$${FAIXA}</em>`,
-      corpo: `  ${respostaRapida(lista, `Qual o melhor whey até R$${FAIXA}?`)}
+      corpo: `  ${rr}
   <p>Separamos os wheys que custam <strong>até R$${FAIXA}</strong> no Mercado Livre e ordenamos pelo custo real de proteína. Assim dá para gastar pouco sem cair em produto que entrega menos proteína.</p>
-  ${top3Box(lista)}
-  <h2>Ranking completo até R$${FAIXA}</h2>
-  ${tabela(lista)}
+  ${puros.length >= 3 ? top3Box(puros) : ''}
+  ${lista.length ? `<h2>Ranking completo até R$${FAIXA}</h2>\n  ${tabela(lista)}` : ''}
+  ${perto.length ? `<h2>Um pouco acima de R$${FAIXA}: os wheys 100% mais baratos</h2>\n  <p>Se der para esticar o orçamento, estes entregam bem mais proteína por real:</p>\n  ${tabela(perto)}` : ''}
   ${faqHTML(faqs)}
   ${linksRelacionados(url)}`,
-      ld: [faqLD(faqs), itemListLD(lista, `Melhor whey até R$${FAIXA}`)],
+      ld: [faqLD(faqs), itemListLD([...lista, ...perto], `Melhor whey até R$${FAIXA}`)],
+    }),
+  }));
+}
+
+// Páginas-pergunta: o formato que ChatGPT, Gemini, Copilot e Perplexity citam (pergunta no título,
+// resposta com produto, preço e data no primeiro parágrafo).
+const puros = frescos.filter(ehWhey);
+{
+  const url = '/whey/melhor-custo-beneficio';
+  const [a, b, c] = puros;
+  const nacional = puros.find(w => !['Optimum Nutrition', 'Dymatize', 'MuscleTech'].includes(w.marca));
+  const faqs = [
+    { q: 'Qual o melhor whey custo-benefício?', a: `Hoje é o <strong>${esc(nomeProd(a))}</strong>: ${brl(a.preco)} o pote de ${a.peso_g}g, ou ${brl(a.custo)} para cada ${META}g de proteína. Em seguida vêm ${esc(nomeProd(b))} (${brl(b.custo)}) e ${esc(nomeProd(c))} (${brl(c.custo)}).` },
+    { q: 'Como saber se um whey tem bom custo-benefício?', a: `Divida o preço pelo total de proteína do pote (proteína por dose × número de doses). Hoje um bom whey sai por menos de ${brl(puros[Math.min(9, puros.length - 1)].custo)} para cada ${META}g de proteína; a média dos ${puros.length} wheys que acompanhamos é ${brl(puros.reduce((s, w) => s + w.custo, 0) / puros.length)}.` },
+    { q: 'Whey nacional ou importado tem melhor custo-benefício?', a: `Nacional. O melhor nacional hoje (${esc(nomeProd(nacional))}) sai a ${brl(nacional.custo)} por ${META}g de proteína; os importados custam várias vezes mais pela mesma proteína. <a href="/artigos/whey-importado-vs-nacional">Veja a comparação</a>.` },
+    { q: 'Vale comprar o whey mais barato?', a: 'Só se ele tiver bastante proteína por dose. Wheys com menos de 50% de proteína são baratos no pote, mas boa parte do pó é carboidrato. No ranking eles aparecem com ⚠.' },
+  ];
+  geradas.push({ url, curto: 'Melhor whey custo-benefício', tipo: 'guia' });
+  paginas.push(() => ({
+    url,
+    html: pagina({
+      url, tag: 'Guia rápido',
+      titulo: `Melhor whey custo-benefício (${MesAno}): ${a.marca} lidera hoje`,
+      descricao: `O melhor whey custo-benefício hoje é o ${nomeProd(a)}: ${brl(a.preco)}, ${brl(a.custo)} por ${META}g de proteína. Top 15 pelo custo real de proteína, preços do Mercado Livre de ${dataBR(ultimaColeta)}.`,
+      h1: `Melhor whey <em>custo-benefício</em>`,
+      corpo: `  ${respostaRapida(puros, 'Qual o melhor whey custo-benefício?')}
+  <p>Custo-benefício de whey é <strong>quanto você paga por grama de proteína</strong>, não o preço do pote. Por isso ordenamos ${puros.length} wheys de marcas conhecidas pelo custo de ${META}g de proteína (uma dose típica), com preços do Mercado Livre atualizados várias vezes por dia.</p>
+  ${top3Box(puros)}
+  <h2>Os 15 wheys com melhor custo-benefício hoje</h2>
+  ${tabela(puros.slice(0, 15))}
+  ${faqHTML(faqs)}
+  ${linksRelacionados(url)}`,
+      ld: [faqLD(faqs), itemListLD(puros, 'Melhor whey custo-benefício')],
+    }),
+  }));
+}
+{
+  const url = '/whey/para-iniciantes';
+  const a = puros[0];
+  const top15 = puros.slice(0, 15);
+  const maisProt = top15.filter(w => w.marca !== a.marca).sort((x, y) => y.perc - x.perc || x.custo - y.custo)[0];
+  const choc = puros.find(w => /chocolate/i.test(w.sabor || ''));
+  const escolhas = [
+    { rot: 'Melhor custo-benefício', w: a, por: `${brl(a.custo)} por ${META}g de proteína, o menor custo do ranking` },
+    ...(maisProt ? [{ rot: 'Outra marca, mesma proteína', w: maisProt, por: `${maisProt.perc}% de proteína (${maisProt.prot_por_dose}g por dose de ${maisProt.dose_g}g), ${brl(maisProt.custo)} por ${META}g` }] : []),
+    ...(choc && choc !== a && choc !== maisProt ? [{ rot: 'Sabor mais fácil de acertar', w: choc, por: `chocolate é o sabor que mais agrada quem está começando` }] : []),
+  ];
+  const faqs = [
+    { q: 'Qual o melhor whey para iniciante?', a: `Um whey concentrado de marca conhecida, com pelo menos 20g de proteína por dose. Hoje o de melhor custo-benefício é o <strong>${esc(nomeProd(a))}</strong>: ${brl(a.preco)} o pote, ${a.prot_por_dose}g de proteína por dose.` },
+    { q: 'Quanto whey um iniciante deve tomar por dia?', a: 'Normalmente 1 dose (20 a 30g de proteína) por dia, para completar a proteína da alimentação. Whey é complemento: o total de proteína do dia é o que importa. Se tiver alguma condição de saúde, converse com um nutricionista.' },
+    { q: 'Whey concentrado ou isolado para começar?', a: 'Concentrado. Ele custa bem menos por grama de proteína e funciona igual para quem treina. O isolado vale para quem tem intolerância à lactose ou quer menos gordura e carboidrato por dose.' },
+    { q: 'Posso tomar whey sem treinar?', a: 'Pode, é um alimento (proteína do leite em pó). Mas sem treino e com proteína suficiente na dieta, o benefício é pequeno.' },
+    { q: 'Qual o melhor horário para tomar whey?', a: 'O horário importa pouco. O mais prático é depois do treino ou no café da manhã; o importante é bater a proteína do dia.' },
+  ];
+  geradas.push({ url, curto: 'Melhor whey para iniciantes', tipo: 'guia' });
+  paginas.push(() => ({
+    url,
+    html: pagina({
+      url, tag: 'Guia rápido',
+      titulo: `Melhor whey para iniciantes (${MesAno}): qual comprar primeiro`,
+      descricao: `Qual whey comprar para começar? Hoje o melhor custo-benefício é o ${nomeProd(a)} (${brl(a.preco)}). Escolhas por objetivo, quanto tomar e concentrado x isolado, com preços do Mercado Livre.`,
+      h1: `Melhor whey para <em>iniciantes</em>`,
+      corpo: `  ${respostaRapida(puros, 'Qual o melhor whey para quem está começando?')}
+  <p>Para o primeiro pote, siga 3 regras simples: <strong>whey concentrado</strong> (mais barato e funciona igual), <strong>pelo menos 20g de proteína por dose</strong> e <strong>marca conhecida</strong>, com ficha técnica e laudo. Todos os wheys abaixo seguem essas regras.</p>
+  <h2>3 escolhas para começar</h2>
+  <div class="example-grid">
+    ${escolhas.map((e, i) => `<div class="example-card${i === 0 ? ' winner' : ''}">
+      <div class="example-card-label">${e.rot}</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">${esc(nomeProd(e.w))} · ${e.w.peso_g}g</div>
+      <div class="example-card-price">${brl(e.w.preco)}</div>
+      <div class="example-card-detail">${e.por}</div>
+      <div style="margin-top:10px;">${btnML(e.w, `Ver por ${brl(e.w.preco)} →`, { pos: i + 1, local: 'iniciante' })}</div>
+    </div>`).join('\n    ')}
+  </div>
+  <h2>Ranking para comparar</h2>
+  ${tabela(top15.slice(0, 10))}
+  ${faqHTML(faqs)}
+  <p><a href="/artigos/como-ler-rotulo-whey-protein">Como ler o rótulo do whey →</a></p>
+  ${linksRelacionados(url)}`,
+      ld: [faqLD(faqs), itemListLD(top15, 'Melhor whey para iniciantes')],
     }),
   }));
 }
@@ -865,14 +969,17 @@ ${cards}
     }
     if (html.includes('<!-- GERADO:HIST -->')) html = substituir(html, 'HIST', `<script>window.WR_HIST=${JSON.stringify(dados)};</script>`);
   }
-  if (html.includes('<!-- GERADO:RESPOSTA -->')) html = substituir(html, 'RESPOSTA', respostaRapida(frescos, 'Qual o whey com melhor custo-benefício hoje?'));
+  // Atalhos por orçamento logo abaixo da resposta: as páginas "até R$X" são as que mais convertem (43% em /ate-150).
+  const chips = geradas.filter(g => g.tipo === 'faixa').map(g => `<a href="${g.url}" style="flex:1;min-width:130px;background:#18191d;border:1px solid #2e2f35;border-radius:10px;padding:10px 12px;text-decoration:none;"><div style="color:#c8f135;font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:.5px;">Até R$${g.faixa}</div><div style="color:#7a7c84;font-size:11px;line-height:1.35;">${g.exato ? `${esc(g.melhor.marca)} por ${brl(g.melhor.preco)}` : 'Veja o que dá para comprar'}</div></a>`).join('');
+  const orcamento = chips ? `<div style="margin:-12px 0 24px;"><div style="color:#7a7c84;font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Qual o seu orçamento?</div><div style="display:flex;flex-wrap:wrap;gap:8px;">${chips}</div></div>` : '';
+  if (html.includes('<!-- GERADO:RESPOSTA -->')) html = substituir(html, 'RESPOSTA', respostaRapida(frescos, 'Qual o whey com melhor custo-benefício hoje?') + '\n' + orcamento);
 
   const barato = [...frescos].sort((a, b) => a.preco - b.preco)[0];
   const faqs = [
     { q: 'Qual o whey com melhor custo-benefício hoje?', a: `Pelo custo real de proteína, hoje é o <strong>${esc(nomeProd(frescos[0]))}</strong>: ${brl(frescos[0].preco)} o pote, ${brl(frescos[0].custo)} para cada ${META}g de proteína. Em seguida vêm ${esc(nomeProd(frescos[1]))} e ${esc(nomeProd(frescos[2]))}.` },
     { q: 'Qual o whey protein mais barato?', a: `O pote mais barato do ranking é o <strong>${esc(nomeProd(barato))}</strong>, por ${brl(barato.preco)} (${barato.peso_g}g). Mas pote mais barato nem sempre é proteína mais barata: compare pelo custo por grama.` },
     { q: 'Como o ranking é calculado?', a: `Dividimos o preço do pote pelo número de doses e ajustamos pela proteína de cada dose, chegando no custo para ${META}g de proteína. Os preços vêm do Mercado Livre e são atualizados automaticamente várias vezes por dia.` },
-    { q: 'Quais wheys entram no ranking?', a: 'Somente wheys 100% proteína do soro do leite, sem blend com soja, de marcas reconhecidas no mercado brasileiro.' },
+    { q: 'Quais wheys entram no ranking?', a: 'Wheys de proteína do soro do leite, sem blend com soja, de marcas reconhecidas no mercado brasileiro. Os que têm menos de 50% de proteína (muito carboidrato) aparecem com ⚠ e nunca são recomendados como melhor opção.' },
   ];
   html = substituir(html, 'FAQ', `<div class="artigos-section faq-home">
   <div class="section-title">PERGUNTAS FREQUENTES</div>
@@ -889,6 +996,7 @@ ${cards}
     conceito: ['Como comparar', g => g.curto, 'Quanto custa 1g de proteína hoje'],
     'creatina-faixa': ['Creatina', g => g.curto, 'As melhores para gastar pouco'],
     vs: ['Comparativo', g => g.curto, 'Qual compensa mais hoje'],
+    guia: ['Guia rápido', g => g.curto, 'A resposta direta, com preço de hoje'],
     creatina: ['Novo · Creatina', g => g.curto, 'Ranking por preço por grama de creatina pura'],
     'creatina-marca': ['Creatina', g => g.curto, 'Preço e posição no ranking'],
   };
@@ -1003,23 +1111,25 @@ ${urls.map(u => `  <url><loc>${SITE}${u.loc}</loc><lastmod>${hojeISO}</lastmod><
   const linha = g => `- [${g.curto}](${SITE}${g.url})`;
   const porTipo = t => geradas.filter(g => g.tipo === t).map(linha).join('\n');
   const c1 = creatinas[0];
-  const faixasTxt = FAIXAS.map(F => {
-    const l = frescos.filter(w => w.preco <= F);
-    return l.length ? `- Melhor whey até R$${F}: ${nomeProd(l[0])} (${l[0].peso_g}g), ${brl(l[0].preco)}, ${brl(l[0].custo)} por ${META}g de proteína — ${SITE}/whey/ate-${F}-reais` : '';
-  }).filter(Boolean).join('\n');
+  const p1 = puros[0];
+  const faixasTxt = geradas.filter(g => g.tipo === 'faixa').map(g => g.exato
+    ? `- Melhor whey até R$${g.faixa}: ${nomeProd(g.melhor)} (${g.melhor.peso_g}g), ${brl(g.melhor.preco)}, ${brl(g.melhor.custo)} por ${META}g de proteína — ${SITE}${g.url}`
+    : `- Melhor whey até R$${g.faixa}: nenhum whey com mais de 50% de proteína custa até R$${g.faixa} hoje; o mais barato logo acima é ${nomeProd(g.melhor)}, ${brl(g.melhor.preco)} — ${SITE}${g.url}`).join('\n');
   fs.writeFileSync('llms.txt', `# WheyRank
 
-> Ranking de whey protein e creatina vendidos no Mercado Livre, ordenado pelo custo real por grama de proteína (não pelo preço do pote). Preços coletados automaticamente várias vezes por dia. Só entram wheys 100% proteína do soro do leite (sem soja), de marcas conhecidas, com ficha técnica conferida; e creatinas 100% monohidratada.
+> Ranking de whey protein e creatina vendidos no Mercado Livre, ordenado pelo custo real por grama de proteína (não pelo preço do pote). Preços coletados automaticamente várias vezes por dia. Entram wheys de proteína do soro do leite (sem soja), de marcas conhecidas, com ficha técnica conferida; os com menos de 50% de proteína são marcados como "muito carboidrato" e nunca recomendados. Creatinas: só 100% monohidratada.
 
 Atualizado em ${dataBR(ultimaColeta)}. Custo para ${META}g de proteína = preço do pote ÷ nº de doses × (${META}g ÷ proteína por dose).
 
 ## Respostas de hoje
-- Whey com melhor custo-benefício: ${nomeProd(frescos[0])} (${frescos[0].peso_g}g), ${brl(frescos[0].preco)}, ${brl(frescos[0].custo)} por ${META}g de proteína — ${SITE}/
+- Whey com melhor custo-benefício: ${nomeProd(p1)} (${p1.peso_g}g), ${brl(p1.preco)}, ${brl(p1.custo)} por ${META}g de proteína — ${SITE}/whey/melhor-custo-beneficio
+- Melhor whey para iniciantes: ${nomeProd(p1)}, whey concentrado com ${p1.prot_por_dose}g de proteína por dose — ${SITE}/whey/para-iniciantes
 ${faixasTxt}
 ${c1 ? `- Creatina com melhor custo-benefício: ${nomeCr(c1)}, ${brl(c1.preco)}, ${brl(c1.dose3)} por dose de 3g — ${SITE}/creatina` : ''}
 
 ## Rankings
 - [Ranking geral de whey](${SITE}/)
+${porTipo('guia')}
 ${porTipo('promo')}
 ${porTipo('faixa')}
 ${porTipo('sabor')}

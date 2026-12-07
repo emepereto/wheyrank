@@ -1,12 +1,13 @@
 # WheyRank
 
-> Ranking de whey protein e creatina vendidos no Mercado Livre, ordenado pelo custo real por grama de proteína (não pelo preço do pote). Preços coletados automaticamente várias vezes por dia. Só entram wheys 100% proteína do soro do leite (sem soja), de marcas conhecidas, com ficha técnica conferida; e creatinas 100% monohidratada.
+> Ranking de whey protein e creatina vendidos no Mercado Livre, ordenado pelo custo real por grama de proteína (não pelo preço do pote). Preços coletados automaticamente várias vezes por dia. Entram wheys de proteína do soro do leite (sem soja), de marcas conhecidas, com ficha técnica conferida; os com menos de 50% de proteína são marcados como "muito carboidrato" e nunca recomendados. Creatinas: só 100% monohidratada.
 
 Atualizado em 07/12/2026. Custo para 24g de proteína = preço do pote ÷ nº de doses × (24g ÷ proteína por dose).
 
 ## Respostas de hoje
-- Whey com melhor custo-benefício: Whey 100% Black Skull Morango (900g), R$94,99, R$3,62 por 24g de proteína — https://www.wheyrank.com.br/
-- Melhor whey até R$80: Basic Whey Growth Supplements Chocolate (1000g), R$74,90, R$5,45 por 24g de proteína — https://www.wheyrank.com.br/whey/ate-80-reais
+- Whey com melhor custo-benefício: Whey 100% Black Skull Morango (900g), R$94,99, R$3,62 por 24g de proteína — https://www.wheyrank.com.br/whey/melhor-custo-beneficio
+- Melhor whey para iniciantes: Whey 100% Black Skull Morango, whey concentrado com 21g de proteína por dose — https://www.wheyrank.com.br/whey/para-iniciantes
+- Melhor whey até R$80: nenhum whey com mais de 50% de proteína custa até R$80 hoje; o mais barato logo acima é Whey 100% Black Skull Morango, R$94,99 — https://www.wheyrank.com.br/whey/ate-80-reais
 - Melhor whey até R$100: Whey 100% Black Skull Morango (900g), R$94,99, R$3,62 por 24g de proteína — https://www.wheyrank.com.br/whey/ate-100-reais
 - Melhor whey até R$120: Whey 100% Black Skull Morango (900g), R$94,99, R$3,62 por 24g de proteína — https://www.wheyrank.com.br/whey/ate-120-reais
 - Melhor whey até R$150: Whey 100% Black Skull Morango (900g), R$94,99, R$3,62 por 24g de proteína — https://www.wheyrank.com.br/whey/ate-150-reais
@@ -15,7 +16,10 @@ Atualizado em 07/12/2026. Custo para 24g de proteína = preço do pote ÷ nº de
 
 ## Rankings
 - [Ranking geral de whey](https://www.wheyrank.com.br/)
+- [Melhor whey custo-benefício](https://www.wheyrank.com.br/whey/melhor-custo-beneficio)
+- [Melhor whey para iniciantes](https://www.wheyrank.com.br/whey/para-iniciantes)
 - [Whey em promoção hoje](https://www.wheyrank.com.br/whey/promocao)
+- [Whey até R$80](https://www.wheyrank.com.br/whey/ate-80-reais)
 - [Whey até R$100](https://www.wheyrank.com.br/whey/ate-100-reais)
 - [Whey até R$120](https://www.wheyrank.com.br/whey/ate-120-reais)
 - [Whey até R$150](https://www.wheyrank.com.br/whey/ate-150-reais)

@@ -22,6 +22,10 @@ Site de afiliado (Mercado Livre) que ranqueia whey protein por **custo real por 
 - Critério de produto: whey 100% proteína do soro do leite (sem proteína de soja; lecitina de soja ok), marca conhecida, ficha técnica conferida.
 - Railway/Procfile/nixpacks/runtime.txt são legado (não usados).
 
+## Rotinas de conferência (sob demanda)
+Skills em `.claude/skills/`: `/rotina-diaria`, `/rotina-semanal`, `/rotina-mensal`, `/conferir-precos [rapido|marca]`, `/ideias-cliques`.
+Status rápido dos preços: `node .claude/skills/rotina-diaria/status.mjs [--lista]`.
+
 ## Checklist ao criar/alterar páginas
 - Atualizar `sitemap.xml` (lastmod) e o card no `index.html`.
 - Canonical com `https://www.wheyrank.com.br/...`.
