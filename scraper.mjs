@@ -104,17 +104,49 @@ for (const c of creatinas) {
   await dormir(1500);
 }
 
+// ── Pré-treinos (mesmo esquema das creatinas: preço gravado direto na linha) ──
+let pretreinos = [];
+try {
+  pretreinos = (await supa('pretreinos?select=id,nome,marca,peso_g,ml_item_id,link_ml,preco_atual&ativo=eq.true&order=id'))
+    .filter(p => p.link_ml);
+} catch (e) { console.log('Tabela pretreinos indisponível (ignorado):', e.message); }
+let okPt = 0;
+for (const p of pretreinos) {
+  const label = `${p.marca} ${p.nome} ${p.peso_g}g`;
+  let r;
+  try { r = await precoPelaPagina(p.link_ml, p.ml_item_id); }
+  catch (e) { r = { status: 'erro_rede: ' + e.message }; }
+  if (r.status === 'ok') {
+    const ratio = p.preco_atual ? r.preco / Number(p.preco_atual) : 1;
+    if (ratio < 0.6 || ratio > 1.7) {
+      suspeitos.push(`${label}: R$${r.preco} (antes R$${p.preco_atual}) — "${r.titulo}"`);
+    } else {
+      const patch = { preco_atual: r.preco, preco_atualizado_em: new Date().toISOString(), disponivel: true };
+      if (r.nota) patch.nota = r.nota;
+      if (r.product_id && r.product_id !== p.ml_item_id) patch.ml_item_id = r.product_id;
+      await supa(`pretreinos?id=eq.${p.id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+      okPt++;
+      console.log(`OK ${label}: R$${r.preco.toFixed(2)}`);
+    }
+  } else {
+    if (r.status === 'bloqueado_verificacao' || r.status.startsWith('http_4')) bloqueios++;
+    falhas.push(`${label} (${p.ml_item_id}): ${r.status}`);
+    console.log(`XX ${label}: ${r.status}`);
+  }
+  await dormir(1500);
+}
+
 // Diagnóstico: tipo da chave usada (nunca a chave em si)
 let tipoChave = 'desconhecido';
 if (SUPABASE_KEY.startsWith('sb_secret_')) tipoChave = 'secret';
 else if (SUPABASE_KEY.startsWith('sb_publishable_')) tipoChave = 'publishable (pública!)';
 else { try { tipoChave = JSON.parse(Buffer.from(SUPABASE_KEY.split('.')[1], 'base64url').toString()).role; } catch {} }
 
-const resumo = `### Scraper\nWheys: ${ok} de ${wheys.length} · Creatinas: ${okCr} de ${creatinas.length} · chave Supabase: **${tipoChave}**\n\n` +
+const resumo = `### Scraper\nWheys: ${ok} de ${wheys.length} · Creatinas: ${okCr} de ${creatinas.length} · Pré-treinos: ${okPt} de ${pretreinos.length} · chave Supabase: **${tipoChave}**\n\n` +
   (falhas.length ? `**Falhas**\n${falhas.map(x => `- ${x}`).join('\n')}\n\n` : '') +
   (suspeitos.length ? `**Preço suspeito (não salvo)**\n${suspeitos.map(x => `- ${x}`).join('\n')}\n` : '');
 console.log('\n' + resumo);
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, resumo);
 
 // Se o ML bloqueou quase tudo, falha o job para aparecer em vermelho no GitHub
-if (bloqueios > (wheys.length + creatinas.length) / 2) { console.error('Mercado Livre bloqueou a maioria das páginas.'); process.exit(2); }
+if (bloqueios > (wheys.length + creatinas.length + pretreinos.length) / 2) { console.error('Mercado Livre bloqueou a maioria das páginas.'); process.exit(2); }

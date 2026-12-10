@@ -794,6 +794,7 @@ ${ldScript([faqLD(faqs), itemListCr(creatinas, 'Ranking de creatina custo-benef�
 <nav class="cat-tabs" aria-label="Categorias">
   <a href="/" class="cat-tab">🥛 Whey Protein</a>
   <a href="/creatina" class="cat-tab ativo" aria-current="page">⚡ Creatina</a>
+  <a href="/pre-treino" class="cat-tab">🔥 Pré-treino</a>
 </nav>
 <section class="hero">
   <h1>Qual creatina sai <em>mais barata por dose?</em></h1>
@@ -938,6 +939,298 @@ fs.rmSync('creatina.html', { force: true });
 if (paginasCr.length) fs.mkdirSync('creatina');
 for (const p of paginasCr) { const { arquivo, html } = p(); fs.writeFileSync(arquivo, html); }
 
+// ── Pré-treino ─────────────────────────────────────────────
+// Ranking por preço por dose, SEMPRE com os componentes da dose em destaque: dose barata e fraca
+// não é custo-benefício. Selos comparam cada ativo com a dose usada nos estudos.
+const ptResp = await fetch(`${SUPABASE_URL}/rest/v1/pretreinos?select=*&ativo=eq.true`, {
+  headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+});
+const pretreinos = (ptResp.ok ? await ptResp.json() : [])
+  .filter(p => p.preco_atual && p.link_ml && p.doses > 0 && p.disponivel !== false && (hoje - new Date(p.preco_atualizado_em)) / 864e5 <= DIAS_FRESCO)
+  .map(p => {
+    const preco = Number(p.preco_atual);
+    const eficazes = [p.cafeina_mg >= 150, p.beta_alanina_mg >= 2000, p.citrulina_mg >= 6000, p.creatina_mg >= 3000].filter(Boolean).length;
+    return { ...p, preco, porDose: preco / p.doses, eficazes };
+  })
+  .sort((a, b) => a.porDose - b.porDose);
+const nomePt = p => `${p.nome} ${p.marca}${p.sabor ? ' ' + p.sabor : ''} ${p.peso_g}g`;
+const btnPt = (p, txt = 'Comprar →', { pos = 0, local = '' } = {}) => p.link_ml ? `<a href="${esc(p.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomePt(p), p.marca, pos, local)}>${txt}</a>` : '';
+const ultimaPt = pretreinos.map(p => p.preco_atualizado_em).filter(Boolean).sort().pop();
+const mgTxt = mg => mg >= 1000 ? `${(mg / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}g` : `${mg}mg`;
+const intensidade = mg => !mg ? 'sem cafeína' : mg < 150 ? 'leve' : mg < 300 ? 'moderada' : mg < 400 ? 'forte' : 'muito forte';
+// Selos: ok = dose dos estudos · parcial = abaixo · simb = quantidade simbólica (marketing) · neutro = informativo
+function selosPt(p) {
+  const s = [];
+  s.push(p.cafeina_mg ? { c: p.cafeina_mg >= 150 ? 'ok' : 'parcial', t: `☕ ${p.cafeina_mg}mg cafeína · ${intensidade(p.cafeina_mg)}` } : { c: 'neutro', t: '🌙 Sem cafeína' });
+  if (p.beta_alanina_mg) s.push({ c: p.beta_alanina_mg >= 2000 ? 'ok' : 'parcial', t: `Beta-alanina ${mgTxt(p.beta_alanina_mg)}` });
+  if (p.creatina_mg) s.push({ c: p.creatina_mg >= 3000 ? 'ok' : 'parcial', t: `Creatina ${mgTxt(p.creatina_mg)}${p.creatina_mg < 3000 ? ' (abaixo de 3g)' : ''}` });
+  if (p.citrulina_mg) s.push({ c: p.citrulina_mg >= 6000 ? 'ok' : p.citrulina_mg >= 1000 ? 'parcial' : 'simb', t: p.citrulina_mg < 1000 ? `⚠ "Citrulina" ${p.citrulina_mg}mg: quantidade simbólica` : `Citrulina ${mgTxt(p.citrulina_mg)}` });
+  if (p.arginina_mg) s.push({ c: 'neutro', t: `Arginina ${mgTxt(p.arginina_mg)}` });
+  if (p.taurina_mg) s.push({ c: 'neutro', t: `Taurina ${mgTxt(p.taurina_mg)}` });
+  if (p.tirosina_mg) s.push({ c: 'neutro', t: `Tirosina ${mgTxt(p.tirosina_mg)}` });
+  if (p.blend_proprietario) s.push({ c: 'simb', t: '⚠ Blend proprietário: doses escondidas' });
+  return s;
+}
+const ESTILO_SELO = {
+  ok: 'border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)',
+  parcial: 'border-color:rgba(255,200,60,.45);color:#ffc83c;background:rgba(255,200,60,.07)',
+  simb: 'border-color:rgba(255,92,92,.45);color:#ff5c5c;background:rgba(255,92,92,.07)',
+  neutro: '',
+};
+const pillsPt = p => selosPt(p).map(s => `<span class="pill" style="${ESTILO_SELO[s.c]}">${esc(s.t)}</span>`).join('');
+const resumoPt = p => `${intensidade(p.cafeina_mg) === 'sem cafeína' ? 'sem cafeína' : `${p.cafeina_mg}mg de cafeína`}${p.beta_alanina_mg ? `, ${mgTxt(p.beta_alanina_mg)} de beta-alanina` : ''}${p.creatina_mg ? `, ${mgTxt(p.creatina_mg)} de creatina` : ''}${p.citrulina_mg >= 1000 ? `, ${mgTxt(p.citrulina_mg)} de citrulina` : ''}`;
+
+function respostaRapidaPt(lista, pergunta) {
+  // Recomenda o mais barato por dose entre os que têm ao menos 2 ativos em dose eficaz (ou o 1º, se nenhum tiver)
+  const a = lista.find(p => p.eficazes >= 2) || lista[0];
+  const b = lista.find(p => p.marca !== a.marca && p.eficazes >= 2);
+  return blocoRR({
+    data: dataBR(ultimaPt), link: a.link_ml, nome: nomePt(a), marca: a.marca,
+    texto: `<strong>${pergunta}</strong> Hoje é o <strong>${esc(nomePt(a))}</strong>: <strong>${brl(a.preco)}</strong> no Mercado Livre, ou <strong>${brl(a.porDose)} por dose</strong> (${a.doses} doses de ${String(a.porcao_g).replace('.', ',')}g), com ${resumoPt(a)} por dose.${b ? ` Outra marca boa: ${esc(nomePt(b))}, ${brl(b.porDose)} por dose.` : ''}`,
+    btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
+    nota: `Preço coletado em ${dataBR(ultimaPt)}. Recomendamos o mais barato por dose entre os que têm pelo menos 2 ativos na dose usada nos estudos. ${NOTA_ML}`,
+  });
+}
+
+function tabelaPt(lista) {
+  return `<div class="tabela-wrap"><table class="tabela">
+<thead><tr><th>#</th><th>Pré-treino</th><th>Pote</th><th>Por dose</th><th>Cafeína</th><th>Beta-alanina</th><th>Creatina</th><th>Citrulina</th><th></th></tr></thead>
+<tbody>
+${lista.map((p, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomePt(p))}</strong><br><small>${p.doses} doses de ${String(p.porcao_g).replace('.', ',')}g</small></td><td>${brl(p.preco)}</td><td class="custo">${brl(p.porDose)}</td><td>${p.cafeina_mg ? p.cafeina_mg + 'mg' : 'sem'}</td><td>${p.beta_alanina_mg ? mgTxt(p.beta_alanina_mg) : '—'}</td><td>${p.creatina_mg ? mgTxt(p.creatina_mg) : '—'}</td><td>${p.citrulina_mg ? (p.citrulina_mg < 1000 ? `⚠ ${p.citrulina_mg}mg` : mgTxt(p.citrulina_mg)) : '—'}</td><td>${btnPt(p, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
+</tbody></table></div>
+<p class="nota-tab">Preços do Mercado Livre coletados em ${dataBR(ultimaPt)}; podem variar. Por dose = preço do pote ÷ nº de doses do rótulo. Quantidades por dose, conferidas no rótulo.</p>`;
+}
+const itemListPt = (lista, nome) => ({
+  '@type': 'ItemList', name: nome, itemListOrder: 'https://schema.org/ItemListOrderAscending',
+  numberOfItems: Math.min(lista.length, 10),
+  itemListElement: lista.slice(0, 10).map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: nomePt(p) })),
+});
+const REF_PT = `<h2>Quanto de cada ingrediente funciona?</h2>
+  <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Ingrediente</th><th>Dose usada nos estudos</th><th>Para quê</th></tr></thead><tbody>
+  <tr><td><strong>Cafeína</strong></td><td>3 a 6 mg por kg (≈200–400mg para 70kg)</td><td>Energia, foco, menos percepção de esforço</td></tr>
+  <tr><td><strong>Beta-alanina</strong></td><td>3,2 a 6,4g por dia, todo dia (efeito acumulativo)</td><td>Séries longas, menos queimação. O formigamento é normal</td></tr>
+  <tr><td><strong>Citrulina</strong></td><td>6g de L-citrulina ou 8g de citrulina malato</td><td>Fluxo de sangue ("pump") e resistência</td></tr>
+  <tr><td><strong>Creatina</strong></td><td>3 a 5g por dia, todo dia</td><td>Força e potência (efeito acumulativo, não imediato)</td></tr>
+  <tr><td><strong>Arginina</strong></td><td>—</td><td>Evidência fraca por via oral; aparece muito no rótulo, entrega pouco</td></tr>
+  </tbody></table></div>
+  <p>Os pré-treinos nacionais da lista trazem no máximo 2g de beta-alanina por dose. "Citrulina" com dezenas de miligramas (às vezes como L-citrulinil-arginina) é quantidade simbólica: os estudos usam milhares.</p>`;
+const AVISO_PT = `<p style="font-size:12px;color:#7a7c84;border-left:3px solid #ff5c5c;padding-left:10px;">⚠ Pré-treino com cafeína não é indicado para menores de 18 anos, gestantes, lactantes, hipertensos ou cardíacos. Não some com café, energético ou termogênico, e evite à noite. Na dúvida, fale com um médico ou nutricionista.</p>`;
+
+function paginaRankingPt({ faqs, marcasPt }) {
+  const POR_PAG = 6;
+  const cards = pretreinos.map((p, i) => {
+    const pos = i + 1;
+    const clase = pos <= 3 ? `pos-${pos}` : 'pos-other';
+    const emoji = ['🥇', '🥈', '🥉'][i] || pos;
+    return `<div class="card"${i >= POR_PAG ? ' hidden' : ''}><div class="card-pos ${clase}">${emoji}</div>
+<div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.nome)} · ${esc(p.marca)} · ${p.peso_g}g</span>${p.nota ? `<span class="nota-ml"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>${Number(p.nota).toFixed(1)}</span>` : ''}</div>
+<div class="card-pills">${pillsPt(p)}</div></div>
+<div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">${brl(p.preco)}</div><div class="pote-sub">pote · ${p.doses} doses</div></div>
+<div class="meta-block"><div class="meta-label">por dose</div><div class="meta-custo">${brl(p.porDose)}</div><div class="meta-sub">${p.eficazes} de 4 ativos em dose eficaz</div></div>
+${btnPt(p, 'Mercado Livre →', { pos, local: 'ranking' })}</div></div>`;
+  }).join('\n');
+  const restantes = Math.max(0, pretreinos.length - POR_PAG);
+  const sub = geradas.filter(g => g.tipo === 'pretreino-guia' || g.tipo === 'pretreino-marca');
+  const subLinks = sub.map(g => `<a href="${g.url}" class="artigo-card"><div class="artigo-tag">Pré-treino</div><div class="artigo-titulo">${esc(g.curto)}</div><div class="artigo-desc">${g.tipo === 'pretreino-marca' ? 'Preço e composição' : 'Ranking com preço de hoje'}</div></a>`).join('\n    ');
+  const p1 = pretreinos[0];
+  const titulo = `Melhor Pré-Treino Custo-Benefício (${MesAno}): Preço por Dose e Composição`;
+  const descricao = `${pretreinos.length} pré-treinos do Mercado Livre comparados pelo preço por dose, com cafeína, beta-alanina, creatina e citrulina de cada um. Hoje o mais barato por dose: ${nomePt(p1)}, ${brl(p1.porDose)}.`;
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<!-- Gerado automaticamente por gerar.mjs — não edite à mão -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-V90KSFVZ2G"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-V90KSFVZ2G');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(titulo)}</title>
+<meta name="description" content="${esc(descricao)}">
+<link rel="canonical" href="${SITE}/pre-treino">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+<meta property="og:title" content="${esc(titulo)}">
+<meta property="og:description" content="${esc(descricao)}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${SITE}/pre-treino">
+<meta property="og:image" content="${SITE}/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>${CSS_HOME}
+.card[hidden]{display:none}
+.card-pills{flex-wrap:wrap}
+details.edu-card summary{list-style:none}
+.ref-pt{max-width:900px;margin:0 auto;padding:0 24px 8px;color:#7a7c84;font-size:13px}
+.ref-pt h2{font-family:'Bebas Neue',sans-serif;color:#e8e9ec;font-size:22px;letter-spacing:.5px;margin:18px 0 8px;font-weight:400}
+.ref-pt .tabela-wrap{overflow-x:auto}.ref-pt .tabela{width:100%;border-collapse:collapse;font-size:13px}
+.ref-pt .tabela th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.5px;padding:6px 8px;border-bottom:1px solid #2e2f35}
+.ref-pt .tabela td{padding:8px;border-bottom:1px solid #2e2f35}.ref-pt strong{color:#e8e9ec}</style>
+${ldScript([faqLD(faqs), itemListPt(pretreinos, 'Ranking de pré-treino por preço por dose')])}
+</head>
+<body>
+<header>
+  <a class="logo" href="/"><em>WHEY</em><span>RANK</span></a>
+  <div class="last-update"><span class="dot"></span><span>Preços de ${dataBR(ultimaPt)}</span></div>
+</header>
+<nav class="cat-tabs" aria-label="Categorias">
+  <a href="/" class="cat-tab">🥛 Whey</a>
+  <a href="/creatina" class="cat-tab">⚡ Creatina</a>
+  <a href="/pre-treino" class="cat-tab ativo" aria-current="page">🔥 Pré-treino</a>
+</nav>
+<section class="hero">
+  <h1>Qual pré-treino entrega <em>mais por dose?</em></h1>
+  <p>Preço por dose, com cafeína, beta-alanina, creatina e citrulina de cada um, conferidos no rótulo. Atualizado automaticamente.</p>
+</section>
+<section class="section" style="padding-bottom:0">
+${respostaRapidaPt(pretreinos, 'Qual o melhor pré-treino custo-benefício?')}
+</section>
+<section class="section">
+  <div class="section-title">RANKING — menor preço por dose</div>
+  <div class="filtros">
+    <span class="filtro-badge" style="${ESTILO_SELO.ok}">● dose dos estudos</span>
+    <span class="filtro-badge" style="${ESTILO_SELO.parcial}">● abaixo da dose</span>
+    <span class="filtro-badge" style="${ESTILO_SELO.simb}">● quantidade simbólica</span>
+    <span class="filtro-badge">✓ Rótulo conferido</span>
+  </div>
+  <div id="ranking-list" style="display:flex">
+${cards}
+  </div>
+  ${restantes ? `<button id="btn-mais" style="width:100%;padding:12px;background:transparent;border:1px solid #2e2f35;border-radius:12px;color:#7a7c84;font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;margin-top:4px;">Ver mais ${Math.min(POR_PAG, restantes)} pré-treinos</button>` : ''}
+</section>
+<div class="ref-pt">
+  ${AVISO_PT}
+  ${REF_PT}
+</div>
+<div class="nota-precos"><div class="nota-precos-inner"><div class="nota-icon">ℹ️</div><div class="nota-texto"><strong>Sobre os preços:</strong> coletados do Mercado Livre várias vezes por dia e podem variar. Preço por dose = preço do pote ÷ número de doses do rótulo. "Ativos em dose eficaz" conta cafeína (150mg+), beta-alanina (2g+), creatina (3g+) e citrulina (6g+).</div></div></div>
+${subLinks ? `<div class="artigos-section">
+  <div class="section-title">PRÉ-TREINO POR TIPO E MARCA</div>
+  <div class="artigos-grid">
+    ${subLinks}
+  </div>
+</div>` : ''}
+<div class="artigos-section faq-home">
+  <div class="section-title">PERGUNTAS FREQUENTES</div>
+  ${faqs.map(f => `<details class="edu-card" style="margin-bottom:6px;"><summary class="edu-titulo" style="cursor:pointer;">${esc(f.q)}</summary><p class="edu-texto" style="margin-top:8px;">${f.a}</p></details>`).join('\n  ')}
+</div>
+<footer>
+  <p>Preços coletados automaticamente do Mercado Livre. Composição conferida no rótulo de cada produto.</p>
+  <p>Os links são de afiliado — ao comprar, você apoia o site sem pagar nada a mais. 🤝</p>
+  <p style="margin-top:6px"><a href="/">Ranking de whey protein</a> · <a href="/creatina">Ranking de creatina</a></p>
+</footer>
+<script>
+(function(){
+  var b=document.getElementById('btn-mais'); if(!b) return;
+  b.onclick=function(){
+    var h=[].slice.call(document.querySelectorAll('#ranking-list .card[hidden]'),0,${POR_PAG});
+    h.forEach(function(c){c.hidden=false;});
+    if(typeof gtag==='function') gtag('event','ver_mais_pretreinos',{event_category:'engajamento'});
+    var r=document.querySelectorAll('#ranking-list .card[hidden]').length;
+    if(!r) b.remove(); else b.textContent='Ver mais '+Math.min(${POR_PAG},r)+' pré-treinos';
+  };
+})();
+</script>
+${SCRIPT_GA}
+</body>
+</html>
+`;
+}
+
+const paginasPt = [];
+if (pretreinos.length >= 5) {
+  const linksPt = u => `<p><a href="/pre-treino">Ver o ranking completo de pré-treino →</a></p>`;
+  // Subpáginas por tipo: só publica se tiver pelo menos 2 produtos
+  const GUIAS_PT = [
+    { slug: 'sem-cafeina', curto: 'Pré-treino sem cafeína', filtro: p => !p.cafeina_mg, h1: 'Melhor pré-treino <em>sem cafeína</em>',
+      intro: 'Para quem treina à noite ou é sensível a estimulantes: pré-treinos sem cafeína, ordenados pelo preço por dose.',
+      fq: l => [{ q: 'Pré-treino sem cafeína funciona?', a: 'Funciona para resistência e "pump" se tiver os ingredientes certos na dose certa (beta-alanina, citrulina, creatina). Sem cafeína você não sente o "pico" de energia, mas pode treinar à noite sem atrapalhar o sono.' }] },
+    { slug: 'com-creatina', curto: 'Pré-treino com creatina', filtro: p => p.creatina_mg >= 1000, h1: 'Pré-treino <em>com creatina</em>: vale a pena?',
+      intro: 'Pré-treinos que trazem creatina na fórmula, com a quantidade por dose. A creatina funciona tomada todo dia, de 3 a 5g; abaixo disso, ainda vale tomar creatina separada.',
+      fq: l => [{ q: 'Pré-treino com creatina substitui a creatina?', a: `Só se tiver 3g ou mais por dose e você tomar todo dia, inclusive sem treino. Hoje ${l.filter(p => p.creatina_mg >= 3000).length} dos ${l.length} pré-treinos com creatina da lista chegam a 3g. A creatina pura sai bem mais barata por dose: veja o <a href="/creatina">ranking de creatina</a>.` }] },
+    { slug: 'mais-forte', curto: 'Pré-treino mais forte (cafeína)', filtro: p => p.cafeina_mg >= 300, h1: 'Pré-treino <em>mais forte</em>: 300mg+ de cafeína',
+      intro: 'Pré-treinos com 300mg ou mais de cafeína por dose, ordenados pelo preço por dose. Comece com meia dose para testar a tolerância e não some com café ou termogênico.',
+      fq: l => [{ q: 'Quanto de cafeína é seguro por dia?', a: 'Para adultos saudáveis, as referências de segurança falam em até cerca de 400mg por dia somando todas as fontes (café, energético, chá, pré-treino). Uma dose de 400mg de pré-treino já ocupa o limite do dia inteiro.' }] },
+    { slug: 'barato', curto: 'Pré-treino barato (até R$80)', filtro: p => p.preco <= 80, h1: 'Pré-treino <em>barato</em>: até R$80',
+      intro: 'Pré-treinos que custam até R$80 o pote no Mercado Livre, ordenados pelo preço por dose. Pote barato nem sempre é dose barata: olhe a coluna "por dose".',
+      fq: l => [{ q: 'Qual o pré-treino mais barato?', a: `O pote mais barato hoje é o ${esc(nomePt([...l].sort((a, b) => a.preco - b.preco)[0]))}. Mas compare o preço por dose e o que vem em cada dose.` }] },
+  ];
+  for (const G of GUIAS_PT) {
+    const lista = pretreinos.filter(G.filtro);
+    if (lista.length < 2) continue;
+    const u = `/pre-treino/${G.slug}`;
+    const fq = [{ q: `Qual o melhor ${G.curto.toLowerCase().replace(' (cafeína)', '')}?`, a: `Pelo preço por dose, hoje é o <strong>${esc(nomePt(lista[0]))}</strong>: ${brl(lista[0].preco)}, ou ${brl(lista[0].porDose)} por dose, com ${resumoPt(lista[0])}.` }, ...G.fq(lista)];
+    geradas.push({ url: u, curto: G.curto, tipo: 'pretreino-guia' });
+    paginasPt.push(() => ({
+      arquivo: `pre-treino/${G.slug}.html`,
+      html: pagina({
+        url: u, tag: 'Pré-treino',
+        titulo: `${G.curto} (${MesAno}): preço por dose e composição`,
+        descricao: `${G.curto}: ${lista.length} opções do Mercado Livre pelo preço por dose, com cafeína, beta-alanina e creatina de cada um. Hoje lidera: ${nomePt(lista[0])} (${brl(lista[0].porDose)} por dose).`,
+        h1: G.h1,
+        corpo: `  ${respostaRapidaPt(lista, `Qual o melhor ${G.curto.toLowerCase().replace(' (cafeína)', '')}?`)}
+  <p>${G.intro}</p>
+  ${tabelaPt(lista)}
+  ${AVISO_PT}
+  ${faqHTML(fq)}
+  ${linksPt(u)}
+  ${linksRelacionados(u)}`,
+        ld: [faqLD(fq), itemListPt(lista, G.curto)],
+      }),
+    }));
+  }
+  // Por marca
+  const marcasPt = [...new Set(pretreinos.map(p => p.marca))].sort();
+  for (const m of marcasPt) {
+    const lista = pretreinos.filter(p => p.marca === m);
+    const melhor = lista[0];
+    const pos = pretreinos.indexOf(melhor) + 1;
+    const u = `/pre-treino/${slug(m)}`;
+    const fq = [
+      { q: `O pré-treino ${melhor.nome} da ${m} é bom?`, a: `Por dose, ele traz ${resumoPt(melhor)}. ${melhor.eficazes} dos 4 ativos principais estão na dose usada nos estudos. No ranking de preço por dose ele está em ${pos}º lugar entre ${pretreinos.length} pré-treinos.` },
+      { q: `Quanto custa o pré-treino ${melhor.nome}?`, a: lista.map(p => `${esc(nomePt(p))}: ${brl(p.preco)} (${brl(p.porDose)} por dose)`).join('; ') + `, preços de ${dataBR(ultimaPt)}.` },
+      { q: `Qual pré-treino é mais barato por dose que o ${melhor.nome}?`, a: pos > 1 ? `Hoje o mais barato por dose é o ${esc(nomePt(pretreinos[0]))}, a ${brl(pretreinos[0].porDose)}, contra ${brl(melhor.porDose)} do ${esc(melhor.nome)}. Compare também a composição: dose barata com pouca coisa não compensa.` : `Nenhum: hoje o ${esc(melhor.nome)} é o pré-treino com menor preço por dose da lista.` },
+    ];
+    geradas.push({ url: u, curto: `Pré-treino ${m}`, tipo: 'pretreino-marca' });
+    paginasPt.push(() => ({
+      arquivo: `pre-treino/${slug(m)}.html`,
+      html: pagina({
+        url: u, tag: 'Pré-treino por marca',
+        titulo: `Pré-treino ${m}: preço por dose e composição (${MesAno})`,
+        descricao: `Pré-treino ${m} (${lista.map(p => p.nome).join(', ')}): preço no Mercado Livre, custo por dose, cafeína, beta-alanina e creatina por dose. ${pos}º de ${pretreinos.length} no ranking.`,
+        h1: `Pré-treino <em>${esc(m)}</em> vale a pena?`,
+        corpo: `  <p>O <strong>${esc(nomePt(melhor))}</strong> está em <strong>${pos}º lugar</strong> no ranking de pré-treino por preço por dose, entre ${pretreinos.length} pré-treinos com rótulo conferido. Por dose: ${resumoPt(melhor)}.</p>
+  <p style="margin:12px 0;">${btnPt(melhor, `Ver por ${brl(melhor.preco)} no Mercado Livre →`, { pos: 1, local: 'marca' })}</p>
+  <h2>${esc(m)}: o que vem em cada dose</h2>
+  ${tabelaPt(lista)}
+  <h2>Os 5 mais baratos por dose</h2>
+  ${tabelaPt(pretreinos.slice(0, 5))}
+  ${AVISO_PT}
+  ${faqHTML(fq)}
+  ${linksPt(u)}
+  ${linksRelacionados(u)}`,
+        ld: [faqLD(fq), itemListPt(lista, `Pré-treino ${m}`)],
+      }),
+    }));
+  }
+  // Página principal
+  const semCaf = pretreinos.filter(p => !p.cafeina_mg);
+  const comCre = pretreinos.filter(p => p.creatina_mg >= 3000);
+  const simbolicos = pretreinos.filter(p => p.citrulina_mg > 0 && p.citrulina_mg < 1000);
+  const recomendado = pretreinos.find(p => p.eficazes >= 2) || pretreinos[0];
+  const faqs = [
+    { q: 'Qual o melhor pré-treino custo-benefício?', a: `Hoje é o <strong>${esc(nomePt(recomendado))}</strong>: ${brl(recomendado.porDose)} por dose, com ${resumoPt(recomendado)}. O mais barato por dose de todos é o ${esc(nomePt(pretreinos[0]))} (${brl(pretreinos[0].porDose)}), com ${resumoPt(pretreinos[0])}.` },
+    { q: 'Como o ranking é calculado?', a: 'Dividimos o preço do pote no Mercado Livre pelo número de doses do rótulo. Ao lado, mostramos o que vem em cada dose e comparamos com a dose usada nos estudos: cafeína (150mg+), beta-alanina (2g+), creatina (3g+) e citrulina (6g+).' },
+    { q: 'Pré-treino tem citrulina de verdade?', a: simbolicos.length ? `Quase nenhum dos nacionais. ${simbolicos.map(p => esc(p.nome)).join(', ')} citam citrulina, mas com ${simbolicos.map(p => p.citrulina_mg + 'mg').join(', ')} por dose. Os estudos usam 6.000mg de L-citrulina.` : 'Entre os pré-treinos da lista, nenhum traz citrulina na dose dos estudos (6g de L-citrulina ou 8g de citrulina malato).' },
+    { q: 'Qual pré-treino tem creatina?', a: comCre.length ? `Com 3g ou mais por dose: ${comCre.map(p => esc(nomePt(p))).join(', ')}. Para tomar creatina todo dia, a creatina pura costuma sair bem mais barata por dose.` : 'Nenhum da lista tem 3g de creatina por dose; vale tomar creatina separada.' },
+    { q: 'Existe pré-treino sem cafeína?', a: semCaf.length ? `Sim: ${semCaf.map(p => `${esc(nomePt(p))} (${brl(p.porDose)} por dose)`).join(', ')}.` : 'Sim, mas nenhum está na lista hoje.' },
+    { q: 'Pré-treino faz mal?', a: 'Para adultos saudáveis, na dose do rótulo, em geral não. O cuidado principal é a cafeína: não passar de ~400mg por dia somando café e energético, evitar à noite e não usar se for hipertenso, cardíaco, gestante ou menor de 18 anos. O formigamento da beta-alanina é normal e passa.' },
+  ];
+  geradas.unshift({ url: '/pre-treino', curto: 'Melhor pré-treino custo-benefício', tipo: 'pretreino' });
+  paginasPt.unshift(() => ({ arquivo: 'pre-treino.html', html: paginaRankingPt({ faqs, marcasPt }) }));
+}
+fs.rmSync('pre-treino', { recursive: true, force: true });
+fs.rmSync('pre-treino.html', { force: true });
+if (paginasPt.length) fs.mkdirSync('pre-treino');
+for (const p of paginasPt) { const { arquivo, html } = p(); fs.writeFileSync(arquivo, html); }
+
 // ── Home ───────────────────────────────────────────────────
 {
   let html = fs.readFileSync('index.html', 'utf8');
@@ -999,11 +1292,14 @@ ${cards}
     guia: ['Guia rápido', g => g.curto, 'A resposta direta, com preço de hoje'],
     creatina: ['Novo · Creatina', g => g.curto, 'Ranking por preço por grama de creatina pura'],
     'creatina-marca': ['Creatina', g => g.curto, 'Preço e posição no ranking'],
+    pretreino: ['Novo · Pré-treino', g => g.curto, 'Preço por dose e o que vem em cada dose'],
+    'pretreino-guia': ['Pré-treino', g => g.curto, 'Ranking com a composição de cada um'],
+    'pretreino-marca': ['Pré-treino', g => g.curto, 'Preço e composição'],
   };
   html = substituir(html, 'LINKS', `<div class="artigos-section">
   <div class="section-title">COMPARE POR MARCA, PREÇO E MARCA VS MARCA</div>
   <div class="artigos-grid">
-    ${geradas.filter(g => g.tipo !== 'creatina-marca').map(g => `<a href="${g.url}" class="artigo-card"><div class="artigo-tag">${info[g.tipo][0]}</div><div class="artigo-titulo">${esc(info[g.tipo][1](g))}</div><div class="artigo-desc">${info[g.tipo][2]}</div></a>`).join('\n    ')}
+    ${geradas.filter(g => g.tipo !== 'creatina-marca' && g.tipo !== 'pretreino-marca').map(g => `<a href="${g.url}" class="artigo-card"><div class="artigo-tag">${info[g.tipo][0]}</div><div class="artigo-titulo">${esc(info[g.tipo][1](g))}</div><div class="artigo-desc">${info[g.tipo][2]}</div></a>`).join('\n    ')}
   </div>
 </div>`);
 
@@ -1117,7 +1413,7 @@ ${urls.map(u => `  <url><loc>${SITE}${u.loc}</loc><lastmod>${hojeISO}</lastmod><
     : `- Melhor whey até R$${g.faixa}: nenhum whey com mais de 50% de proteína custa até R$${g.faixa} hoje; o mais barato logo acima é ${nomeProd(g.melhor)}, ${brl(g.melhor.preco)} — ${SITE}${g.url}`).join('\n');
   fs.writeFileSync('llms.txt', `# WheyRank
 
-> Ranking de whey protein e creatina vendidos no Mercado Livre, ordenado pelo custo real por grama de proteína (não pelo preço do pote). Preços coletados automaticamente várias vezes por dia. Entram wheys de proteína do soro do leite (sem soja), de marcas conhecidas, com ficha técnica conferida; os com menos de 50% de proteína são marcados como "muito carboidrato" e nunca recomendados. Creatinas: só 100% monohidratada.
+> Ranking de whey protein, creatina e pré-treino vendidos no Mercado Livre, ordenado pelo custo real por grama de proteína (não pelo preço do pote). Preços coletados automaticamente várias vezes por dia. Entram wheys de proteína do soro do leite (sem soja), de marcas conhecidas, com ficha técnica conferida; os com menos de 50% de proteína são marcados como "muito carboidrato" e nunca recomendados. Creatinas: só 100% monohidratada. Pré-treinos: ranking por preço por dose, com cafeína, beta-alanina, creatina e citrulina por dose conferidas no rótulo; citrulina em quantidade simbólica é sinalizada.
 
 Atualizado em ${dataBR(ultimaColeta)}. Custo para ${META}g de proteína = preço do pote ÷ nº de doses × (${META}g ÷ proteína por dose).
 
@@ -1126,6 +1422,7 @@ Atualizado em ${dataBR(ultimaColeta)}. Custo para ${META}g de proteína = preço
 - Melhor whey para iniciantes: ${nomeProd(p1)}, whey concentrado com ${p1.prot_por_dose}g de proteína por dose — ${SITE}/whey/para-iniciantes
 ${faixasTxt}
 ${c1 ? `- Creatina com melhor custo-benefício: ${nomeCr(c1)}, ${brl(c1.preco)}, ${brl(c1.dose3)} por dose de 3g — ${SITE}/creatina` : ''}
+${pretreinos.length >= 5 ? (() => { const r = pretreinos.find(p => p.eficazes >= 2) || pretreinos[0]; return `- Pré-treino com melhor custo-benefício: ${nomePt(r)}, ${brl(r.preco)}, ${brl(r.porDose)} por dose (${resumoPt(r)}) — ${SITE}/pre-treino`; })() : ''}
 
 ## Rankings
 - [Ranking geral de whey](${SITE}/)
@@ -1138,10 +1435,13 @@ ${porTipo('conceito')}
 ${porTipo('kg')}
 ${porTipo('creatina')}
 ${porTipo('creatina-faixa')}
+${porTipo('pretreino')}
+${porTipo('pretreino-guia')}
 
 ## Por marca
 ${porTipo('marca')}
 ${porTipo('creatina-marca')}
+${porTipo('pretreino-marca')}
 
 ## Comparativos
 ${porTipo('vs')}

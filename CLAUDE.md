@@ -18,6 +18,7 @@ Site de afiliado (Mercado Livre) que ranqueia whey protein por **custo real por 
   Secrets: SUPABASE_URL, SUPABASE_KEY (service_role). ML_APP_ID/ML_SECRET não são mais usados. `keep-alive.yml` evita o GitHub desativar o cron.
 - Links de afiliado ficam na coluna `link_ml` das tabelas `wheys` e `creatinas` (formato `mercadolivre.com.br/social/emepereto?...` ou curto `meli.la/...`, gerado em mercadolivre.com.br/afiliados/linkbuilder, etiqueta "wheyrank").
 - Páginas geradas (não editar à mão; são refeitas a cada execução): `/whey/<slug>` (marca, faixa de preço, comparativos), `/creatina` e `/creatina/<marca>`, blocos `<!-- GERADO:... -->` no index e nos artigos, `sitemap.xml`.
+- `pretreinos` (criada por `sql/pretreinos.sql`): ranking por preço por dose (preço ÷ doses do rótulo) com cafeína, beta-alanina, creatina, citrulina etc. por dose e selos (dose dos estudos / abaixo / simbólica). Páginas `/pre-treino`, `/pre-treino/<guia|marca>`; só entram produtos com `link_ml`, preço recente e `ativo=true`. Coluna `fonte` diz de onde veio a ficha.
 - `creatinas`: só monohidratada pura; ranking por preço por grama. Supabase: chave pública (anon) só lê; escrita só com service_role.
 - Critério de produto: whey 100% proteína do soro do leite (sem proteína de soja; lecitina de soja ok), marca conhecida, ficha técnica conferida.
 - Railway/Procfile/nixpacks/runtime.txt são legado (não usados).

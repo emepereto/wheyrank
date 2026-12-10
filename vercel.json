@@ -39,6 +39,14 @@
     {
       "src": "/creatina/(.*)",
       "dest": "/creatina/$1.html"
+    },
+    {
+      "src": "/pre-treino",
+      "dest": "/pre-treino.html"
+    },
+    {
+      "src": "/pre-treino/(.*)",
+      "dest": "/pre-treino/$1.html"
     }
   ]
 }
