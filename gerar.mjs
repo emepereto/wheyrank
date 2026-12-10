@@ -968,6 +968,7 @@ const ARTIGOS_PT = [
 const nomePt = p => `${p.nome} ${p.marca}${p.sabor ? ' ' + p.sabor : ''} ${p.peso_g}g`;
 const btnPt = (p, txt = 'Comprar →', { pos = 0, local = '' } = {}) => p.link_ml ? `<a href="${esc(p.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomePt(p), p.marca, pos, local)}>${txt}</a>` : '';
 const ultimaPt = pretreinos.map(p => p.preco_atualizado_em).filter(Boolean).sort().pop();
+const gDose = p => `${String(p.porcao_g).replace('.', ',')}g`; // tamanho da dose (porção do rótulo)
 const mgTxt = mg => mg >= 1000 ? `${(mg / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}g` : `${mg}mg`;
 const intensidade = mg => !mg ? 'sem cafeína' : mg < 150 ? 'leve' : mg < 300 ? 'moderada' : mg < 400 ? 'forte' : 'muito forte';
 // Selos: ok = dose dos estudos · parcial = abaixo · simb = quantidade simbólica (marketing) · neutro = informativo
@@ -989,7 +990,7 @@ const ESTILO_SELO = {
   simb: 'border-color:rgba(255,92,92,.45);color:#ff5c5c;background:rgba(255,92,92,.07)',
   neutro: '',
 };
-const pillsPt = p => selosPt(p).map(s => `<span class="pill" style="${ESTILO_SELO[s.c]}">${esc(s.t)}</span>`).join('');
+const pillsPt = p => `<span class="pill" style="font-weight:700;color:#e8e9ec;border-color:#4a4b52;">⚖ Dose de ${gDose(p)}</span>` + selosPt(p).map(s => `<span class="pill" style="${ESTILO_SELO[s.c]}">${esc(s.t)}</span>`).join('');
 const resumoPt = p => `${intensidade(p.cafeina_mg) === 'sem cafeína' ? 'sem cafeína' : `${p.cafeina_mg}mg de cafeína`}${p.beta_alanina_mg ? `, ${mgTxt(p.beta_alanina_mg)} de beta-alanina` : ''}${p.creatina_mg ? `, ${mgTxt(p.creatina_mg)} de creatina` : ''}${p.citrulina_mg >= 1000 ? `, ${mgTxt(p.citrulina_mg)} de citrulina` : ''}`;
 
 function respostaRapidaPt(lista, pergunta) {
@@ -1037,8 +1038,8 @@ function paginaRankingPt({ faqs, marcasPt }) {
     return `<div class="card"${i >= POR_PAG ? ' hidden' : ''}><div class="card-pos ${clase}">${emoji}</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.nome)} · ${esc(p.marca)} · ${p.peso_g}g</span>${p.nota ? `<span class="nota-ml"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>${Number(p.nota).toFixed(1)}</span>` : ''}</div>
 <div class="card-pills">${pillsPt(p)}</div></div>
-<div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">${brl(p.preco)}</div><div class="pote-sub">pote · ${p.doses} doses</div></div>
-<div class="meta-block"><div class="meta-label">por dose</div><div class="meta-custo">${brl(p.porDose)}</div><div class="meta-sub">${p.eficazes} de 4 ativos em dose eficaz</div></div>
+<div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">${brl(p.preco)}</div><div class="pote-sub">pote · ${p.doses} doses de ${gDose(p)}</div></div>
+<div class="meta-block"><div class="meta-label">por dose de ${gDose(p)}</div><div class="meta-custo">${brl(p.porDose)}</div><div class="meta-sub">${p.eficazes} de 4 ativos em dose eficaz</div></div>
 ${btnPt(p, 'Mercado Livre →', { pos, local: 'ranking' })}</div></div>`;
   }).join('\n');
   const restantes = Math.max(0, pretreinos.length - POR_PAG);
@@ -1387,7 +1388,7 @@ function top3Pt() {
   <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:#c8f135;letter-spacing:.5px;margin-bottom:10px;">Pré-treinos com melhor preço por dose hoje</div>
   ${t.map((p, i) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:${i ? '1px solid #2e2f35' : 'none'};flex-wrap:wrap;">
     <span style="font-size:20px;">${medalha[i]}</span>
-    <span style="flex:1;min-width:160px;color:#e8e9ec;font-size:14px;font-weight:600;">${esc(nomePt(p))}<br><span style="color:#7a7c84;font-size:12px;font-weight:400;">${brl(p.porDose)} por dose · ${resumoPt(p)}</span></span>
+    <span style="flex:1;min-width:160px;color:#e8e9ec;font-size:14px;font-weight:600;">${esc(nomePt(p))}<br><span style="color:#7a7c84;font-size:12px;font-weight:400;">${brl(p.porDose)} por dose de ${gDose(p)} · ${resumoPt(p)}</span></span>
     <a href="${esc(p.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomePt(p), p.marca, i + 1, 'top3')} style="background:#ffe600;color:#111;font-weight:700;font-size:12px;padding:8px 14px;border-radius:6px;text-decoration:none;white-space:nowrap;">Ver por ${brl(p.preco)} →</a>
   </div>`).join('\n  ')}
   <div style="color:#7a7c84;font-size:11px;margin-top:8px;">Preços de ${dataBR(ultimaPt)}, entre os que têm pelo menos 2 ativos na dose dos estudos. Links de afiliado: você paga o mesmo e apoia o site. <a href="/pre-treino" style="color:#c8f135;">Ver ranking completo</a></div>
