@@ -1008,6 +1008,30 @@ function respostaRapidaPt(lista, pergunta) {
   });
 }
 
+// Respostas rápidas dos outros modos de ordenação da página /pre-treino
+function rrPtModo(a, b, pergunta, extra, nota) {
+  return blocoRR({
+    data: dataBR(ultimaPt), link: a.link_ml, nome: nomePt(a), marca: a.marca,
+    texto: `<strong>${pergunta}</strong> Hoje é o <strong>${esc(nomePt(a))}</strong>: <strong>${brl(a.preco)}</strong> no Mercado Livre, ou <strong>${brl(a.porDose)} por dose</strong> (${a.doses} doses de ${gDose(a)}), com ${resumoPt(a)} por dose. ${extra}${b ? ` Outra marca: ${esc(nomePt(b))}, ${brl(b.porDose)} por dose.` : ''}`,
+    btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
+    nota: `Preço coletado em ${dataBR(ultimaPt)}. ${nota} ${NOTA_ML}`,
+  });
+}
+function respostasModosPt(lista) {
+  const porPreco = [...lista].sort((x, y) => x.porDose - y.porDose);
+  const porComp = [...lista].sort((x, y) => y.eficazes - x.eficazes || x.porDose - y.porDose);
+  const outra = (l, a) => l.find(p => p.marca !== a.marca);
+  const p = porPreco[0], c = porComp[0];
+  return {
+    preco: rrPtModo(p, outra(porPreco, p), 'Qual o pré-treino mais barato por dose?',
+      p.eficazes >= 2 ? `${p.eficazes} dos 4 ativos principais vêm na dose dos estudos.` : `Atenção: só ${p.eficazes} dos 4 ativos principais vem na dose dos estudos, por isso ele não é o nosso indicado de custo-benefício.`,
+      'Ordenado só pelo preço de cada dose.'),
+    comp: rrPtModo(c, outra(porComp, c), 'Qual o pré-treino mais completo?',
+      `São ${c.eficazes} dos 4 ativos principais na dose dos estudos, o máximo da lista; entre os que empatam, é o de menor preço por dose.`,
+      'Ordenado por número de ativos na dose dos estudos (cafeína 150mg+, beta-alanina 2g+, creatina 3g+, citrulina 6g+) e, no empate, pelo preço por dose.'),
+  };
+}
+
 function tabelaPt(lista) {
   return `<div class="tabela-wrap"><table class="tabela">
 <thead><tr><th>#</th><th>Pré-treino</th><th>Pote</th><th>Por dose</th><th>Cafeína</th><th>Beta-alanina</th><th>Creatina</th><th>Citrulina</th><th></th></tr></thead>
@@ -1101,16 +1125,18 @@ ${ldScript([faqLD(faqs), itemListPt(pretreinos, 'Ranking de pré-treino por pre�
   <p>Preço por dose, com cafeína, beta-alanina, creatina e citrulina de cada um, conferidos no rótulo. Atualizado automaticamente.</p>
 </section>
 <section class="section" style="padding-bottom:0">
-${respostaRapidaPt(pretreinos, 'Qual o melhor pré-treino custo-benefício?')}
-</section>
-<section class="section">
-  <div class="section-title">RANKING DE PRÉ-TREINO</div>
-  <div class="modos-pt" role="tablist" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px;">
+  <div class="modos-pt" role="tablist" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0;">
     <button type="button" data-modo="cb" class="modo-pt ativo">⭐ Custo-benefício</button>
     <button type="button" data-modo="preco" class="modo-pt">💰 Menor preço por dose</button>
     <button type="button" data-modo="comp" class="modo-pt">🧪 Mais completo</button>
   </div>
-  <style>.modo-pt{background:#18191d;border:1px solid #2e2f35;color:#7a7c84;font:600 13px 'DM Sans',sans-serif;padding:8px 12px;border-radius:20px;cursor:pointer}.modo-pt.ativo{background:rgba(200,241,53,.1);border-color:#c8f135;color:#c8f135}</style>
+  <style>.modo-pt{background:#18191d;border:1px solid #2e2f35;color:#7a7c84;font:600 13px 'DM Sans',sans-serif;padding:8px 12px;border-radius:20px;cursor:pointer}.modo-pt.ativo{background:rgba(200,241,53,.1);border-color:#c8f135;color:#c8f135}[data-rr] .resposta-rapida{margin-top:12px!important}</style>
+<div data-rr="cb">${respostaRapidaPt(pretreinos, 'Qual o melhor pré-treino custo-benefício?')}</div>
+${(() => { const r = respostasModosPt(pretreinos); return `<div data-rr="preco" hidden>${r.preco}</div>
+<div data-rr="comp" hidden>${r.comp}</div>`; })()}
+</section>
+<section class="section">
+  <div class="section-title">RANKING DE PRÉ-TREINO</div>
   <p id="modo-desc" style="color:#7a7c84;font-size:12px;margin:0 0 10px;">No topo, os que têm pelo menos 2 ativos na dose dos estudos, do menor para o maior preço por dose. Abaixo, os que entregam menos, mesmo quando a dose sai mais barata.</p>
   <div class="filtros">
     <span class="filtro-badge" style="${ESTILO_SELO.ok}">● dose dos estudos</span>
@@ -1185,6 +1211,7 @@ ${subLinks ? `<div class="artigos-section">
     btn.onclick=function(){
       modo=btn.dataset.modo;
       [].forEach.call(document.querySelectorAll('.modo-pt'),function(x){x.classList.toggle('ativo',x===btn);});
+      [].forEach.call(document.querySelectorAll('[data-rr]'),function(x){x.hidden=x.dataset.rr!==modo;});
       render();
       if(typeof gtag==='function') gtag('event','ordenar_pretreinos',{event_category:'engajamento',modo:modo});
     };
