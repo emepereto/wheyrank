@@ -952,7 +952,10 @@ const pretreinos = (ptResp.ok ? await ptResp.json() : [])
     const eficazes = [p.cafeina_mg >= 150, p.beta_alanina_mg >= 2000, p.citrulina_mg >= 6000, p.creatina_mg >= 3000].filter(Boolean).length;
     return { ...p, preco, porDose: preco / p.doses, eficazes };
   })
-  .sort((a, b) => a.porDose - b.porDose);
+  // Primeiro os que têm 2+ ativos na dose dos estudos, depois o resto; dentro de cada grupo, menor preço por dose.
+  // Assim o 1º do ranking é sempre o recomendado na resposta rápida.
+  .sort((a, b) => (b.eficazes >= 2) - (a.eficazes >= 2) || a.porDose - b.porDose);
+const maisBaratoPt = pretreinos.reduce((m, p) => (!m || p.porDose < m.porDose ? p : m), null);
 // Artigos de pré-treino (arquivos em artigos/; listados na página /pre-treino e nas subpáginas)
 const ARTIGOS_PT = [
   ['melhor-pre-treino-para-iniciantes', 'Melhor pré-treino para iniciantes', 'Quanto de cafeína, o que precisa ter e como começar'],
@@ -1035,7 +1038,11 @@ function paginaRankingPt({ faqs, marcasPt }) {
     const pos = i + 1;
     const clase = pos <= 3 ? `pos-${pos}` : 'pos-other';
     const emoji = ['🥇', '🥈', '🥉'][i] || pos;
-    return `<div class="card"${i >= POR_PAG ? ' hidden' : ''}><div class="card-pos ${clase}">${emoji}</div>
+    const sep = i > 0 && p.eficazes < 2 && pretreinos[i - 1].eficazes >= 2
+      ? `<div class="card-sep"${i >= POR_PAG ? ' hidden' : ''} style="color:#ffc947;font-size:12px;font-weight:600;padding:14px 4px 4px;border-top:1px dashed #2e2f35;margin-top:6px;">Menos completos: só 0 ou 1 ativo na dose dos estudos, mesmo quando a dose sai mais barata</div>
+`
+      : '';
+    return sep + `<div class="card"${i >= POR_PAG ? ' hidden' : ''}><div class="card-pos ${clase}">${emoji}</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.nome)} · ${esc(p.marca)} · ${p.peso_g}g</span>${p.nota ? `<span class="nota-ml"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>${Number(p.nota).toFixed(1)}</span>` : ''}</div>
 <div class="card-pills">${pillsPt(p)}</div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">${brl(p.preco)}</div><div class="pote-sub">pote · ${p.doses} doses de ${gDose(p)}</div></div>
@@ -1047,7 +1054,7 @@ ${btnPt(p, 'Mercado Livre →', { pos, local: 'ranking' })}</div></div>`;
   const subLinks = sub.map(g => `<a href="${g.url}" class="artigo-card"><div class="artigo-tag">Pré-treino</div><div class="artigo-titulo">${esc(g.curto)}</div><div class="artigo-desc">${g.tipo === 'pretreino-marca' ? 'Preço e composição' : 'Ranking com preço de hoje'}</div></a>`).join('\n    ');
   const p1 = pretreinos[0];
   const titulo = `Melhor Pré-Treino Custo-Benefício (${MesAno}): Preço por Dose e Composição`;
-  const descricao = `${pretreinos.length} pré-treinos do Mercado Livre comparados pelo preço por dose, com cafeína, beta-alanina, creatina e citrulina de cada um. Hoje o mais barato por dose: ${nomePt(p1)}, ${brl(p1.porDose)}.`;
+  const descricao = `${pretreinos.length} pré-treinos do Mercado Livre comparados pelo preço por dose, com cafeína, beta-alanina, creatina e citrulina de cada um. Hoje o melhor custo-benefício: ${nomePt(p1)}, ${brl(p1.porDose)} por dose.`;
   return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1097,7 +1104,8 @@ ${ldScript([faqLD(faqs), itemListPt(pretreinos, 'Ranking de pré-treino por pre�
 ${respostaRapidaPt(pretreinos, 'Qual o melhor pré-treino custo-benefício?')}
 </section>
 <section class="section">
-  <div class="section-title">RANKING — menor preço por dose</div>
+  <div class="section-title">RANKING — menor preço por dose entre os completos</div>
+  <p style="color:#7a7c84;font-size:12px;margin:-4px 0 10px;">No topo, os que têm pelo menos 2 ativos na dose dos estudos. Abaixo, os que entregam menos, mesmo quando a dose sai mais barata.</p>
   <div class="filtros">
     <span class="filtro-badge" style="${ESTILO_SELO.ok}">● dose dos estudos</span>
     <span class="filtro-badge" style="${ESTILO_SELO.parcial}">● abaixo da dose</span>
@@ -1141,6 +1149,7 @@ ${subLinks ? `<div class="artigos-section">
   b.onclick=function(){
     var h=[].slice.call(document.querySelectorAll('#ranking-list .card[hidden]'),0,${POR_PAG});
     h.forEach(function(c){c.hidden=false;});
+    [].forEach.call(document.querySelectorAll('#ranking-list .card-sep[hidden]'),function(s){var n=s.nextElementSibling;if(n&&!n.hidden)s.hidden=false;});
     if(typeof gtag==='function') gtag('event','ver_mais_pretreinos',{event_category:'engajamento'});
     var r=document.querySelectorAll('#ranking-list .card[hidden]').length;
     if(!r) b.remove(); else b.textContent='Ver mais '+Math.min(${POR_PAG},r)+' pré-treinos';
@@ -1205,7 +1214,7 @@ if (pretreinos.length >= 5) {
     const fq = [
       { q: `O pré-treino ${melhor.nome} da ${m} é bom?`, a: `Por dose, ele traz ${resumoPt(melhor)}. ${melhor.eficazes} dos 4 ativos principais estão na dose usada nos estudos. No ranking de preço por dose ele está em ${pos}º lugar entre ${pretreinos.length} pré-treinos.` },
       { q: `Quanto custa o pré-treino ${melhor.nome}?`, a: lista.map(p => `${esc(nomePt(p))}: ${brl(p.preco)} (${brl(p.porDose)} por dose)`).join('; ') + `, preços de ${dataBR(ultimaPt)}.` },
-      { q: `Qual pré-treino é mais barato por dose que o ${melhor.nome}?`, a: pos > 1 ? `Hoje o mais barato por dose é o ${esc(nomePt(pretreinos[0]))}, a ${brl(pretreinos[0].porDose)}, contra ${brl(melhor.porDose)} do ${esc(melhor.nome)}. Compare também a composição: dose barata com pouca coisa não compensa.` : `Nenhum: hoje o ${esc(melhor.nome)} é o pré-treino com menor preço por dose da lista.` },
+      { q: `Qual pré-treino é mais barato por dose que o ${melhor.nome}?`, a: maisBaratoPt !== melhor ? `Hoje o mais barato por dose é o ${esc(nomePt(maisBaratoPt))}, a ${brl(maisBaratoPt.porDose)}, contra ${brl(melhor.porDose)} do ${esc(melhor.nome)}. Compare também a composição: dose barata com pouca coisa não compensa.` : `Nenhum: hoje o ${esc(melhor.nome)} é o pré-treino com menor preço por dose da lista.` },
     ];
     geradas.push({ url: u, curto: `Pré-treino ${m}`, tipo: 'pretreino-marca' });
     paginasPt.push(() => ({
@@ -1235,8 +1244,8 @@ if (pretreinos.length >= 5) {
   const simbolicos = pretreinos.filter(p => p.citrulina_mg > 0 && p.citrulina_mg < 1000);
   const recomendado = pretreinos.find(p => p.eficazes >= 2) || pretreinos[0];
   const faqs = [
-    { q: 'Qual o melhor pré-treino custo-benefício?', a: `Hoje é o <strong>${esc(nomePt(recomendado))}</strong>: ${brl(recomendado.porDose)} por dose, com ${resumoPt(recomendado)}. O mais barato por dose de todos é o ${esc(nomePt(pretreinos[0]))} (${brl(pretreinos[0].porDose)}), com ${resumoPt(pretreinos[0])}.` },
-    { q: 'Como o ranking é calculado?', a: 'Dividimos o preço do pote no Mercado Livre pelo número de doses do rótulo. Ao lado, mostramos o que vem em cada dose e comparamos com a dose usada nos estudos: cafeína (150mg+), beta-alanina (2g+), creatina (3g+) e citrulina (6g+).' },
+    { q: 'Qual o melhor pré-treino custo-benefício?', a: `Hoje é o <strong>${esc(nomePt(recomendado))}</strong>: ${brl(recomendado.porDose)} por dose, com ${resumoPt(recomendado)}. ${maisBaratoPt !== recomendado ? `O mais barato por dose de todos é o ${esc(nomePt(maisBaratoPt))} (${brl(maisBaratoPt.porDose)}), mas só ${maisBaratoPt.eficazes} dos 4 ativos principais vêm na dose dos estudos (${resumoPt(maisBaratoPt)}).` : ''}` },
+    { q: 'Como o ranking é calculado?', a: 'Dividimos o preço do pote no Mercado Livre pelo número de doses do rótulo e comparamos o que vem em cada dose com a dose usada nos estudos: cafeína (150mg+), beta-alanina (2g+), creatina (3g+) e citrulina (6g+). No topo ficam os que têm pelo menos 2 desses ativos na dose dos estudos, do menor para o maior preço por dose; abaixo, os que têm menos, também por preço.' },
     { q: 'Pré-treino tem citrulina de verdade?', a: simbolicos.length ? `Quase nenhum dos nacionais. ${simbolicos.map(p => esc(p.nome)).join(', ')} citam citrulina, mas com ${simbolicos.map(p => p.citrulina_mg + 'mg').join(', ')} por dose. Os estudos usam 6.000mg de L-citrulina.` : 'Entre os pré-treinos da lista, nenhum traz citrulina na dose dos estudos (6g de L-citrulina ou 8g de citrulina malato).' },
     { q: 'Qual pré-treino tem creatina?', a: comCre.length ? `Com 3g ou mais por dose: ${comCre.map(p => esc(nomePt(p))).join(', ')}. Para tomar creatina todo dia, a creatina pura costuma sair bem mais barata por dose.` : 'Nenhum da lista tem 3g de creatina por dose; vale tomar creatina separada.' },
     { q: 'Existe pré-treino sem cafeína?', a: semCaf.length ? `Sim: ${semCaf.map(p => `${esc(nomePt(p))} (${brl(p.porDose)} por dose)`).join(', ')}.` : 'Sim, mas nenhum está na lista hoje.' },
