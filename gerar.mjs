@@ -953,6 +953,18 @@ const pretreinos = (ptResp.ok ? await ptResp.json() : [])
     return { ...p, preco, porDose: preco / p.doses, eficazes };
   })
   .sort((a, b) => a.porDose - b.porDose);
+// Artigos de pré-treino (arquivos em artigos/; listados na página /pre-treino e nas subpáginas)
+const ARTIGOS_PT = [
+  ['melhor-pre-treino-para-iniciantes', 'Melhor pré-treino para iniciantes', 'Quanto de cafeína, o que precisa ter e como começar'],
+  ['citrulina-no-pre-treino', 'Citrulina no pré-treino: por que 50mg não é citrulina', 'O truque do rótulo que aparece em vários pré-treinos'],
+  ['pre-treino-com-creatina-vale-a-pena', 'Pré-treino com creatina vale a pena?', 'A conta da dose contra a creatina pura'],
+  ['como-ler-rotulo-pre-treino', 'Como ler o rótulo do pré-treino', 'Porção, doses, blend e o que conferir antes de comprar'],
+  ['cafeina-no-pre-treino-quanto-e-seguro', 'Quanto de cafeína tem no pré-treino', 'E quanto é seguro por dia'],
+  ['pre-treino-sem-cafeina-funciona', 'Pré-treino sem cafeína funciona?', 'Para quem treina à noite ou não tolera estimulante'],
+  ['beta-alanina-formigamento-dose', 'Beta-alanina: formigamento e dose', 'Por que coça e por que todo pré-treino tem 2g'],
+  ['pre-treino-faz-mal', 'Pré-treino faz mal?', 'Efeitos colaterais e quem não deve tomar'],
+  ['pre-treino-ou-cafe', 'Pré-treino ou café: qual compensa?', 'A conta do custo por dose de cafeína'],
+].filter(([s]) => fs.existsSync(`artigos/${s}.html`));
 const nomePt = p => `${p.nome} ${p.marca}${p.sabor ? ' ' + p.sabor : ''} ${p.peso_g}g`;
 const btnPt = (p, txt = 'Comprar →', { pos = 0, local = '' } = {}) => p.link_ml ? `<a href="${esc(p.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomePt(p), p.marca, pos, local)}>${txt}</a>` : '';
 const ultimaPt = pretreinos.map(p => p.preco_atualizado_em).filter(Boolean).sort().pop();
@@ -1101,6 +1113,12 @@ ${cards}
   ${REF_PT}
 </div>
 <div class="nota-precos"><div class="nota-precos-inner"><div class="nota-icon">ℹ️</div><div class="nota-texto"><strong>Sobre os preços:</strong> coletados do Mercado Livre várias vezes por dia e podem variar. Preço por dose = preço do pote ÷ número de doses do rótulo. "Ativos em dose eficaz" conta cafeína (150mg+), beta-alanina (2g+), creatina (3g+) e citrulina (6g+).</div></div></div>
+${ARTIGOS_PT.length ? `<div class="artigos-section" id="guias">
+  <div class="section-title">GUIAS DE PRÉ-TREINO</div>
+  <div class="artigos-grid">
+    ${ARTIGOS_PT.map(([s, t, d]) => `<a href="/artigos/${s}" class="artigo-card"><div class="artigo-tag">Guia</div><div class="artigo-titulo">${esc(t)}</div><div class="artigo-desc">${esc(d)}</div></a>`).join('')}
+  </div>
+</div>` : ''}
 ${subLinks ? `<div class="artigos-section">
   <div class="section-title">PRÉ-TREINO POR TIPO E MARCA</div>
   <div class="artigos-grid">
@@ -1136,7 +1154,7 @@ ${SCRIPT_GA}
 
 const paginasPt = [];
 if (pretreinos.length >= 5) {
-  const linksPt = u => `<p><a href="/pre-treino">Ver o ranking completo de pré-treino →</a></p>`;
+  const linksPt = u => `<p><a href="/pre-treino">Ver o ranking completo de pré-treino →</a></p>${ARTIGOS_PT.length ? `<h2>Guias de pré-treino</h2><div class="links-rel">${ARTIGOS_PT.map(([s, t]) => `<a href="/artigos/${s}">${esc(t)}</a>`).join('')}</div>` : ''}`;
   // Subpáginas por tipo: só publica se tiver pelo menos 2 produtos
   const GUIAS_PT = [
     { slug: 'sem-cafeina', curto: 'Pré-treino sem cafeína', filtro: p => !p.cafeina_mg, h1: 'Melhor pré-treino <em>sem cafeína</em>',
@@ -1361,11 +1379,60 @@ const CSS_TABELA = `<style>
 .nota-tab{font-size:11px}h3{font-size:15px;color:#e8e9ec;margin:18px 0 6px}
 </style>`;
 
+// ── Blocos de pré-treino para artigos ──────────────────────
+function top3Pt() {
+  const t = [...pretreinos.filter(p => p.eficazes >= 2), ...pretreinos.filter(p => p.eficazes < 2)].slice(0, 3);
+  const medalha = ['🥇', '🥈', '🥉'];
+  return `<div class="top3" style="background:#18191d;border:1px solid rgba(200,241,53,.3);border-radius:12px;padding:16px 18px;margin:32px 0;">
+  <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:#c8f135;letter-spacing:.5px;margin-bottom:10px;">Pré-treinos com melhor preço por dose hoje</div>
+  ${t.map((p, i) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:${i ? '1px solid #2e2f35' : 'none'};flex-wrap:wrap;">
+    <span style="font-size:20px;">${medalha[i]}</span>
+    <span style="flex:1;min-width:160px;color:#e8e9ec;font-size:14px;font-weight:600;">${esc(nomePt(p))}<br><span style="color:#7a7c84;font-size:12px;font-weight:400;">${brl(p.porDose)} por dose · ${resumoPt(p)}</span></span>
+    <a href="${esc(p.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomePt(p), p.marca, i + 1, 'top3')} style="background:#ffe600;color:#111;font-weight:700;font-size:12px;padding:8px 14px;border-radius:6px;text-decoration:none;white-space:nowrap;">Ver por ${brl(p.preco)} →</a>
+  </div>`).join('\n  ')}
+  <div style="color:#7a7c84;font-size:11px;margin-top:8px;">Preços de ${dataBR(ultimaPt)}, entre os que têm pelo menos 2 ativos na dose dos estudos. Links de afiliado: você paga o mesmo e apoia o site. <a href="/pre-treino" style="color:#c8f135;">Ver ranking completo</a></div>
+</div>
+${SCRIPT_GA}`;
+}
+// Tabelas com dados do dia, injetadas nos artigos por marcador <!-- GERADO:NOME -->
+const porCafeina = l => [...l].sort((a, b) => b.cafeina_mg - a.cafeina_mg || a.porDose - b.porDose);
+const BLOCOS_PT = {
+  'PT-TODOS': () => tabelaPt(pretreinos),
+  'PT-CITRULINA': () => tabelaPt(pretreinos.filter(p => p.citrulina_mg > 0)),
+  'PT-CREATINA': () => tabelaPt(pretreinos.filter(p => p.creatina_mg > 0)),
+  'PT-CAFEINA': () => tabelaPt(porCafeina(pretreinos.filter(p => p.cafeina_mg > 0))),
+  'PT-SEMCAFEINA': () => tabelaPt(pretreinos.filter(p => !p.cafeina_mg)),
+  'PT-INICIANTE': () => tabelaPt(pretreinos.filter(p => p.cafeina_mg > 0 && p.cafeina_mg <= 200 && p.beta_alanina_mg >= 2000)),
+  'PT-BETAALANINA': () => tabelaPt(pretreinos.filter(p => p.beta_alanina_mg > 0)),
+  'PT-CREATINA-PURA': () => {
+    const c = creatinas[0];
+    const comCre = pretreinos.filter(p => p.creatina_mg >= 1000).map(p => ({ p, por3g: p.porDose * (3000 / p.creatina_mg) }));
+    if (!c || !comCre.length) return '';
+    return `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Produto</th><th>Creatina por dose</th><th>Preço da dose</th><th></th></tr></thead><tbody>
+<tr><td><strong>${esc(nomeCr(c))}</strong><br><small>creatina pura, a mais barata do ranking</small></td><td>3g</td><td class="custo">${brl(c.dose3)}</td><td>${btnCr(c, 'Comprar →', { pos: 1, local: 'artigo-creatina' })}</td></tr>
+${comCre.map(({ p }, i) => `<tr><td><strong>${esc(nomePt(p))}</strong><br><small>pré-treino · ${resumoPt(p)}</small></td><td>${mgTxt(p.creatina_mg)}</td><td>${brl(p.porDose)}</td><td>${btnPt(p, 'Comprar →', { pos: i + 2, local: 'artigo-creatina' })}</td></tr>`).join('\n')}
+</tbody></table></div>
+<p class="nota-tab">Preços do Mercado Livre de ${dataBR(ultimaPt)}. Hoje 3g de creatina pura custam ${brl(c.dose3)}; no pré-treino você paga também pela cafeína e pelos outros ativos.</p>`;
+  },
+};
+
 // ── Artigos: Top 3 ─────────────────────────────────────────
 const artigos = fs.readdirSync('artigos').filter(f => f.endsWith('.html'));
 for (const f of artigos) {
   const p = path.join('artigos', f);
   let html = fs.readFileSync(p, 'utf8');
+  if (html.includes('<!-- GERADO:TOP3PT -->')) {
+    // Artigo de pré-treino: top 3 e tabelas de pré-treino no lugar do top 3 de whey
+    if (pretreinos.length >= 5) {
+      html = substituir(html, 'TOP3PT', top3Pt());
+      for (const [nome, fn] of Object.entries(BLOCOS_PT)) {
+        if (html.includes(`<!-- GERADO:${nome} -->`)) html = substituir(html, nome, CSS_TABELA + fn());
+      }
+    }
+    if (html.includes('<!-- GERADO:DATA -->')) html = substituir(html, 'DATA', `Atualizado em ${dataBR(ultimaPt || ultimaColeta)} · leitura de ${html.match(/data-leitura="(\d+)"/)?.[1] || 6} min`);
+    fs.writeFileSync(p, html);
+    continue;
+  }
   if (!html.includes('<!-- GERADO:TOP3 -->')) html = html.replace('<div class="cta-box">', '<!-- GERADO:TOP3 -->\n<!-- /GERADO:TOP3 -->\n\n  <div class="cta-box">');
   html = substituir(html, 'TOP3', top3Box(frescos));
   if (html.includes('<!-- GERADO:IMPORTADO -->')) html = metaImportado(substituir(html, 'IMPORTADO', CSS_TABELA + blocoImportado()));

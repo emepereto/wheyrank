@@ -2,7 +2,7 @@
 
 > Ranking de whey protein, creatina e pré-treino vendidos no Mercado Livre, ordenado pelo custo real por grama de proteína (não pelo preço do pote). Preços coletados automaticamente várias vezes por dia. Entram wheys de proteína do soro do leite (sem soja), de marcas conhecidas, com ficha técnica conferida; os com menos de 50% de proteína são marcados como "muito carboidrato" e nunca recomendados. Creatinas: só 100% monohidratada. Pré-treinos: ranking por preço por dose, com cafeína, beta-alanina, creatina e citrulina por dose conferidas no rótulo; citrulina em quantidade simbólica é sinalizada.
 
-Atualizado em 09/12/2026. Custo para 24g de proteína = preço do pote ÷ nº de doses × (24g ÷ proteína por dose).
+Atualizado em 10/12/2026. Custo para 24g de proteína = preço do pote ÷ nº de doses × (24g ÷ proteína por dose).
 
 ## Respostas de hoje
 - Whey com melhor custo-benefício: Whey 100% Black Skull Chocolate (900g), R$98,99, R$3,77 por 24g de proteína — https://www.wheyrank.com.br/whey/melhor-custo-beneficio
@@ -96,8 +96,17 @@ Atualizado em 09/12/2026. Custo para 24g de proteína = preço do pote ÷ nº de
 - [Dark Lab vs Growth Supplements](https://www.wheyrank.com.br/whey/dark-lab-vs-growth-supplements)
 
 ## Guias
+- https://www.wheyrank.com.br/artigos/beta-alanina-formigamento-dose
+- https://www.wheyrank.com.br/artigos/cafeina-no-pre-treino-quanto-e-seguro
+- https://www.wheyrank.com.br/artigos/citrulina-no-pre-treino
 - https://www.wheyrank.com.br/artigos/como-escolher-whey-proteina-custo-beneficio
+- https://www.wheyrank.com.br/artigos/como-ler-rotulo-pre-treino
 - https://www.wheyrank.com.br/artigos/como-ler-rotulo-whey-protein
 - https://www.wheyrank.com.br/artigos/cuidado-whey-com-muito-carboidrato
 - https://www.wheyrank.com.br/artigos/laudo-whey-protein-como-verificar
+- https://www.wheyrank.com.br/artigos/melhor-pre-treino-para-iniciantes
+- https://www.wheyrank.com.br/artigos/pre-treino-com-creatina-vale-a-pena
+- https://www.wheyrank.com.br/artigos/pre-treino-faz-mal
+- https://www.wheyrank.com.br/artigos/pre-treino-ou-cafe
+- https://www.wheyrank.com.br/artigos/pre-treino-sem-cafeina-funciona
 - https://www.wheyrank.com.br/artigos/whey-importado-vs-nacional
