@@ -262,8 +262,14 @@ details.edu-card summary{list-style:none}
 </div>
 </section>
 <section class="section">
-  <div class="section-title">RANKING — menor preço por dose entre os completos</div>
-  <p style="color:#7a7c84;font-size:12px;margin:-4px 0 10px;">No topo, os que têm pelo menos 2 ativos na dose dos estudos. Abaixo, os que entregam menos, mesmo quando a dose sai mais barata.</p>
+  <div class="section-title">RANKING DE PRÉ-TREINO</div>
+  <div class="modos-pt" role="tablist" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px;">
+    <button type="button" data-modo="cb" class="modo-pt ativo">⭐ Custo-benefício</button>
+    <button type="button" data-modo="preco" class="modo-pt">💰 Menor preço por dose</button>
+    <button type="button" data-modo="comp" class="modo-pt">🧪 Mais completo</button>
+  </div>
+  <style>.modo-pt{background:#18191d;border:1px solid #2e2f35;color:#7a7c84;font:600 13px 'DM Sans',sans-serif;padding:8px 12px;border-radius:20px;cursor:pointer}.modo-pt.ativo{background:rgba(200,241,53,.1);border-color:#c8f135;color:#c8f135}</style>
+  <p id="modo-desc" style="color:#7a7c84;font-size:12px;margin:0 0 10px;">No topo, os que têm pelo menos 2 ativos na dose dos estudos, do menor para o maior preço por dose. Abaixo, os que entregam menos, mesmo quando a dose sai mais barata.</p>
   <div class="filtros">
     <span class="filtro-badge" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">● dose dos estudos</span>
     <span class="filtro-badge" style="border-color:rgba(255,200,60,.45);color:#ffc83c;background:rgba(255,200,60,.07)">● abaixo da dose</span>
@@ -271,110 +277,110 @@ details.edu-card summary{list-style:none}
     <span class="filtro-badge">✓ Rótulo conferido</span>
   </div>
   <div id="ranking-list" style="display:flex">
-<div class="card"><div class="card-pos pos-1">🥇</div>
+<div class="card" data-i="0" data-pd="1.2762" data-ef="2"><div class="card-pos pos-1">🥇</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Évora PW · Darkness · 300g</span></div>
 <div class="card-pills"><span class="pill" style="font-weight:700;color:#e8e9ec;border-color:#4a4b52;">⚖ Dose de 5g</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">☕ 200mg cafeína · moderada</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">Beta-alanina 2g</span><span class="pill" style="">Taurina 1,2g</span></div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">R$76,57</div><div class="pote-sub">pote · 60 doses de 5g</div></div>
 <div class="meta-block"><div class="meta-label">por dose de 5g</div><div class="meta-custo">R$1,28</div><div class="meta-sub">2 de 4 ativos em dose eficaz</div></div>
 <a href="https://meli.la/134tp1u" target="_blank" rel="sponsored noopener" class="btn-ml" data-produto="Évora PW Darkness Frutas Vermelhas 300g" data-marca="Darkness" data-pos="1" data-local="ranking">Mercado Livre →</a></div></div>
-<div class="card"><div class="card-pos pos-2">🥈</div>
+<div class="card" data-i="1" data-pd="1.6650" data-ef="2"><div class="card-pos pos-2">🥈</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Venom Underground · Dark Lab · 300g</span></div>
 <div class="card-pills"><span class="pill" style="font-weight:700;color:#e8e9ec;border-color:#4a4b52;">⚖ Dose de 5g</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">☕ 400mg cafeína · muito forte</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">Beta-alanina 2g</span><span class="pill" style="">Arginina 1g</span><span class="pill" style="">Taurina 750mg</span></div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">R$99,90</div><div class="pote-sub">pote · 60 doses de 5g</div></div>
 <div class="meta-block"><div class="meta-label">por dose de 5g</div><div class="meta-custo">R$1,67</div><div class="meta-sub">2 de 4 ativos em dose eficaz</div></div>
 <a href="https://meli.la/1ckWPXr" target="_blank" rel="sponsored noopener" class="btn-ml" data-produto="Venom Underground Dark Lab Frutas Vermelhas 300g" data-marca="Dark Lab" data-pos="2" data-local="ranking">Mercado Livre →</a></div></div>
-<div class="card"><div class="card-pos pos-3">🥉</div>
+<div class="card" data-i="2" data-pd="1.8630" data-ef="2"><div class="card-pos pos-3">🥉</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Abduzido · Nitromax · 300g</span></div>
 <div class="card-pills"><span class="pill" style="font-weight:700;color:#e8e9ec;border-color:#4a4b52;">⚖ Dose de 15g</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">☕ 200mg cafeína · moderada</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">Beta-alanina 2g</span><span class="pill" style="">Arginina 2g</span><span class="pill" style="">Taurina 500mg</span><span class="pill" style="">Tirosina 300mg</span></div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">R$37,26</div><div class="pote-sub">pote · 20 doses de 15g</div></div>
 <div class="meta-block"><div class="meta-label">por dose de 15g</div><div class="meta-custo">R$1,86</div><div class="meta-sub">2 de 4 ativos em dose eficaz</div></div>
 <a href="https://meli.la/2PCdaZX" target="_blank" rel="sponsored noopener" class="btn-ml" data-produto="Abduzido Nitromax Blueberry 300g" data-marca="Nitromax" data-pos="3" data-local="ranking">Mercado Livre →</a></div></div>
-<div class="card"><div class="card-pos pos-other">4</div>
+<div class="card" data-i="3" data-pd="1.9502" data-ef="2"><div class="card-pos pos-other">4</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Égide · Max Titanium · 300g</span></div>
 <div class="card-pills"><span class="pill" style="font-weight:700;color:#e8e9ec;border-color:#4a4b52;">⚖ Dose de 6g</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">☕ 200mg cafeína · moderada</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">Beta-alanina 2g</span><span class="pill" style="">Arginina 1g</span><span class="pill" style="">Taurina 1,2g</span><span class="pill" style="">Tirosina 263mg</span></div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">R$97,51</div><div class="pote-sub">pote · 50 doses de 6g</div></div>
 <div class="meta-block"><div class="meta-label">por dose de 6g</div><div class="meta-custo">R$1,95</div><div class="meta-sub">2 de 4 ativos em dose eficaz</div></div>
 <a href="https://meli.la/1MBJJY2" target="_blank" rel="sponsored noopener" class="btn-ml" data-produto="Égide Max Titanium Frutas Vermelhas 300g" data-marca="Max Titanium" data-pos="4" data-local="ranking">Mercado Livre →</a></div></div>
-<div class="card"><div class="card-pos pos-other">5</div>
+<div class="card" data-i="4" data-pd="1.9746" data-ef="2"><div class="card-pos pos-other">5</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Hórus · Max Titanium · 300g</span></div>
 <div class="card-pills"><span class="pill" style="font-weight:700;color:#e8e9ec;border-color:#4a4b52;">⚖ Dose de 8,4g</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">☕ 150mg cafeína · moderada</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">Beta-alanina 2g</span><span class="pill" style="">Arginina 1g</span><span class="pill" style="">Taurina 1g</span></div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">R$69,11</div><div class="pote-sub">pote · 35 doses de 8,4g</div></div>
 <div class="meta-block"><div class="meta-label">por dose de 8,4g</div><div class="meta-custo">R$1,97</div><div class="meta-sub">2 de 4 ativos em dose eficaz</div></div>
 <a href="https://meli.la/2e37dzK" target="_blank" rel="sponsored noopener" class="btn-ml" data-produto="Hórus Max Titanium Frutas Vermelhas 300g" data-marca="Max Titanium" data-pos="5" data-local="ranking">Mercado Livre →</a></div></div>
-<div class="card"><div class="card-pos pos-other">6</div>
+<div class="card" data-i="5" data-pd="2.0655" data-ef="2"><div class="card-pos pos-other">6</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Evolution · Soldiers Nutrition · 300g</span></div>
 <div class="card-pills"><span class="pill" style="font-weight:700;color:#e8e9ec;border-color:#4a4b52;">⚖ Dose de 15g</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">☕ 200mg cafeína · moderada</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">Beta-alanina 2g</span><span class="pill" style="">Arginina 1g</span><span class="pill" style="">Taurina 2g</span><span class="pill" style="">Tirosina 1g</span></div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">R$41,31</div><div class="pote-sub">pote · 20 doses de 15g</div></div>
 <div class="meta-block"><div class="meta-label">por dose de 15g</div><div class="meta-custo">R$2,07</div><div class="meta-sub">2 de 4 ativos em dose eficaz</div></div>
 <a href="https://meli.la/2STbBN7" target="_blank" rel="sponsored noopener" class="btn-ml" data-produto="Evolution Soldiers Nutrition Blueberry 300g" data-marca="Soldiers Nutrition" data-pos="6" data-local="ranking">Mercado Livre →</a></div></div>
-<div class="card" hidden><div class="card-pos pos-other">7</div>
+<div class="card" hidden data-i="6" data-pd="2.0997" data-ef="2"><div class="card-pos pos-other">7</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Beast Kaos · 3VS Nutrition · 300g</span></div>
 <div class="card-pills"><span class="pill" style="font-weight:700;color:#e8e9ec;border-color:#4a4b52;">⚖ Dose de 10g</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">☕ 400mg cafeína · muito forte</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">Beta-alanina 2g</span><span class="pill" style="border-color:rgba(255,92,92,.45);color:#ff5c5c;background:rgba(255,92,92,.07)">⚠ &quot;Citrulina&quot; 53mg: quantidade simbólica</span><span class="pill" style="">Arginina 2g</span><span class="pill" style="">Taurina 1g</span><span class="pill" style="">Tirosina 1g</span></div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">R$62,99</div><div class="pote-sub">pote · 30 doses de 10g</div></div>
 <div class="meta-block"><div class="meta-label">por dose de 10g</div><div class="meta-custo">R$2,10</div><div class="meta-sub">2 de 4 ativos em dose eficaz</div></div>
 <a href="https://meli.la/2zn1Nn5" target="_blank" rel="sponsored noopener" class="btn-ml" data-produto="Beast Kaos 3VS Nutrition Uva 300g" data-marca="3VS Nutrition" data-pos="7" data-local="ranking">Mercado Livre →</a></div></div>
-<div class="card" hidden><div class="card-pos pos-other">8</div>
+<div class="card" hidden data-i="7" data-pd="2.1800" data-ef="2"><div class="card-pos pos-other">8</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Insane Clown · Demons Lab · 350g</span></div>
 <div class="card-pills"><span class="pill" style="font-weight:700;color:#e8e9ec;border-color:#4a4b52;">⚖ Dose de 7g</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">☕ 400mg cafeína · muito forte</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">Beta-alanina 2g</span><span class="pill" style="border-color:rgba(255,92,92,.45);color:#ff5c5c;background:rgba(255,92,92,.07)">⚠ &quot;Citrulina&quot; 5mg: quantidade simbólica</span><span class="pill" style="">Arginina 1g</span><span class="pill" style="">Taurina 1g</span><span class="pill" style="">Tirosina 120mg</span></div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">R$109,00</div><div class="pote-sub">pote · 50 doses de 7g</div></div>
 <div class="meta-block"><div class="meta-label">por dose de 7g</div><div class="meta-custo">R$2,18</div><div class="meta-sub">2 de 4 ativos em dose eficaz</div></div>
 <a href="https://meli.la/12nKbUi" target="_blank" rel="sponsored noopener" class="btn-ml" data-produto="Insane Clown Demons Lab Uva 350g" data-marca="Demons Lab" data-pos="8" data-local="ranking">Mercado Livre →</a></div></div>
-<div class="card" hidden><div class="card-pos pos-other">9</div>
+<div class="card" hidden data-i="8" data-pd="2.3000" data-ef="2"><div class="card-pos pos-other">9</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Diabo Verde · FTW · 300g</span></div>
 <div class="card-pills"><span class="pill" style="font-weight:700;color:#e8e9ec;border-color:#4a4b52;">⚖ Dose de 10g</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">☕ 200mg cafeína · moderada</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">Beta-alanina 2g</span><span class="pill" style="">Arginina 2g</span><span class="pill" style="">Taurina 2g</span><span class="pill" style="">Tirosina 300mg</span></div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">R$69,00</div><div class="pote-sub">pote · 30 doses de 10g</div></div>
 <div class="meta-block"><div class="meta-label">por dose de 10g</div><div class="meta-custo">R$2,30</div><div class="meta-sub">2 de 4 ativos em dose eficaz</div></div>
 <a href="https://meli.la/25njTXR" target="_blank" rel="sponsored noopener" class="btn-ml" data-produto="Diabo Verde FTW Energético 300g" data-marca="FTW" data-pos="9" data-local="ranking">Mercado Livre →</a></div></div>
-<div class="card" hidden><div class="card-pos pos-other">10</div>
+<div class="card" hidden data-i="9" data-pd="2.3067" data-ef="2"><div class="card-pos pos-other">10</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Haze · Growth Supplements · 300g</span></div>
 <div class="card-pills"><span class="pill" style="font-weight:700;color:#e8e9ec;border-color:#4a4b52;">⚖ Dose de 10g</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">☕ 150mg cafeína · moderada</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">Beta-alanina 2g</span><span class="pill" style="">Arginina 1g</span><span class="pill" style="">Taurina 1g</span><span class="pill" style="">Tirosina 250mg</span></div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">R$69,20</div><div class="pote-sub">pote · 30 doses de 10g</div></div>
 <div class="meta-block"><div class="meta-label">por dose de 10g</div><div class="meta-custo">R$2,31</div><div class="meta-sub">2 de 4 ativos em dose eficaz</div></div>
 <a href="https://meli.la/1HjNcvN" target="_blank" rel="sponsored noopener" class="btn-ml" data-produto="Haze Growth Supplements Uva 300g" data-marca="Growth Supplements" data-pos="10" data-local="ranking">Mercado Livre →</a></div></div>
-<div class="card" hidden><div class="card-pos pos-other">11</div>
+<div class="card" hidden data-i="10" data-pd="2.5000" data-ef="2"><div class="card-pos pos-other">11</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Panic · Adaptogen · 300g</span></div>
 <div class="card-pills"><span class="pill" style="font-weight:700;color:#e8e9ec;border-color:#4a4b52;">⚖ Dose de 10g</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">☕ 400mg cafeína · muito forte</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">Beta-alanina 2g</span><span class="pill" style="">Arginina 1g</span><span class="pill" style="">Taurina 1g</span><span class="pill" style="">Tirosina 263mg</span></div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">R$75,00</div><div class="pote-sub">pote · 30 doses de 10g</div></div>
 <div class="meta-block"><div class="meta-label">por dose de 10g</div><div class="meta-custo">R$2,50</div><div class="meta-sub">2 de 4 ativos em dose eficaz</div></div>
 <a href="https://meli.la/17Ufo3t" target="_blank" rel="sponsored noopener" class="btn-ml" data-produto="Panic Adaptogen Morango 300g" data-marca="Adaptogen" data-pos="11" data-local="ranking">Mercado Livre →</a></div></div>
-<div class="card" hidden><div class="card-pos pos-other">12</div>
+<div class="card" hidden data-i="11" data-pd="3.2912" data-ef="3"><div class="card-pos pos-other">12</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Prohibido · 3VS Nutrition · 360g</span></div>
 <div class="card-pills"><span class="pill" style="font-weight:700;color:#e8e9ec;border-color:#4a4b52;">⚖ Dose de 15g</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">☕ 200mg cafeína · moderada</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">Beta-alanina 2g</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">Creatina 3g</span><span class="pill" style="">Arginina 3g</span><span class="pill" style="">Taurina 1g</span></div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">R$78,99</div><div class="pote-sub">pote · 24 doses de 15g</div></div>
 <div class="meta-block"><div class="meta-label">por dose de 15g</div><div class="meta-custo">R$3,29</div><div class="meta-sub">3 de 4 ativos em dose eficaz</div></div>
 <a href="https://meli.la/2e9shUs" target="_blank" rel="sponsored noopener" class="btn-ml" data-produto="Prohibido 3VS Nutrition Strawberry Margarita 360g" data-marca="3VS Nutrition" data-pos="12" data-local="ranking">Mercado Livre →</a></div></div>
-<div class="card" hidden><div class="card-pos pos-other">13</div>
+<div class="card" hidden data-i="12" data-pd="3.9967" data-ef="3"><div class="card-pos pos-other">13</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Insanity · Growth Supplements · 300g</span></div>
 <div class="card-pills"><span class="pill" style="font-weight:700;color:#e8e9ec;border-color:#4a4b52;">⚖ Dose de 10g</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">☕ 200mg cafeína · moderada</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">Beta-alanina 2g</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">Creatina 3g</span><span class="pill" style="">Arginina 1g</span><span class="pill" style="">Taurina 500mg</span></div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">R$119,90</div><div class="pote-sub">pote · 30 doses de 10g</div></div>
 <div class="meta-block"><div class="meta-label">por dose de 10g</div><div class="meta-custo">R$4,00</div><div class="meta-sub">3 de 4 ativos em dose eficaz</div></div>
 <a href="https://meli.la/1C2CsV9" target="_blank" rel="sponsored noopener" class="btn-ml" data-produto="Insanity Growth Supplements Frutas Vermelhas 300g" data-marca="Growth Supplements" data-pos="13" data-local="ranking">Mercado Livre →</a></div></div>
-<div class="card" hidden><div class="card-pos pos-other">14</div>
+<div class="card" hidden data-i="13" data-pd="5.3000" data-ef="2"><div class="card-pos pos-other">14</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Pre Workout · Dux Nutrition · 300g</span></div>
 <div class="card-pills"><span class="pill" style="font-weight:700;color:#e8e9ec;border-color:#4a4b52;">⚖ Dose de 15g</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">☕ 300mg cafeína · forte</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">Beta-alanina 2g</span><span class="pill" style="">Arginina 3g</span><span class="pill" style="">Taurina 1,5g</span></div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">R$106,00</div><div class="pote-sub">pote · 20 doses de 15g</div></div>
 <div class="meta-block"><div class="meta-label">por dose de 15g</div><div class="meta-custo">R$5,30</div><div class="meta-sub">2 de 4 ativos em dose eficaz</div></div>
 <a href="https://meli.la/2k4KM9S" target="_blank" rel="sponsored noopener" class="btn-ml" data-produto="Pre Workout Dux Nutrition Maçã Verde 300g" data-marca="Dux Nutrition" data-pos="14" data-local="ranking">Mercado Livre →</a></div></div>
 <div class="card-sep" hidden style="color:#ffc947;font-size:12px;font-weight:600;padding:14px 4px 4px;border-top:1px dashed #2e2f35;margin-top:6px;">Menos completos: só 0 ou 1 ativo na dose dos estudos, mesmo quando a dose sai mais barata</div>
-<div class="card" hidden><div class="card-pos pos-other">15</div>
+<div class="card" hidden data-i="14" data-pd="0.8817" data-ef="1"><div class="card-pos pos-other">15</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Bone Crusher · Black Skull · 300g</span></div>
 <div class="card-pills"><span class="pill" style="font-weight:700;color:#e8e9ec;border-color:#4a4b52;">⚖ Dose de 5g</span><span class="pill" style="border-color:rgba(255,200,60,.45);color:#ffc83c;background:rgba(255,200,60,.07)">☕ 140mg cafeína · leve</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">Beta-alanina 2g</span><span class="pill" style="border-color:rgba(255,200,60,.45);color:#ffc83c;background:rgba(255,200,60,.07)">Creatina 1,2g (abaixo de 3g)</span><span class="pill" style="border-color:rgba(255,92,92,.45);color:#ff5c5c;background:rgba(255,92,92,.07)">⚠ &quot;Citrulina&quot; 53mg: quantidade simbólica</span><span class="pill" style="">Arginina 500mg</span><span class="pill" style="">Taurina 370mg</span></div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">R$52,90</div><div class="pote-sub">pote · 60 doses de 5g</div></div>
 <div class="meta-block"><div class="meta-label">por dose de 5g</div><div class="meta-custo">R$0,88</div><div class="meta-sub">1 de 4 ativos em dose eficaz</div></div>
 <a href="https://meli.la/1DfomYq" target="_blank" rel="sponsored noopener" class="btn-ml" data-produto="Bone Crusher Black Skull Fruit Punch 300g" data-marca="Black Skull" data-pos="15" data-local="ranking">Mercado Livre →</a></div></div>
-<div class="card" hidden><div class="card-pos pos-other">16</div>
+<div class="card" hidden data-i="15" data-pd="0.9765" data-ef="1"><div class="card-pos pos-other">16</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">B.O.P.E. · Black Skull · 300g</span></div>
 <div class="card-pills"><span class="pill" style="font-weight:700;color:#e8e9ec;border-color:#4a4b52;">⚖ Dose de 7,5g</span><span class="pill" style="border-color:rgba(255,200,60,.45);color:#ffc83c;background:rgba(255,200,60,.07)">☕ 135mg cafeína · leve</span><span class="pill" style="border-color:rgba(255,200,60,.45);color:#ffc83c;background:rgba(255,200,60,.07)">Beta-alanina 750mg</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">Creatina 3g</span><span class="pill" style="">Arginina 150mg</span><span class="pill" style="">Taurina 350mg</span></div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">R$39,06</div><div class="pote-sub">pote · 40 doses de 7,5g</div></div>
 <div class="meta-block"><div class="meta-label">por dose de 7,5g</div><div class="meta-custo">R$0,98</div><div class="meta-sub">1 de 4 ativos em dose eficaz</div></div>
 <a href="https://meli.la/1XycJSq" target="_blank" rel="sponsored noopener" class="btn-ml" data-produto="B.O.P.E. Black Skull Limão 300g" data-marca="Black Skull" data-pos="16" data-local="ranking">Mercado Livre →</a></div></div>
-<div class="card" hidden><div class="card-pos pos-other">17</div>
+<div class="card" hidden data-i="16" data-pd="2.3000" data-ef="1"><div class="card-pos pos-other">17</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Dilabol Pump · FTW · 300g</span></div>
 <div class="card-pills"><span class="pill" style="font-weight:700;color:#e8e9ec;border-color:#4a4b52;">⚖ Dose de 10g</span><span class="pill" style="">🌙 Sem cafeína</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">Beta-alanina 2g</span><span class="pill" style="">Arginina 2g</span><span class="pill" style="">Taurina 500mg</span><span class="pill" style="">Tirosina 265mg</span></div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">R$69,00</div><div class="pote-sub">pote · 30 doses de 10g</div></div>
 <div class="meta-block"><div class="meta-label">por dose de 10g</div><div class="meta-custo">R$2,30</div><div class="meta-sub">1 de 4 ativos em dose eficaz</div></div>
 <a href="https://meli.la/1HKnxkU" target="_blank" rel="sponsored noopener" class="btn-ml" data-produto="Dilabol Pump FTW Cereja Ice 300g" data-marca="FTW" data-pos="17" data-local="ranking">Mercado Livre →</a></div></div>
-<div class="card" hidden><div class="card-pos pos-other">18</div>
+<div class="card" hidden data-i="17" data-pd="2.6307" data-ef="1"><div class="card-pos pos-other">18</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Raze · Dark Lab · 300g</span></div>
 <div class="card-pills"><span class="pill" style="font-weight:700;color:#e8e9ec;border-color:#4a4b52;">⚖ Dose de 10g</span><span class="pill" style="">🌙 Sem cafeína</span><span class="pill" style="border-color:rgba(200,241,53,.45);color:#c8f135;background:rgba(200,241,53,.08)">Beta-alanina 2g</span><span class="pill" style="">Arginina 3,81g</span><span class="pill" style="">Taurina 1g</span><span class="pill" style="">Tirosina 300mg</span></div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">R$78,92</div><div class="pote-sub">pote · 30 doses de 10g</div></div>
@@ -439,14 +445,47 @@ details.edu-card summary{list-style:none}
 </footer>
 <script>
 (function(){
-  var b=document.getElementById('btn-mais'); if(!b) return;
-  b.onclick=function(){
-    var h=[].slice.call(document.querySelectorAll('#ranking-list .card[hidden]'),0,6);
-    h.forEach(function(c){c.hidden=false;});
-    [].forEach.call(document.querySelectorAll('#ranking-list .card-sep[hidden]'),function(s){var n=s.nextElementSibling;if(n&&!n.hidden)s.hidden=false;});
+  // Três ordens para o mesmo ranking: custo-benefício (padrão, igual à resposta rápida), menor preço por dose e mais completo
+  var lista=document.getElementById('ranking-list'); if(!lista) return;
+  var cards=[].slice.call(lista.querySelectorAll('.card'));
+  var sep=lista.querySelector('.card-sep');
+  var b=document.getElementById('btn-mais');
+  var POR=6, mostrados=POR, modo='cb';
+  var DESC={
+    cb:'No topo, os que têm pelo menos 2 ativos na dose dos estudos, do menor para o maior preço por dose. Abaixo, os que entregam menos, mesmo quando a dose sai mais barata.',
+    preco:'Só pelo preço de cada dose, do mais barato ao mais caro. Confira a composição: dose barata com poucos ativos na dose certa pode não compensar.',
+    comp:'Quem tem mais ativos na dose dos estudos (cafeína, beta-alanina, creatina e citrulina) vem primeiro; no empate, o menor preço por dose.'
+  };
+  var ORD={
+    cb:function(a,c){return a.dataset.i-c.dataset.i;},
+    preco:function(a,c){return a.dataset.pd-c.dataset.pd;},
+    comp:function(a,c){return (c.dataset.ef-a.dataset.ef)||(a.dataset.pd-c.dataset.pd);}
+  };
+  function render(){
+    cards.sort(ORD[modo]);
+    if(sep) sep.remove();
+    cards.forEach(function(c,i){
+      if(modo==='cb'&&sep&&i>0&&c.dataset.ef<2&&cards[i-1].dataset.ef>=2){lista.appendChild(sep);sep.hidden=i>=mostrados;}
+      lista.appendChild(c);
+      c.hidden=i>=mostrados;
+      var p=c.querySelector('.card-pos');
+      p.className='card-pos '+(i<3?'pos-'+(i+1):'pos-other');
+      p.textContent=['🥇','🥈','🥉'][i]||(i+1);
+    });
+    if(b){var r=cards.length-mostrados; b.hidden=r<=0; b.textContent='Ver mais '+Math.min(POR,r)+' pré-treinos';}
+    document.getElementById('modo-desc').textContent=DESC[modo];
+  }
+  [].forEach.call(document.querySelectorAll('.modo-pt'),function(btn){
+    btn.onclick=function(){
+      modo=btn.dataset.modo;
+      [].forEach.call(document.querySelectorAll('.modo-pt'),function(x){x.classList.toggle('ativo',x===btn);});
+      render();
+      if(typeof gtag==='function') gtag('event','ordenar_pretreinos',{event_category:'engajamento',modo:modo});
+    };
+  });
+  if(b) b.onclick=function(){
+    mostrados+=POR; render();
     if(typeof gtag==='function') gtag('event','ver_mais_pretreinos',{event_category:'engajamento'});
-    var r=document.querySelectorAll('#ranking-list .card[hidden]').length;
-    if(!r) b.remove(); else b.textContent='Ver mais '+Math.min(6,r)+' pré-treinos';
   };
 })();
 </script>

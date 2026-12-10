@@ -1042,7 +1042,7 @@ function paginaRankingPt({ faqs, marcasPt }) {
       ? `<div class="card-sep"${i >= POR_PAG ? ' hidden' : ''} style="color:#ffc947;font-size:12px;font-weight:600;padding:14px 4px 4px;border-top:1px dashed #2e2f35;margin-top:6px;">Menos completos: só 0 ou 1 ativo na dose dos estudos, mesmo quando a dose sai mais barata</div>
 `
       : '';
-    return sep + `<div class="card"${i >= POR_PAG ? ' hidden' : ''}><div class="card-pos ${clase}">${emoji}</div>
+    return sep + `<div class="card"${i >= POR_PAG ? ' hidden' : ''} data-i="${i}" data-pd="${p.porDose.toFixed(4)}" data-ef="${p.eficazes}"><div class="card-pos ${clase}">${emoji}</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.nome)} · ${esc(p.marca)} · ${p.peso_g}g</span>${p.nota ? `<span class="nota-ml"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>${Number(p.nota).toFixed(1)}</span>` : ''}</div>
 <div class="card-pills">${pillsPt(p)}</div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">${brl(p.preco)}</div><div class="pote-sub">pote · ${p.doses} doses de ${gDose(p)}</div></div>
@@ -1104,8 +1104,14 @@ ${ldScript([faqLD(faqs), itemListPt(pretreinos, 'Ranking de pré-treino por pre�
 ${respostaRapidaPt(pretreinos, 'Qual o melhor pré-treino custo-benefício?')}
 </section>
 <section class="section">
-  <div class="section-title">RANKING — menor preço por dose entre os completos</div>
-  <p style="color:#7a7c84;font-size:12px;margin:-4px 0 10px;">No topo, os que têm pelo menos 2 ativos na dose dos estudos. Abaixo, os que entregam menos, mesmo quando a dose sai mais barata.</p>
+  <div class="section-title">RANKING DE PRÉ-TREINO</div>
+  <div class="modos-pt" role="tablist" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px;">
+    <button type="button" data-modo="cb" class="modo-pt ativo">⭐ Custo-benefício</button>
+    <button type="button" data-modo="preco" class="modo-pt">💰 Menor preço por dose</button>
+    <button type="button" data-modo="comp" class="modo-pt">🧪 Mais completo</button>
+  </div>
+  <style>.modo-pt{background:#18191d;border:1px solid #2e2f35;color:#7a7c84;font:600 13px 'DM Sans',sans-serif;padding:8px 12px;border-radius:20px;cursor:pointer}.modo-pt.ativo{background:rgba(200,241,53,.1);border-color:#c8f135;color:#c8f135}</style>
+  <p id="modo-desc" style="color:#7a7c84;font-size:12px;margin:0 0 10px;">No topo, os que têm pelo menos 2 ativos na dose dos estudos, do menor para o maior preço por dose. Abaixo, os que entregam menos, mesmo quando a dose sai mais barata.</p>
   <div class="filtros">
     <span class="filtro-badge" style="${ESTILO_SELO.ok}">● dose dos estudos</span>
     <span class="filtro-badge" style="${ESTILO_SELO.parcial}">● abaixo da dose</span>
@@ -1145,14 +1151,47 @@ ${subLinks ? `<div class="artigos-section">
 </footer>
 <script>
 (function(){
-  var b=document.getElementById('btn-mais'); if(!b) return;
-  b.onclick=function(){
-    var h=[].slice.call(document.querySelectorAll('#ranking-list .card[hidden]'),0,${POR_PAG});
-    h.forEach(function(c){c.hidden=false;});
-    [].forEach.call(document.querySelectorAll('#ranking-list .card-sep[hidden]'),function(s){var n=s.nextElementSibling;if(n&&!n.hidden)s.hidden=false;});
+  // Três ordens para o mesmo ranking: custo-benefício (padrão, igual à resposta rápida), menor preço por dose e mais completo
+  var lista=document.getElementById('ranking-list'); if(!lista) return;
+  var cards=[].slice.call(lista.querySelectorAll('.card'));
+  var sep=lista.querySelector('.card-sep');
+  var b=document.getElementById('btn-mais');
+  var POR=${POR_PAG}, mostrados=POR, modo='cb';
+  var DESC={
+    cb:'No topo, os que têm pelo menos 2 ativos na dose dos estudos, do menor para o maior preço por dose. Abaixo, os que entregam menos, mesmo quando a dose sai mais barata.',
+    preco:'Só pelo preço de cada dose, do mais barato ao mais caro. Confira a composição: dose barata com poucos ativos na dose certa pode não compensar.',
+    comp:'Quem tem mais ativos na dose dos estudos (cafeína, beta-alanina, creatina e citrulina) vem primeiro; no empate, o menor preço por dose.'
+  };
+  var ORD={
+    cb:function(a,c){return a.dataset.i-c.dataset.i;},
+    preco:function(a,c){return a.dataset.pd-c.dataset.pd;},
+    comp:function(a,c){return (c.dataset.ef-a.dataset.ef)||(a.dataset.pd-c.dataset.pd);}
+  };
+  function render(){
+    cards.sort(ORD[modo]);
+    if(sep) sep.remove();
+    cards.forEach(function(c,i){
+      if(modo==='cb'&&sep&&i>0&&c.dataset.ef<2&&cards[i-1].dataset.ef>=2){lista.appendChild(sep);sep.hidden=i>=mostrados;}
+      lista.appendChild(c);
+      c.hidden=i>=mostrados;
+      var p=c.querySelector('.card-pos');
+      p.className='card-pos '+(i<3?'pos-'+(i+1):'pos-other');
+      p.textContent=['🥇','🥈','🥉'][i]||(i+1);
+    });
+    if(b){var r=cards.length-mostrados; b.hidden=r<=0; b.textContent='Ver mais '+Math.min(POR,r)+' pré-treinos';}
+    document.getElementById('modo-desc').textContent=DESC[modo];
+  }
+  [].forEach.call(document.querySelectorAll('.modo-pt'),function(btn){
+    btn.onclick=function(){
+      modo=btn.dataset.modo;
+      [].forEach.call(document.querySelectorAll('.modo-pt'),function(x){x.classList.toggle('ativo',x===btn);});
+      render();
+      if(typeof gtag==='function') gtag('event','ordenar_pretreinos',{event_category:'engajamento',modo:modo});
+    };
+  });
+  if(b) b.onclick=function(){
+    mostrados+=POR; render();
     if(typeof gtag==='function') gtag('event','ver_mais_pretreinos',{event_category:'engajamento'});
-    var r=document.querySelectorAll('#ranking-list .card[hidden]').length;
-    if(!r) b.remove(); else b.textContent='Ver mais '+Math.min(${POR_PAG},r)+' pré-treinos';
   };
 })();
 </script>
