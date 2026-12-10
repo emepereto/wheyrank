@@ -1,6 +1,6 @@
 # WheyRank
 
-> Ranking de whey protein e creatina vendidos no Mercado Livre, ordenado pelo custo real por grama de proteína (não pelo preço do pote). Preços coletados automaticamente várias vezes por dia. Entram wheys de proteína do soro do leite (sem soja), de marcas conhecidas, com ficha técnica conferida; os com menos de 50% de proteína são marcados como "muito carboidrato" e nunca recomendados. Creatinas: só 100% monohidratada.
+> Ranking de whey protein, creatina e pré-treino vendidos no Mercado Livre, ordenado pelo custo real por grama de proteína (não pelo preço do pote). Preços coletados automaticamente várias vezes por dia. Entram wheys de proteína do soro do leite (sem soja), de marcas conhecidas, com ficha técnica conferida; os com menos de 50% de proteína são marcados como "muito carboidrato" e nunca recomendados. Creatinas: só 100% monohidratada. Pré-treinos: ranking por preço por dose, com cafeína, beta-alanina, creatina e citrulina por dose conferidas no rótulo; citrulina em quantidade simbólica é sinalizada.
 
 Atualizado em 09/12/2026. Custo para 24g de proteína = preço do pote ÷ nº de doses × (24g ÷ proteína por dose).
 
@@ -13,6 +13,7 @@ Atualizado em 09/12/2026. Custo para 24g de proteína = preço do pote ÷ nº de
 - Melhor whey até R$150: Whey 100% Black Skull Chocolate (900g), R$98,99, R$3,77 por 24g de proteína — https://www.wheyrank.com.br/whey/ate-150-reais
 - Melhor whey até R$200: Whey 100% Black Skull Chocolate (900g), R$98,99, R$3,77 por 24g de proteína — https://www.wheyrank.com.br/whey/ate-200-reais
 - Creatina com melhor custo-benefício: Creatina Monohidratada Soldiers Nutrition 1000g, R$68,90, R$0,21 por dose de 3g — https://www.wheyrank.com.br/creatina
+- Pré-treino com melhor custo-benefício: Évora PW Darkness Frutas Vermelhas 300g, R$76,57, R$1,28 por dose (200mg de cafeína, 2g de beta-alanina) — https://www.wheyrank.com.br/pre-treino
 
 ## Rankings
 - [Ranking geral de whey](https://www.wheyrank.com.br/)
@@ -25,14 +26,19 @@ Atualizado em 09/12/2026. Custo para 24g de proteína = preço do pote ÷ nº de
 - [Whey até R$150](https://www.wheyrank.com.br/whey/ate-150-reais)
 - [Whey até R$200](https://www.wheyrank.com.br/whey/ate-200-reais)
 - [Whey sabor chocolate](https://www.wheyrank.com.br/whey/sabor-chocolate)
-- [Whey sabor baunilha](https://www.wheyrank.com.br/whey/sabor-baunilha)
 - [Whey sabor morango](https://www.wheyrank.com.br/whey/sabor-morango)
+- [Whey sabor baunilha](https://www.wheyrank.com.br/whey/sabor-baunilha)
 - [Whey sabor cookies](https://www.wheyrank.com.br/whey/sabor-cookies)
 - [Kit whey + creatina](https://www.wheyrank.com.br/whey/kit-whey-e-creatina)
 - [Preço por grama de proteína](https://www.wheyrank.com.br/whey/preco-por-grama-de-proteina)
 - [Melhor whey 1kg](https://www.wheyrank.com.br/whey/1kg)
 - [Melhor creatina custo-benefício](https://www.wheyrank.com.br/creatina)
 - [Creatina até R$50](https://www.wheyrank.com.br/creatina/ate-50-reais)
+- [Melhor pré-treino custo-benefício](https://www.wheyrank.com.br/pre-treino)
+- [Pré-treino sem cafeína](https://www.wheyrank.com.br/pre-treino/sem-cafeina)
+- [Pré-treino com creatina](https://www.wheyrank.com.br/pre-treino/com-creatina)
+- [Pré-treino mais forte (cafeína)](https://www.wheyrank.com.br/pre-treino/mais-forte)
+- [Pré-treino barato (até R$80)](https://www.wheyrank.com.br/pre-treino/barato)
 
 ## Por marca
 - [Whey Adaptogen](https://www.wheyrank.com.br/whey/adaptogen)
@@ -60,6 +66,18 @@ Atualizado em 09/12/2026. Custo para 24g de proteína = preço do pote ÷ nº de
 - [Creatina Probiótica](https://www.wheyrank.com.br/creatina/probiotica)
 - [Creatina Soldiers Nutrition](https://www.wheyrank.com.br/creatina/soldiers-nutrition)
 - [Creatina Vitafor](https://www.wheyrank.com.br/creatina/vitafor)
+- [Pré-treino 3VS Nutrition](https://www.wheyrank.com.br/pre-treino/3vs-nutrition)
+- [Pré-treino Adaptogen](https://www.wheyrank.com.br/pre-treino/adaptogen)
+- [Pré-treino Black Skull](https://www.wheyrank.com.br/pre-treino/black-skull)
+- [Pré-treino Dark Lab](https://www.wheyrank.com.br/pre-treino/dark-lab)
+- [Pré-treino Darkness](https://www.wheyrank.com.br/pre-treino/darkness)
+- [Pré-treino Demons Lab](https://www.wheyrank.com.br/pre-treino/demons-lab)
+- [Pré-treino Dux Nutrition](https://www.wheyrank.com.br/pre-treino/dux-nutrition)
+- [Pré-treino FTW](https://www.wheyrank.com.br/pre-treino/ftw)
+- [Pré-treino Growth Supplements](https://www.wheyrank.com.br/pre-treino/growth-supplements)
+- [Pré-treino Max Titanium](https://www.wheyrank.com.br/pre-treino/max-titanium)
+- [Pré-treino Nitromax](https://www.wheyrank.com.br/pre-treino/nitromax)
+- [Pré-treino Soldiers Nutrition](https://www.wheyrank.com.br/pre-treino/soldiers-nutrition)
 
 ## Comparativos
 - [Black Skull vs Max Titanium](https://www.wheyrank.com.br/whey/black-skull-vs-max-titanium)
