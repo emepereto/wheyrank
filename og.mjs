@@ -30,9 +30,9 @@ const pendentes = new Map(); // nome do arquivo -> dados do card
 const xml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const semTags = s => String(s).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 
-// Quebra em linhas por nº aproximado de caracteres (fonte sem serifa em negrito ≈ 0,58 × tamanho)
+// Quebra em linhas por nº aproximado de caracteres (fonte sem serifa em negrito ≈ 0,62 × tamanho (DejaVu, a fonte do Actions))
 function quebrar(txt, tam, largura, maxLinhas) {
-  const max = Math.floor(largura / (tam * 0.58));
+  const max = Math.floor(largura / (tam * 0.62));
   const linhas = [];
   let atual = '';
   for (const p of txt.split(' ')) {
@@ -58,8 +58,8 @@ export function svgCard({ titulo, produto, preco, rodape }) {
 <text x="70" y="95" font-size="46" font-weight="bold" font-family="${F}" letter-spacing="2"><tspan fill="#c8f135">WHEY</tspan><tspan fill="#ffffff">RANK</tspan></text>
 <text x="1130" y="95" font-size="26" fill="#7a7c84" font-family="${F}" text-anchor="end">custo real por grama de proteína</text>
 ${tit}${prod}
-${preco ? `<text x="70" y="${Math.min(y, 540)}" font-size="92" font-weight="bold" fill="#ffe600" font-family="${F}">${xml(preco)}</text>
-<text x="${70 + preco.length * 51 + 20}" y="${Math.min(y, 540)}" font-size="32" fill="#a9abb3" font-family="${F}">no Mercado Livre</text>` : ''}
+${preco ? `<text x="70" y="${Math.min(y, 480)}" font-size="92" font-weight="bold" fill="#ffe600" font-family="${F}">${xml(preco)}</text>
+<text x="72" y="${Math.min(y, 480) + 50}" font-size="32" fill="#a9abb3" font-family="${F}">no Mercado Livre</text>` : ''}
 <text x="70" y="600" font-size="26" fill="#7a7c84" font-family="${F}">${xml(rodape)}</text>
 </svg>`;
 }
@@ -77,7 +77,9 @@ export function ogDaPagina({ h1, corpo, data }) {
     preco,
     rodape: `Preço de ${data} · wheyrank.com.br`,
   };
-  const nome = crypto.createHash('sha1').update(JSON.stringify(dados)).digest('hex').slice(0, 16) + '.png';
+  // LAYOUT entra no hash: mudou o desenho, mude o número para gerar as imagens de novo
+  const LAYOUT = 2;
+  const nome = crypto.createHash('sha1').update(JSON.stringify({ LAYOUT, ...dados })).digest('hex').slice(0, 16) + '.png';
   pendentes.set(nome, dados);
   return `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${nome}`;
 }
