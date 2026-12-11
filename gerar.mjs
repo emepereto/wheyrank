@@ -43,6 +43,7 @@ const hoje = new Date();
 const hojeISO = hoje.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 const mesAno = hoje.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo' });
 const MesAno = mesAno.charAt(0).toUpperCase() + mesAno.slice(1);
+const MesCurto = hoje.toLocaleDateString('pt-BR', { month: 'short', timeZone: 'America/Sao_Paulo' }).replace('.', '') + '/' + hojeISO.slice(0, 4); // ex.: dez/2026 (títulos curtos)
 const nomeProd = w => `${w.nome} ${w.marca}${w.sabor ? ' ' + w.sabor : ''}`;
 
 function substituir(html, marca, conteudo) {
@@ -151,6 +152,13 @@ const itemListLD = (lista, nome) => ({
   itemListElement: lista.slice(0, 10).map((w, i) => ({ '@type': 'ListItem', position: i + 1, name: nomeProd(w) })),
 });
 const ldScript = objs => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': objs }).replace(/</g, '\\u003c')}</script>`;
+// WebPage com dateModified = data da coleta de preço: sinal de "conteúdo fresco" para Bing/ChatGPT e Google.
+const webPageLD = (url, nome, quando) => ({
+  '@type': 'WebPage', url: SITE + url, name: nome, inLanguage: 'pt-BR',
+  // Supabase grava em UTC sem fuso: sem o 'Z' o Node leria como hora local
+  dateModified: new Date(quando ? (/Z|[+-]\d\d:?\d\d$/.test(quando) ? quando : quando + 'Z') : Date.now()).toISOString(),
+  isPartOf: { '@type': 'WebSite', name: 'WheyRank', url: SITE + '/' },
+});
 
 // ── Template de página gerada ──────────────────────────────
 const CSS = fs.readFileSync('artigos/como-escolher-whey-proteina-custo-beneficio.html', 'utf8').match(/<style>([\s\S]*?)<\/style>/)[1] + `
@@ -168,7 +176,7 @@ h3 { font-size: 15px; color: var(--text); margin: 18px 0 6px; }
 .links-rel a { font-size: 12px; color: var(--text); background: var(--bg2); border: 1px solid var(--border); border-radius: 20px; padding: 4px 12px; text-decoration: none; }
 .links-rel a:hover { border-color: var(--accent); }`;
 
-function pagina({ url, titulo, descricao, tag, h1, corpo, ld }) {
+function pagina({ url, titulo, descricao, tag, h1, corpo, ld, dataMod = ultimaColeta }) {
   return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -190,14 +198,14 @@ function pagina({ url, titulo, descricao, tag, h1, corpo, ld }) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>${CSS}</style>
-${ldScript(ld)}
+${ldScript([webPageLD(url, titulo, dataMod), ...ld])}
 </head>
 <body>
 <header><a class="logo" href="/"><em>WHEY</em><span>RANK</span></a></header>
 <div class="article-wrap">
   <div class="article-tag">${esc(tag)}</div>
   <h1>${h1}</h1>
-  <div class="article-meta">Atualizado em ${dataBR(ultimaColeta)} com preços do Mercado Livre</div>
+  <div class="article-meta">Atualizado em ${dataBR(dataMod)} com preços do Mercado Livre</div>
 ${corpo}
   <div class="cta-box">
     <h3>Compare com todas as marcas</h3>
@@ -389,7 +397,9 @@ for (const FAIXA of FAIXAS) {
     url,
     html: pagina({
       url, tag: 'Faixa de preço',
-      titulo: `Melhor whey até R$${FAIXA} (${MesAno}): ranking custo-benefício`,
+      titulo: puros.length
+        ? `Melhor whey até R$${FAIXA} hoje: ${puros[0].marca} por ${brl(puros[0].preco)} (${MesCurto})`
+        : `Melhor whey até R$${FAIXA} (${MesAno}): ranking custo-benefício`,
       descricao: puros.length
         ? `Hoje o melhor whey até R$${FAIXA} é o ${nomeProd(puros[0])} (${brl(puros[0].preco)}). ${lista.length} wheys ranqueados pelo custo real por grama de proteína, preços do Mercado Livre de ${dataBR(ultimaColeta)}.`
         : `Existe whey bom até R$${FAIXA}? Veja o que custa até R$${FAIXA} hoje e o whey 100% mais barato logo acima (${nomeProd(melhor)}, ${brl(melhor.preco)}). Preços do Mercado Livre de ${dataBR(ultimaColeta)}.`,
@@ -536,10 +546,16 @@ for (const [a, b] of COMPARATIVOS) {
     url,
     html: pagina({
       url, tag: 'Comparativo',
-      titulo: `Whey ${a} ou ${b}: qual compensa mais? (${MesAno})`,
-      descricao: `${a} vs ${b}: comparamos preço, % de proteína e custo real por grama com preços atuais do Mercado Livre. Vencedor hoje: ${venc.marca}.`,
+      titulo: `Whey ${a} ou ${b}? Hoje ${venc.marca} ${dif > 0 ? `sai ${dif}% mais barato` : 'empata no preço'}`,
+      descricao: `${a} ou ${b}: hoje vence ${venc.marca} (${nomeProd(venc)}, ${brl(venc.preco)}), ${brl(venc.custo)} por ${META}g de proteína contra ${brl(perd.custo)} da ${perd.marca}. Preços do Mercado Livre de ${dataBR(ultimaColeta)}.`,
       h1: `${esc(a)} <em>vs</em> ${esc(b)}`,
-      corpo: `  <p>Duas das marcas mais buscadas, lado a lado. Comparamos o <strong>melhor whey de cada uma</strong> pelo custo real de proteína.</p>
+      corpo: `  ${blocoRR({
+        data: dataBR(ultimaColeta), link: venc.link_ml, nome: nomeProd(venc), marca: venc.marca, grafico: sparkW(venc, { w: 180, h: 40 }),
+        texto: `<strong>${esc(a)} ou ${esc(b)}: qual compensa mais?</strong> Hoje a <strong>${esc(venc.marca)}</strong>${dif > 0 ? `, com proteína <strong>${dif}% mais barata</strong>` : ''}: o ${esc(nomeProd(venc))} custa <strong>${brl(venc.preco)}</strong> no Mercado Livre, ou ${brl(venc.custo)} por ${META}g de proteína (${venc.perc}% de proteína). O melhor da ${esc(perd.marca)} é o ${esc(nomeProd(perd))}: ${brl(perd.preco)}, ou ${brl(perd.custo)} por ${META}g (${perd.perc}% de proteína).`,
+        btnTxt: `Ver ${esc(venc.marca)} por ${brl(venc.preco)} no Mercado Livre →`,
+        nota: `Preço coletado em ${dataBR(ultimaColeta)}. ${NOTA_ML}`,
+      })}
+  <p>Duas das marcas mais buscadas, lado a lado. Comparamos o <strong>melhor whey de cada uma</strong> pelo custo real de proteína.</p>
   <div class="example-grid">
     ${[A, B].map(w => `<div class="example-card${w === venc ? ' winner' : ''}">
       <div class="example-card-label">${esc(w.marca)}${w === venc ? ' — melhor custo ✓' : ''}</div>
@@ -784,7 +800,7 @@ ${c.link_ml ? `<a href="${esc(c.link_ml)}" target="_blank" rel="noopener sponsor
 <style>${CSS_HOME}
 .card[hidden]{display:none}
 details.edu-card summary{list-style:none}</style>
-${ldScript([faqLD(faqs), itemListCr(creatinas, 'Ranking de creatina custo-benefício')])}
+${ldScript([webPageLD('/creatina', titulo, ultimaCr), faqLD(faqs), itemListCr(creatinas, 'Ranking de creatina custo-benefício')])}
 </head>
 <body>
 <header>
@@ -887,7 +903,7 @@ if (creatinas.length >= 3) {
     paginasCr.push(() => ({
       url: u, arquivo: `creatina/${slug(m)}.html`,
       html: pagina({
-        url: u, tag: 'Creatina por marca',
+        url: u, tag: 'Creatina por marca', dataMod: ultimaCr,
         titulo: `Creatina ${m}: Preço e Vale a Pena? (${MesAno})`,
         descricao: `Creatina ${m}: preço atualizado no Mercado Livre, custo por dose e posição no ranking de creatina custo-benefício (${pos}º de ${creatinas.length}).`,
         h1: `Creatina <em>${esc(m)}</em> vale a pena?`,
@@ -918,7 +934,7 @@ if (creatinas.length >= 3) {
     paginasCr.push(() => ({
       url: u, arquivo: `creatina/ate-${FAIXA_CR}-reais.html`,
       html: pagina({
-        url: u, tag: 'Creatina · faixa de preço',
+        url: u, tag: 'Creatina · faixa de preço', dataMod: ultimaCr,
         titulo: `Melhor creatina até R$${FAIXA_CR} (${MesAno}): ranking por preço`,
         descricao: `Hoje a melhor creatina até R$${FAIXA_CR} é a ${nomeCr(ate[0])} (${brl(ate[0].preco)}). ${ate.length} creatinas monohidratadas puras ranqueadas pelo preço por dose, preços do Mercado Livre.`,
         h1: `Melhor creatina <em>até R$${FAIXA_CR}</em>`,
@@ -1108,7 +1124,7 @@ details.edu-card summary{list-style:none}
 .ref-pt .tabela-wrap{overflow-x:auto}.ref-pt .tabela{width:100%;border-collapse:collapse;font-size:13px}
 .ref-pt .tabela th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.5px;padding:6px 8px;border-bottom:1px solid #2e2f35}
 .ref-pt .tabela td{padding:8px;border-bottom:1px solid #2e2f35}.ref-pt strong{color:#e8e9ec}</style>
-${ldScript([faqLD(faqs), itemListPt(pretreinos, 'Ranking de pré-treino por preço por dose')])}
+${ldScript([webPageLD('/pre-treino', titulo, ultimaPt), faqLD(faqs), itemListPt(pretreinos, 'Ranking de pré-treino por preço por dose')])}
 </head>
 <body>
 <header>
@@ -1255,7 +1271,7 @@ if (pretreinos.length >= 5) {
     paginasPt.push(() => ({
       arquivo: `pre-treino/${G.slug}.html`,
       html: pagina({
-        url: u, tag: 'Pré-treino',
+        url: u, tag: 'Pré-treino', dataMod: ultimaPt,
         titulo: `${G.curto} (${MesAno}): preço por dose e composição`,
         descricao: `${G.curto}: ${lista.length} opções do Mercado Livre pelo preço por dose, com cafeína, beta-alanina e creatina de cada um. Hoje lidera: ${nomePt(lista[0])} (${brl(lista[0].porDose)} por dose).`,
         h1: G.h1,
@@ -1286,7 +1302,7 @@ if (pretreinos.length >= 5) {
     paginasPt.push(() => ({
       arquivo: `pre-treino/${slug(m)}.html`,
       html: pagina({
-        url: u, tag: 'Pré-treino por marca',
+        url: u, tag: 'Pré-treino por marca', dataMod: ultimaPt,
         titulo: `Pré-treino ${m}: preço por dose e composição (${MesAno})`,
         descricao: `Pré-treino ${m} (${lista.map(p => p.nome).join(', ')}): preço no Mercado Livre, custo por dose, cafeína, beta-alanina e creatina por dose. ${pos}º de ${pretreinos.length} no ranking.`,
         h1: `Pré-treino <em>${esc(m)}</em> vale a pena?`,
@@ -1399,6 +1415,7 @@ ${cards}
 
   html = substituir(html, 'LDJSON', ldScript([
     { '@type': 'WebSite', name: 'WheyRank', url: SITE + '/' },
+    webPageLD('/', 'Melhor Whey Protein: Ranking Custo Benefício', ultimaColeta),
     itemListLD(frescos, 'Ranking de whey protein por custo-benefício'),
     faqLD(faqs),
   ]));
