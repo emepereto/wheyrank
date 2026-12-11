@@ -45,6 +45,10 @@
       "dest": "/pre-treino.html"
     },
     {
+      "src": "/metodologia",
+      "dest": "/metodologia.html"
+    },
+    {
       "src": "/pre-treino/(.*)",
       "dest": "/pre-treino/$1.html"
     }

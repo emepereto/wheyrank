@@ -21,6 +21,8 @@ Site de afiliado (Mercado Livre) que ranqueia whey protein por **custo real por 
 - `pretreinos` (criada por `sql/pretreinos.sql`): ranking por preço por dose (preço ÷ doses do rótulo) com cafeína, beta-alanina, creatina, citrulina etc. por dose e selos (dose dos estudos / abaixo / simbólica). Páginas `/pre-treino`, `/pre-treino/<guia|marca>`; só entram produtos com `link_ml`, preço recente e `ativo=true`. Coluna `fonte` diz de onde veio a ficha.
 - `creatinas`: só monohidratada pura; ranking por preço por grama. Supabase: chave pública (anon) só lê; escrita só com service_role.
 - Critério de produto: whey 100% proteína do soro do leite (sem proteína de soja; lecitina de soja ok), marca conhecida, ficha técnica conferida.
+- `og.mjs`: imagem de prévia (og:image) por página com produto+preço do dia. Gerada só no GitHub Actions (resvg instalado em `$RUNNER_TEMP`, nunca no repo) e enviada ao Supabase Storage (bucket público `og`, nome = hash do conteúdo). Rodando local, as páginas ficam com `/og.png`; se rodar com `OG_TESTE=1`, restaure `/og.png` no index e nos artigos (são relidos como modelo).
+- Toda Resposta rápida tem os botões "Mandar no WhatsApp" e "Me lembra em 30 dias" (eventos GA `compartilhar` e `lembrete_30_dias`). `/metodologia` é gerada pelo `gerar.mjs`.
 - Railway/Procfile/nixpacks/runtime.txt são legado (não usados).
 
 ## Rotinas de conferência (sob demanda)

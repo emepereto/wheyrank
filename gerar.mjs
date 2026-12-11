@@ -6,6 +6,7 @@
 // Uso: SUPABASE_URL=... SUPABASE_KEY=... node gerar.mjs
 import fs from 'node:fs';
 import path from 'node:path';
+import { ogDaPagina, publicarOG } from './og.mjs';
 
 const SITE = 'https://www.wheyrank.com.br';
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -87,6 +88,29 @@ if(!window.__wrClique){window.__wrClique=1;document.addEventListener('click',fun
 gtag('event','clique_mercado_livre',{event_category:'compra',event_label:b.dataset.produto||document.title,marca:b.dataset.marca||'',posicao:Number(b.dataset.pos)||0,local:b.dataset.local||'',pagina:location.pathname,value:1});});}
 </script>`;
 
+// ── Trazer a pessoa de volta (sem grupo/canal) ─────────────
+// "Mandar no WhatsApp": compartilha a página com texto pronto (boca a boca de academia).
+// "Me lembra em 30 dias": evento no calendário para quando o pote acabar (Google Agenda; .ics no iPhone).
+const SCRIPT_ACOES = `<script>
+if(!window.__wrAcoes){window.__wrAcoes=1;document.addEventListener('click',function(e){
+var z=e.target.closest('.js-zap'),l=e.target.closest('.js-lembrete');if(!z&&!l)return;e.preventDefault();
+var url=location.origin+location.pathname,ga=function(n,p){if(typeof gtag==='function')gtag('event',n,Object.assign({pagina:location.pathname},p||{}));};
+if(z){ga('compartilhar',{metodo:'whatsapp'});window.open('https://wa.me/?text='+encodeURIComponent((z.dataset.txt||document.title)+' '+url),'_blank','noopener');return;}
+var d=new Date();d.setDate(d.getDate()+30);var f=function(x){return x.toISOString().slice(0,10).replace(/-/g,'');},d2=new Date(d);d2.setDate(d2.getDate()+1);
+var tit='Conferir o whey mais barato (WheyRank)',det='Seu pote está acabando? O mais barato por grama muda toda semana: '+url;ga('lembrete_30_dias',{});
+if(/iPhone|iPad|iPod/.test(navigator.userAgent)){var ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//WheyRank//PT','BEGIN:VEVENT','UID:'+Date.now()+'@wheyrank.com.br','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART;VALUE=DATE:'+f(d),'DTEND;VALUE=DATE:'+f(d2),'SUMMARY:'+tit,'DESCRIPTION:'+det,'URL:'+url,'BEGIN:VALARM','TRIGGER:PT9H','ACTION:DISPLAY','DESCRIPTION:'+tit,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\\r\\n');
+location.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));}
+else window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(tit)+'&dates='+f(d)+'/'+f(d2)+'&details='+encodeURIComponent(det),'_blank','noopener');
+});}
+</script>`;
+const ESTILO_ACAO = 'display:inline-block;font:600 13px DM Sans,sans-serif;padding:8px 12px;border-radius:20px;text-decoration:none;border:1px solid #2e2f35;background:#111214;';
+const barraAcoes = txt => `<div class="acoes-wr" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 4px;">
+  <span style="color:#7a7c84;font-size:12px;width:100%;">O mais barato muda toda semana:</span>
+  <a href="#" class="js-zap" data-txt="${esc(txt)}" style="${ESTILO_ACAO}color:#25d366;border-color:rgba(37,211,102,.4);">📲 Mandar no WhatsApp</a>
+  <a href="#" class="js-lembrete" style="${ESTILO_ACAO}color:#e8e9ec;">⏰ Me lembra em 30 dias</a>
+</div>
+${SCRIPT_ACOES}`;
+
 function tabela(lista, { mostrarPos = true } = {}) {
   return `<div class="tabela-wrap"><table class="tabela">
 <thead><tr>${mostrarPos ? '<th>#</th>' : ''}<th>Produto</th><th>Pote</th><th>Proteína</th><th>Custo p/ ${META}g prot</th><th></th></tr></thead>
@@ -122,6 +146,7 @@ function blocoRR({ data, texto, link, btnTxt, nome, marca, nota, grafico = '' })
   ${grafico ? `<div style="margin-top:10px;">${grafico}</div>` : ''}
   ${link ? `<a href="${esc(link)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nome, marca, 1, 'resposta')} style="${ESTILO_RR_BTN}">${btnTxt}</a>` : ''}
   <div style="color:#7a7c84;font-size:11px;">${nota}</div>
+  ${barraAcoes(nome ? `Olha o melhor custo-benefício de hoje no WheyRank: ${nome}${(btnTxt || '').match(/R\$\s?[\d.,]+/) ? ' por ' + btnTxt.match(/R\$\s?[\d.,]+/)[0] : ''} 👇` : 'Ranking do whey mais barato por grama de proteína, atualizado todo dia 👇')}
 </div>`;
 }
 const NOTA_ML = 'No Mercado Livre o preço pode aparecer menor no Pix, e alguns anúncios dão desconto levando 2 ou mais potes.';
@@ -151,6 +176,17 @@ const itemListLD = (lista, nome) => ({
   numberOfItems: Math.min(lista.length, 10),
   itemListElement: lista.slice(0, 10).map((w, i) => ({ '@type': 'ListItem', position: i + 1, name: nomeProd(w) })),
 });
+// Permite prévia grande (Google Discover/AI) em páginas que não têm a meta robots própria
+const comRobots = html => html.includes('max-image-preview') ? html : html.replace('</head>', '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">\n</head>');
+// Páginas fora do template pagina() (home, rankings de creatina/pré-treino, artigos): troca a og:image genérica pela do dia
+// Esses arquivos são relidos a cada execução, então troca tanto a genérica quanto a imagem do dia anterior.
+const RE_OG = /<meta property="og:image" content="([^"]*(?:\/og\.png|\/object\/public\/og\/[0-9a-f]+\.png))">/;
+const comOG = (html, data = dataBR(ultimaColeta)) => {
+  if (!RE_OG.test(html)) return html;
+  const h1 = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || 'Melhor whey custo-benefício';
+  const og = ogDaPagina({ h1, corpo: html, data });
+  return og ? html.replace(RE_OG, `<meta property="og:image" content="${og}">`) : html;
+};
 const ldScript = objs => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': objs }).replace(/</g, '\\u003c')}</script>`;
 // WebPage com dateModified = data da coleta de preço: sinal de "conteúdo fresco" para Bing/ChatGPT e Google.
 const webPageLD = (url, nome, quando) => ({
@@ -176,7 +212,10 @@ h3 { font-size: 15px; color: var(--text); margin: 18px 0 6px; }
 .links-rel a { font-size: 12px; color: var(--text); background: var(--bg2); border: 1px solid var(--border); border-radius: 20px; padding: 4px 12px; text-decoration: none; }
 .links-rel a:hover { border-color: var(--accent); }`;
 
-function pagina({ url, titulo, descricao, tag, h1, corpo, ld, dataMod = ultimaColeta }) {
+function pagina({ url, titulo, descricao, tag, h1, corpo, ld, dataMod = ultimaColeta, acoes = true }) {
+  // Páginas sem Resposta rápida (marcas de creatina/pré-treino) também ganham os botões WhatsApp/lembrete
+  if (acoes && !corpo.includes('resposta-rapida')) corpo = `  ${barraAcoes(`Olha isso no WheyRank: ${titulo.replace(/\s*\(.*?\)\s*$/, '')} 👇`)}\n${corpo}`;
+  const og = ogDaPagina({ h1, corpo, data: dataBR(dataMod) });
   return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -193,8 +232,13 @@ function pagina({ url, titulo, descricao, tag, h1, corpo, ld, dataMod = ultimaCo
 <meta property="og:description" content="${esc(descricao)}">
 <meta property="og:type" content="article">
 <meta property="og:url" content="${SITE}${url}">
-<meta property="og:image" content="${SITE}/og.png">
+<meta property="og:image" content="${og || SITE + '/og.png'}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:site_name" content="WheyRank">
+<meta property="og:locale" content="pt_BR">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>${CSS}</style>
@@ -213,7 +257,7 @@ ${corpo}
     <a href="/" class="cta-btn">Ver ranking completo →</a>
   </div>
 </div>
-<footer><p>Links de afiliado: ao comprar, você apoia o site sem pagar nada a mais.</p><a href="/">← Voltar ao WheyRank</a></footer>
+<footer><p>Links de afiliado: ao comprar, você apoia o site sem pagar nada a mais.</p><a href="/">← Voltar ao WheyRank</a> · <a href="/metodologia">Como calculamos</a></footer>
 ${SCRIPT_GA}
 </body>
 </html>
@@ -463,6 +507,7 @@ const puros = frescos.filter(ehWhey);
     { q: 'Qual o melhor whey para iniciante?', a: `Um whey concentrado de marca conhecida, com pelo menos 20g de proteína por dose. Hoje o de melhor custo-benefício é o <strong>${esc(nomeProd(a))}</strong>: ${brl(a.preco)} o pote, ${a.prot_por_dose}g de proteína por dose.` },
     { q: 'Quanto whey um iniciante deve tomar por dia?', a: 'Normalmente 1 dose (20 a 30g de proteína) por dia, para completar a proteína da alimentação. Whey é complemento: o total de proteína do dia é o que importa. Se tiver alguma condição de saúde, converse com um nutricionista.' },
     { q: 'Whey concentrado ou isolado para começar?', a: 'Concentrado. Ele custa bem menos por grama de proteína e funciona igual para quem treina. O isolado vale para quem tem intolerância à lactose ou quer menos gordura e carboidrato por dose.' },
+    { q: 'Vou começar na academia: quanto vou gastar com whey por mês?', a: `Com 1 dose por dia, o ${esc(nomeProd(a))} sai por cerca de ${brl((a.preco / a.num_doses) * 30)} por mês (o pote tem ${a.num_doses} doses). <a href="/whey/custo-mensal">Veja o custo mensal de cada whey</a>.` },
     { q: 'Posso tomar whey sem treinar?', a: 'Pode, é um alimento (proteína do leite em pó). Mas sem treino e com proteína suficiente na dieta, o benefício é pequeno.' },
     { q: 'Qual o melhor horário para tomar whey?', a: 'O horário importa pouco. O mais prático é depois do treino ou no café da manhã; o importante é bater a proteína do dia.' },
   ];
@@ -710,6 +755,55 @@ if (creatinas.length) {
   }));
 }
 
+// Quanto custa por mês (1 dose/dia): consulta de quem vai começar na academia (pico em janeiro)
+{
+  const url = '/whey/custo-mensal';
+  const porMes = w => (w.preco / w.num_doses) * 30;
+  // um sabor por produto (o mais barato), senão a tabela vira 5 sabores do mesmo pote
+  const vistosM = new Set();
+  const lista = [...puros].sort((x, y) => porMes(x) - porMes(y))
+    .filter(w => { const k = `${w.marca}|${w.nome}|${w.peso_g}`; return !vistosM.has(k) && vistosM.add(k); }).slice(0, 12);
+  const a = lista[0];
+  const c = creatinas[0];
+  const crMes = c ? c.dose3 * 30 : 0;
+  const lider = puros[0];
+  const faqs = [
+    { q: 'Quanto custa tomar whey por mês?', a: `Com 1 dose por dia, o whey (de marca conhecida e com 50% ou mais de proteína) mais barato por mês hoje é o <strong>${esc(nomeProd(a))}</strong>: cerca de <strong>${brl(porMes(a))} por mês</strong> (pote de ${brl(a.preco)} com ${a.num_doses} doses).${lider !== a ? ` O melhor custo por grama de proteína é o ${esc(nomeProd(lider))}, ${brl(porMes(lider))} por mês.` : ''}` },
+    ...(c ? [{ q: 'Quanto custa tomar whey e creatina por mês?', a: `Juntando o whey mais barato por mês (${brl(porMes(a))}) com a ${esc(nomeCr(c))} (3g por dia, ${brl(crMes)} por mês), dá cerca de <strong>${brl(porMes(a) + crMes)} por mês</strong>.` }] : []),
+    { q: 'Quanto tempo dura um pote de whey?', a: `Depende do número de doses do rótulo. Com 1 dose por dia: ${lista.slice(0, 4).map(w => `${esc(nomeProd(w))} (${w.peso_g}g) dura ${w.num_doses} dias`).join('; ')}.` },
+    { q: 'Vou começar na academia: preciso gastar com whey?', a: 'Não é obrigatório: whey é proteína do leite em pó, um atalho para bater a proteína do dia. Se a alimentação já tem proteína suficiente, dá para começar sem. Se for comprar, um pote de whey concentrado de marca conhecida resolve; com dúvida sobre quantidade, fale com um nutricionista.' },
+    { q: 'Pote maior sai mais barato por mês?', a: 'Nem sempre. Compare o custo por dose (preço ÷ número de doses), não o tamanho do pote. A tabela abaixo já faz essa conta.' },
+  ];
+  geradas.push({ url, curto: 'Custo do whey por mês', tipo: 'mensal' });
+  paginas.push(() => ({
+    url,
+    html: pagina({
+      url, tag: 'Quanto vou gastar',
+      titulo: `Quanto custa tomar whey por mês? Hoje a partir de ${brl(porMes(a))} (${MesCurto})`,
+      descricao: `Com 1 dose por dia, o whey mais barato por mês hoje é o ${nomeProd(a)}: ${brl(porMes(a))}/mês.${c ? ` Com creatina, ${brl(porMes(a) + crMes)}/mês.` : ''} Custo mensal de ${lista.length} wheys com preços do Mercado Livre de ${dataBR(ultimaColeta)}.`,
+      h1: `Quanto custa tomar <em>whey por mês</em>?`,
+      corpo: `  ${blocoRR({
+        data: dataBR(ultimaColeta), link: a.link_ml, nome: nomeProd(a), marca: a.marca, grafico: sparkW(a, { w: 180, h: 40 }),
+        texto: `<strong>Quanto custa tomar whey por mês?</strong> Com 1 dose por dia, hoje a partir de <strong>${brl(porMes(a))} por mês</strong>: o ${esc(nomeProd(a))} custa ${brl(a.preco)} e rende ${a.num_doses} doses de ${a.prot_por_dose}g de proteína.${c ? ` Somando creatina (${esc(nomeCr(c))}, 3g por dia), o mês sai por cerca de <strong>${brl(porMes(a) + crMes)}</strong>.` : ''}`,
+        btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
+        nota: `Preços coletados em ${dataBR(ultimaColeta)}. Custo por mês = preço do pote ÷ doses do rótulo × 30. ${NOTA_ML}`,
+      })}
+  <p>Quem está começando a treinar quer saber <strong>quanto vai gastar por mês</strong>, não só o preço do pote. Aqui está o custo de 30 doses (1 por dia) dos wheys do ranking, do mais barato ao mais caro por mês.</p>
+  <div class="tabela-wrap"><table class="tabela">
+<thead><tr><th>#</th><th>Whey</th><th>Pote</th><th>Dura (1 dose/dia)</th><th>Por mês</th><th></th></tr></thead>
+<tbody>
+${lista.map((w, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${w.prot_por_dose}g prot/dose · ${w.perc}% proteína</small></td><td>${brl(w.preco)}</td><td>${w.num_doses} dias</td><td class="custo">${brl(porMes(w))}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
+</tbody></table></div>
+  <p class="nota-tab">Mais barato por mês não é o mesmo que melhor custo por proteína: um pote com doses menores dura mais, mas entrega menos proteína por dose. Para comparar proteína, veja o <a href="/whey/melhor-custo-beneficio">ranking de custo-benefício</a>.</p>
+  ${c ? `<h2>Whey + creatina por mês</h2>
+  <p>Creatina de melhor preço por grama hoje: <strong>${esc(nomeCr(c))}</strong>, ${brl(c.preco)} (~${c.doses} doses de 3g), cerca de <strong>${brl(crMes)} por mês</strong>. ${btnCr(c, `Ver creatina por ${brl(c.preco)} →`, { pos: 2, local: 'mensal' })}</p>` : ''}
+  ${faqHTML(faqs)}
+  ${linksRelacionados(url)}`,
+      ld: [faqLD(faqs), itemListLD(lista, 'Whey mais barato por mês')],
+    }),
+  }));
+}
+
 // Preço por grama de proteína (o critério do site, como resposta direta)
 {
   const url = '/whey/preco-por-grama-de-proteina';
@@ -846,7 +940,7 @@ ${cards}
 <footer>
   <p>Preços coletados automaticamente do Mercado Livre.</p>
   <p>Os links são de afiliado — ao comprar, você apoia o site sem pagar nada a mais. 🤝</p>
-  <p style="margin-top:6px"><a href="/">Ranking de whey protein</a></p>
+  <p style="margin-top:6px"><a href="/">Ranking de whey protein</a> · <a href="/metodologia">Como calculamos</a></p>
 </footer>
 <script>
 (function(){
@@ -953,7 +1047,7 @@ if (creatinas.length >= 3) {
 fs.rmSync('creatina', { recursive: true, force: true });
 fs.rmSync('creatina.html', { force: true });
 if (paginasCr.length) fs.mkdirSync('creatina');
-for (const p of paginasCr) { const { arquivo, html } = p(); fs.writeFileSync(arquivo, html); }
+for (const p of paginasCr) { const { arquivo, html } = p(); fs.writeFileSync(arquivo, comOG(comRobots(html))); }
 
 // ── Pré-treino ─────────────────────────────────────────────
 // Ranking por preço por dose, SEMPRE com os componentes da dose em destaque: dose barata e fraca
@@ -1189,7 +1283,7 @@ ${subLinks ? `<div class="artigos-section">
 <footer>
   <p>Preços coletados automaticamente do Mercado Livre. Composição conferida no rótulo de cada produto.</p>
   <p>Os links são de afiliado — ao comprar, você apoia o site sem pagar nada a mais. 🤝</p>
-  <p style="margin-top:6px"><a href="/">Ranking de whey protein</a> · <a href="/creatina">Ranking de creatina</a></p>
+  <p style="margin-top:6px"><a href="/">Ranking de whey protein</a> · <a href="/creatina">Ranking de creatina</a> · <a href="/metodologia">Como calculamos</a></p>
 </footer>
 <script>
 (function(){
@@ -1339,7 +1433,7 @@ if (pretreinos.length >= 5) {
 fs.rmSync('pre-treino', { recursive: true, force: true });
 fs.rmSync('pre-treino.html', { force: true });
 if (paginasPt.length) fs.mkdirSync('pre-treino');
-for (const p of paginasPt) { const { arquivo, html } = p(); fs.writeFileSync(arquivo, html); }
+for (const p of paginasPt) { const { arquivo, html } = p(); fs.writeFileSync(arquivo, comOG(comRobots(html))); }
 
 // ── Home ───────────────────────────────────────────────────
 {
@@ -1398,6 +1492,7 @@ ${cards}
     kit: ['Combo', g => g.curto, 'O melhor par por orçamento'],
     conceito: ['Como comparar', g => g.curto, 'Quanto custa 1g de proteína hoje'],
     'creatina-faixa': ['Creatina', g => g.curto, 'As melhores para gastar pouco'],
+    mensal: ['Quanto vou gastar', g => g.curto, 'Quanto custa tomar whey (e creatina) por mês'],
     vs: ['Comparativo', g => g.curto, 'Qual compensa mais hoje'],
     guia: ['Guia rápido', g => g.curto, 'A resposta direta, com preço de hoje'],
     creatina: ['Novo · Creatina', g => g.curto, 'Ranking por preço por grama de creatina pura'],
@@ -1419,7 +1514,10 @@ ${cards}
     itemListLD(frescos, 'Ranking de whey protein por custo-benefício'),
     faqLD(faqs),
   ]));
-  fs.writeFileSync('index.html', html);
+  // prévia da home com o líder de hoje (1º botão do ML da página = Resposta rápida)
+  const ogHome = ogDaPagina({ h1: 'Melhor whey custo-benefício', corpo: html, data: dataBR(ultimaColeta) });
+  if (ogHome) html = html.replace(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${ogHome}">`);
+  fs.writeFileSync('index.html', comRobots(html));
 }
 
 // ── Bloco dinâmico do artigo "whey importado" (consulta com mais impressões no Search Console) ──
@@ -1523,14 +1621,48 @@ for (const f of artigos) {
       }
     }
     if (html.includes('<!-- GERADO:DATA -->')) html = substituir(html, 'DATA', `Atualizado em ${dataBR(ultimaPt || ultimaColeta)} · leitura de ${html.match(/data-leitura="(\d+)"/)?.[1] || 6} min`);
-    fs.writeFileSync(p, html);
+    fs.writeFileSync(p, comOG(comRobots(html)));
     continue;
   }
   if (!html.includes('<!-- GERADO:TOP3 -->')) html = html.replace('<div class="cta-box">', '<!-- GERADO:TOP3 -->\n<!-- /GERADO:TOP3 -->\n\n  <div class="cta-box">');
   html = substituir(html, 'TOP3', top3Box(frescos));
   if (html.includes('<!-- GERADO:IMPORTADO -->')) html = metaImportado(substituir(html, 'IMPORTADO', CSS_TABELA + blocoImportado()));
   if (html.includes('<!-- GERADO:DATA -->')) html = substituir(html, 'DATA', `Atualizado em ${dataBR(ultimaColeta)} · 6 min de leitura`);
-  fs.writeFileSync(p, html);
+  fs.writeFileSync(p, comOG(comRobots(html)));
+}
+
+// ── Metodologia (quem somos / como calculamos): sinal de confiança para Google e assistentes de IA ──
+{
+  const url = '/metodologia';
+  const nMarcas = new Set(frescos.map(w => w.marca)).size;
+  const ex = puros[0];
+  const faqs = [
+    { q: 'O WheyRank é ligado a alguma marca ou ao Mercado Livre?', a: 'Não. É um site independente. Ganhamos uma comissão do programa de afiliados do Mercado Livre quando alguém compra pelos nossos links, sem custo extra para você. A ordem do ranking vem só do cálculo de custo, nunca da comissão.' },
+    { q: 'De onde vêm os preços?', a: 'Do Mercado Livre: lemos automaticamente o preço da página do anúncio que o nosso link abre, várias vezes por dia. Se o anúncio fica indisponível ou o preço fica velho, o produto sai do ranking até voltar.' },
+    { q: 'Por que não ordenar pelo preço do pote?', a: 'Porque potes do mesmo preço entregam quantidades bem diferentes de proteína. Um whey com 38% de proteína pode parecer barato e sair mais caro por grama do que um de 70%.' },
+    { q: 'Como escolhem os produtos?', a: 'Whey de proteína do soro do leite (sem blend com proteína de soja), de marcas conhecidas no Brasil, com ficha técnica conferida. Creatina: só 100% monohidratada. Pré-treino: composição conferida no rótulo.' },
+  ];
+  const html = pagina({
+    url, tag: 'Sobre o WheyRank', acoes: false, ld: [faqLD(faqs), { '@type': 'AboutPage', url: SITE + url, name: 'Como o WheyRank calcula o ranking' }],
+    titulo: 'Como calculamos o ranking de whey | WheyRank',
+    descricao: `Como o WheyRank ranqueia whey, creatina e pré-treino: preços do Mercado Livre coletados várias vezes por dia e custo real por grama de proteína. ${frescos.length} wheys de ${nMarcas} marcas.`,
+    h1: 'Como <em>calculamos</em> o ranking',
+    corpo: `  <p>O WheyRank responde uma pergunta só: <strong>qual suplemento entrega mais pelo seu dinheiro hoje</strong>. Para isso, comparamos o custo real do que importa (a proteína, a creatina, a dose do pré-treino), não o preço do pote.</p>
+  <h2>Whey: custo por ${META}g de proteína</h2>
+  <p><strong>Custo = preço do pote ÷ número de doses × (${META}g ÷ proteína por dose).</strong> ${META}g é uma dose típica de proteína. Exemplo de hoje: o ${esc(nomeProd(ex))} custa ${brl(ex.preco)}, tem ${ex.num_doses} doses de ${ex.prot_por_dose}g de proteína, então sai a <strong>${brl(ex.custo)} por ${META}g de proteína</strong>.</p>
+  <p>Dados de dose e proteína vêm da tabela nutricional do rótulo. Wheys com menos de 50% de proteína (muito carboidrato) aparecem marcados com ⚠ e nunca são recomendados como melhor opção.</p>
+  <h2>Creatina e pré-treino</h2>
+  <p><strong>Creatina:</strong> só monohidratada pura, ordenada pelo preço por grama (e por dose de 3g). <strong>Pré-treino:</strong> preço por dose (preço ÷ doses do rótulo), com cafeína, beta-alanina, citrulina e creatina por dose conferidas no rótulo e comparadas com as doses usadas nos estudos.</p>
+  <h2>Preços</h2>
+  <p>Os preços são lidos automaticamente da página do Mercado Livre que o nosso link abre, <strong>várias vezes por dia</strong> (última coleta: ${dataBR(ultimaColeta)}). Guardamos o histórico diário, por isso cada produto mostra um gráfico de preço e se está abaixo do normal. O Mercado Livre às vezes mostra um preço menor no Pix ou levando mais de uma unidade; usamos o preço principal do anúncio.</p>
+  <h2>Hoje no ranking</h2>
+  <p>${frescos.length} wheys de ${nMarcas} marcas, ${creatinas.length} creatinas e ${pretreinos.length} pré-treinos com preço atualizado.</p>
+  <h2>Como o site ganha dinheiro</h2>
+  <p>Os botões levam ao Mercado Livre com o nosso link de afiliado. Se você comprar, recebemos uma comissão do Mercado Livre, e você paga o mesmo preço. Nenhuma marca paga para aparecer ou subir no ranking.</p>
+  ${faqHTML(faqs)}
+  <div class="links-rel"><a href="/">Ranking de whey</a><a href="/creatina">Ranking de creatina</a><a href="/pre-treino">Ranking de pré-treino</a><a href="/whey/custo-mensal">Custo do whey por mês</a></div>`,
+  });
+  fs.writeFileSync('metodologia.html', html);
 }
 
 // ── Sitemap ────────────────────────────────────────────────
@@ -1539,6 +1671,7 @@ for (const f of artigos) {
     { loc: '/', freq: 'daily', pri: '1.0' },
     ...geradas.map(g => ({ loc: g.url, freq: 'daily', pri: '0.8' })),
     ...artigos.map(f => ({ loc: '/artigos/' + f.replace('.html', ''), freq: 'weekly', pri: '0.7' })),
+    { loc: '/metodologia', freq: 'weekly', pri: '0.5' },
   ];
   const anterior = fs.existsSync('sitemap.xml') ? fs.readFileSync('sitemap.xml', 'utf8') : '';
   fs.writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
@@ -1611,4 +1744,5 @@ ${artigos.map(f => `- ${SITE}/artigos/${f.replace('.html', '')}`).join('\n')}
 `.replace(/\n{3,}/g, '\n\n'));
 }
 
+await publicarOG();
 console.log(`OK: ${todos.length} produtos (${frescos.length} com preço recente), ${paginas.length} páginas em /whey, ${artigos.length} artigos atualizados.`);

@@ -28,10 +28,16 @@ jobs:
       - name: Pegar a versão mais nova do repositório
         # o scraper leva minutos; se alguém publicou nesse meio tempo, gera em cima da versão nova
         run: git pull -q origin main
+      - name: Preparar imagens de prévia (fora do repositório, para não entrar no commit)
+        continue-on-error: true
+        run: |
+          fc-list | grep -qi dejavu || (sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core)
+          npm install --prefix "$RUNNER_TEMP/og" --no-audit --no-fund --silent @resvg/resvg-js@2
       - name: Gerar páginas
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          OG_MODULES: ${{ runner.temp }}/og/node_modules
         run: node gerar.mjs
       - name: Publicar se mudou
         run: |
