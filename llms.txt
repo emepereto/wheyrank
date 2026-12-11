@@ -2,7 +2,7 @@
 
 > Ranking de whey protein, creatina e pré-treino vendidos no Mercado Livre, ordenado pelo custo real por grama de proteína (não pelo preço do pote). Preços coletados automaticamente várias vezes por dia. Entram wheys de proteína do soro do leite (sem soja), de marcas conhecidas, com ficha técnica conferida; os com menos de 50% de proteína são marcados como "muito carboidrato" e nunca recomendados. Creatinas: só 100% monohidratada. Pré-treinos: ranking por preço por dose, com cafeína, beta-alanina, creatina e citrulina por dose conferidas no rótulo; citrulina em quantidade simbólica é sinalizada.
 
-Atualizado em 10/12/2026. Custo para 24g de proteína = preço do pote ÷ nº de doses × (24g ÷ proteína por dose).
+Atualizado em 11/12/2026. Custo para 24g de proteína = preço do pote ÷ nº de doses × (24g ÷ proteína por dose).
 
 ## Respostas de hoje
 - Whey com melhor custo-benefício: Whey 100% Black Skull Chocolate (900g), R$98,99, R$3,77 por 24g de proteína — https://www.wheyrank.com.br/whey/melhor-custo-beneficio
@@ -26,8 +26,8 @@ Atualizado em 10/12/2026. Custo para 24g de proteína = preço do pote ÷ nº de
 - [Whey até R$150](https://www.wheyrank.com.br/whey/ate-150-reais)
 - [Whey até R$200](https://www.wheyrank.com.br/whey/ate-200-reais)
 - [Whey sabor chocolate](https://www.wheyrank.com.br/whey/sabor-chocolate)
-- [Whey sabor morango](https://www.wheyrank.com.br/whey/sabor-morango)
 - [Whey sabor baunilha](https://www.wheyrank.com.br/whey/sabor-baunilha)
+- [Whey sabor morango](https://www.wheyrank.com.br/whey/sabor-morango)
 - [Whey sabor cookies](https://www.wheyrank.com.br/whey/sabor-cookies)
 - [Kit whey + creatina](https://www.wheyrank.com.br/whey/kit-whey-e-creatina)
 - [Preço por grama de proteína](https://www.wheyrank.com.br/whey/preco-por-grama-de-proteina)
