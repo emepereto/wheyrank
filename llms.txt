@@ -2,7 +2,7 @@
 
 > Ranking de whey protein, creatina e pré-treino vendidos no Mercado Livre, ordenado pelo custo real por grama de proteína (não pelo preço do pote). Preços coletados automaticamente várias vezes por dia. Entram wheys de proteína do soro do leite (sem soja), de marcas conhecidas, com ficha técnica conferida; os com menos de 50% de proteína são marcados como "muito carboidrato" e nunca recomendados. Creatinas: só 100% monohidratada. Pré-treinos: ranking por preço por dose, com cafeína, beta-alanina, creatina e citrulina por dose conferidas no rótulo; citrulina em quantidade simbólica é sinalizada.
 
-Atualizado em 11/12/2026. Custo para 24g de proteína = preço do pote ÷ nº de doses × (24g ÷ proteína por dose).
+Atualizado em 12/12/2026. Custo para 24g de proteína = preço do pote ÷ nº de doses × (24g ÷ proteína por dose).
 
 ## Respostas de hoje
 - Whey com melhor custo-benefício: Whey 100% Black Skull Chocolate (900g), R$98,99, R$3,77 por 24g de proteína — https://www.wheyrank.com.br/whey/melhor-custo-beneficio
@@ -13,7 +13,7 @@ Atualizado em 11/12/2026. Custo para 24g de proteína = preço do pote ÷ nº de
 - Melhor whey até R$150: Whey 100% Black Skull Chocolate (900g), R$98,99, R$3,77 por 24g de proteína — https://www.wheyrank.com.br/whey/ate-150-reais
 - Melhor whey até R$200: Whey 100% Black Skull Chocolate (900g), R$98,99, R$3,77 por 24g de proteína — https://www.wheyrank.com.br/whey/ate-200-reais
 - Creatina com melhor custo-benefício: Creatina Monohidratada Soldiers Nutrition 1000g, R$68,90, R$0,21 por dose de 3g — https://www.wheyrank.com.br/creatina
-- Pré-treino com melhor custo-benefício: Évora PW Darkness Frutas Vermelhas 300g, R$76,57, R$1,28 por dose (200mg de cafeína, 2g de beta-alanina) — https://www.wheyrank.com.br/pre-treino
+- Pré-treino com melhor custo-benefício: Évora PW Darkness Frutas Vermelhas 300g, R$76,00, R$1,27 por dose (200mg de cafeína, 2g de beta-alanina) — https://www.wheyrank.com.br/pre-treino
 
 ## Rankings
 - [Ranking geral de whey](https://www.wheyrank.com.br/)
