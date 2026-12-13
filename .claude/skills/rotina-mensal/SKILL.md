@@ -17,3 +17,5 @@ Use o Chrome (skill chrome-browser; aba nova, feche no fim).
 6. **Comissões:** ML Afiliados → Campanhas / Campanhas com incentivos: mudou % de Suplementos? Há campanha de marca que vale destacar?
 
 Fecha com: renda do mês, comparação com mês anterior, e plano de 3 ações para o próximo mês.
+
+**Token do cron-job.org:** a atualização de hora em hora é disparada pelo cron-job.org (POST em `.../actions/workflows/main.yml/dispatches`) com um token do GitHub que vence ~13/12/2027. No GitHub Actions devem aparecer execuções "workflow_dispatch" de hora em hora; se pararem, ver o histórico do job no cron-job.org (401 = token vencido: gerar outro e trocar no header Authorization).
