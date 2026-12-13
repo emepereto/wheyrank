@@ -51,6 +51,22 @@
     {
       "src": "/pre-treino/(.*)",
       "dest": "/pre-treino/$1.html"
+    },
+    {
+      "src": "/omega-3",
+      "dest": "/omega-3.html"
+    },
+    {
+      "src": "/omega-3/(.*)",
+      "dest": "/omega-3/$1.html"
+    },
+    {
+      "src": "/vitamina-d",
+      "dest": "/vitamina-d.html"
+    },
+    {
+      "src": "/vitamina-d/(.*)",
+      "dest": "/vitamina-d/$1.html"
     }
   ]
 }
