@@ -973,11 +973,7 @@ ${ldScript([webPageLD('/creatina', titulo, ultimaCr), faqLD(faqs), itemListCr(cr
   <a class="logo" href="/"><em>WHEY</em><span>RANK</span></a>
   <div class="last-update"><span class="dot"></span><span>Preços de ${dataBR(ultimaCr)}</span></div>
 </header>
-<nav class="cat-tabs" aria-label="Categorias">
-  <a href="/" class="cat-tab">🥛 Whey Protein</a>
-  <a href="/creatina" class="cat-tab ativo" aria-current="page">⚡ Creatina</a>
-  <a href="/pre-treino" class="cat-tab">🔥 Pré-treino</a>
-</nav>
+${CAT_TABS('creatina')}
 <section class="hero">
   <h1>Qual creatina sai <em>mais barata por dose?</em></h1>
   <p>Ranking por preço por grama de creatina pura — não só o preço do pote. Atualizado automaticamente.</p>
@@ -1292,11 +1288,7 @@ ${ldScript([webPageLD('/pre-treino', titulo, ultimaPt), faqLD(faqs), itemListPt(
   <a class="logo" href="/"><em>WHEY</em><span>RANK</span></a>
   <div class="last-update"><span class="dot"></span><span>Preços de ${dataBR(ultimaPt)}</span></div>
 </header>
-<nav class="cat-tabs" aria-label="Categorias">
-  <a href="/" class="cat-tab">🥛 Whey</a>
-  <a href="/creatina" class="cat-tab">⚡ Creatina</a>
-  <a href="/pre-treino" class="cat-tab ativo" aria-current="page">🔥 Pré-treino</a>
-</nav>
+${CAT_TABS('pt')}
 <section class="hero">
   <h1>Qual pré-treino entrega <em>mais por dose?</em></h1>
   <p>Preço por dose, com cafeína, beta-alanina, creatina e citrulina de cada um, conferidos no rótulo. Atualizado automaticamente.</p>
@@ -1492,6 +1484,371 @@ fs.rmSync('pre-treino.html', { force: true });
 if (paginasPt.length) fs.mkdirSync('pre-treino');
 for (const p of paginasPt) { const { arquivo, html } = p(); fs.writeFileSync(arquivo, comOG(comRobots(html))); }
 
+const CSS_TABELA = `<style>
+.tabela-wrap{overflow-x:auto;margin:16px 0 6px}.tabela{width:100%;border-collapse:collapse;font-size:13px}
+.tabela th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:#7a7c84;padding:6px 8px;border-bottom:1px solid #2e2f35}
+.tabela td{padding:9px 8px;border-bottom:1px solid #2e2f35;color:#7a7c84;vertical-align:middle}.tabela td strong{color:#e8e9ec}
+.tabela td.pos{font-family:'Bebas Neue',sans-serif;font-size:18px;color:#c8f135}.tabela td.custo{color:#c8f135;font-weight:700;white-space:nowrap}
+.tabela .btn-ml{display:inline-block;font-size:11px;font-weight:700;padding:6px 12px;border-radius:6px;text-decoration:none;background:#ffe600;color:#111;white-space:nowrap}
+.nota-tab{font-size:11px}h3{font-size:15px;color:#e8e9ec;margin:18px 0 6px}
+${CSS_RK}
+</style>`;
+
+// ── Ômega 3 e vitamina D ───────────────────────────────────
+// Mesmo molde de /creatina e /pre-treino, mas o cadastro fica em dados/*.json (o scraper atualiza o preço lá).
+// Ômega 3: custo por grama de EPA+DHA (o "1000mg" do rótulo é óleo de peixe, não ômega 3 puro).
+// Vitamina D: custo por UI, mostrado como "por mês tomando 2.000 UI/dia"; K2 (MK-7) sempre em destaque.
+const lerProdutos = arq => fs.existsSync(arq) ? JSON.parse(fs.readFileSync(arq, 'utf8')).produtos : [];
+const frescoJs = p => p.ativo && p.link_ml && p.preco_atual && p.disponivel !== false && (hoje - new Date(comZ(p.preco_atualizado_em))) / 864e5 <= DIAS_FRESCO;
+const num = (n, d = 0) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const pillSelo = s => `<span class="pill" style="${ESTILO_SELO[s.c]}">${esc(s.t)}</span>`;
+
+const omegas = lerProdutos('dados/omega3.json').filter(frescoJs).map(p => {
+  const preco = Number(p.preco_atual), doses = p.capsulas / p.caps_dose, mgDose = p.epa_mg + p.dha_mg;
+  const gTotal = doses * mgDose / 1000, porG = preco / gTotal;
+  return { ...p, preco, doses, mgDose, mgCap: Math.round(mgDose / p.caps_dose), gTotal, porG, mes: porG * 30 };
+}).sort((a, b) => a.porG - b.porG);
+const vitds = lerProdutos('dados/vitamina-d.json').filter(frescoJs).map(p => {
+  const preco = Number(p.preco_atual), uiTotal = p.doses * p.ui_dose;
+  return { ...p, preco, uiTotal, mes: preco / uiTotal * 60000, por1000: preco / uiTotal * 1000, alta: p.ui_dose > 4000 };
+}).sort((a, b) => a.mes - b.mes);
+const vitdDia = vitds.filter(p => !p.alta);
+const vitdAlta = vitds.filter(p => p.alta);
+
+const OM = {
+  chave: 'o', url: '/omega-3', dir: 'omega-3', tab: 'omega', tipo: 'omega', singular: 'ômega 3', plural: 'ômegas 3',
+  lista: omegas,
+  nome: p => `${p.nome} ${p.marca} ${p.capsulas} cápsulas`,
+  metrica: p => brl(p.mes), metricaLabel: 'por mês (1g/dia)', metricaSub: p => `${brl(p.porG)} por g de EPA+DHA`,
+  poteSub: p => `${p.capsulas} cápsulas · ${num(p.doses)} doses de ${p.caps_dose}`,
+  selos: p => [
+    { c: p.mgCap >= 500 ? 'ok' : p.mgCap < 350 ? 'parcial' : 'neutro', t: `💊 ${p.mgCap}mg de EPA+DHA por cápsula${p.mgCap < 350 ? ' (pouco concentrado)' : ''}` },
+    ...(p.tg ? [{ c: 'ok', t: 'TG (triglicerídeo)' }] : []),
+    ...(p.selo ? [{ c: 'ok', t: `Selo ${p.selo}` }] : []),
+  ],
+  resumo: p => `${p.caps_dose} cápsulas = ${p.epa_mg}mg de EPA + ${p.dha_mg}mg de DHA`,
+};
+const VD = {
+  chave: 'd', url: '/vitamina-d', dir: 'vitamina-d', tab: 'vitd', tipo: 'vitd', singular: 'vitamina D', plural: 'vitaminas D',
+  lista: vitdDia,
+  nome: p => `${p.nome} ${p.marca}${p.forma === 'gotas' ? '' : ` ${p.doses} ${p.forma === 'comprimido' ? 'comprimidos' : 'cápsulas'}`}`,
+  metrica: p => brl(p.mes), metricaLabel: 'por mês (2.000 UI/dia)', metricaSub: p => `${p.doses} doses de ${num(p.ui_dose)} UI`,
+  poteSub: p => p.forma === 'gotas' ? `frasco · ${p.doses} gotas/doses` : `${p.doses} ${p.forma === 'comprimido' ? 'comprimidos' : 'cápsulas'}`,
+  selos: p => [
+    { c: p.alta ? 'simb' : 'neutro', t: `☀️ ${num(p.ui_dose)} UI por ${p.forma === 'gotas' ? 'gota' : 'dose'}${p.alta ? ' · dose alta' : ''}` },
+    p.k2_mcg ? { c: p.k2_mcg >= 90 ? 'ok' : 'parcial', t: `+ K2 MK-7 ${p.k2_mcg}mcg${p.k2_mcg < 90 ? ' (abaixo de 90mcg)' : ''}` } : { c: 'neutro', t: 'Sem K2' },
+    ...(p.forma === 'gotas' ? [{ c: 'neutro', t: '💧 Gotas' }] : []),
+  ],
+  resumo: p => `${num(p.ui_dose)} UI de D3${p.k2_mcg ? ` + ${p.k2_mcg}mcg de K2 MK-7` : ', sem K2'} por ${p.forma === 'gotas' ? 'gota' : 'dose'}`,
+};
+for (const C of [OM, VD]) {
+  C.ultima = (C === OM ? omegas : vitds).map(p => comZ(p.preco_atualizado_em)).sort().pop();
+  C.btn = (p, txt = 'Comprar →', { pos = 0, local = '' } = {}) => `<a href="${esc(p.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(C.nome(p), p.marca, pos, local)}>${txt}</a>`;
+  C.pills = p => C.selos(p).map(pillSelo).join('');
+}
+const outraMarca = (l, a, f = () => true) => l.find(p => p !== a && p.marca !== a.marca && f(p));
+const comK2 = p => p.k2_mcg >= 90;
+
+function rrSup(C, lista, pergunta) {
+  const a = lista[0];
+  const b = C === VD && !comK2(a) ? outraMarca(lista, a, comK2) : outraMarca(lista, a);
+  const linhaB = !b ? '' : C === VD && comK2(b)
+    ? `<br><span style="color:#9a9ca4;font-size:13px;">Com K2: ${esc(C.nome(b))}, ${brl(b.mes)} por mês (${b.k2_mcg}mcg de K2)</span>`
+    : `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(C.nome(b))}, ${brl(b.mes)} por mês</span>`;
+  const conta = C === OM ? `<strong>${brl(a.mes)} por mês</strong> com 1g de EPA+DHA por dia` : `<strong>${brl(a.mes)} por mês</strong> tomando 2.000 UI por dia`;
+  return blocoRR({
+    data: dataBR(C.ultima), link: a.link_ml, nome: C.nome(a), marca: a.marca,
+    texto: `<strong>${pergunta}</strong><br>Hoje é o <strong>${esc(C.nome(a))}</strong>, por <strong>${brl(a.preco)}</strong> (${conta}).<br><span style="font-size:13px;">${C.resumo(a)}.</span>${selos(C.chave + a.id, a.nota) ? '<br>' + selos(C.chave + a.id, a.nota) : ''}${linhaB}`,
+    btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
+    nota: `Preço visto em ${dataBR(C.ultima)} às ${horaBR(C.ultima)}. Pode mudar no Mercado Livre.`,
+  });
+}
+
+function tabelaSup(C, lista, { local = 'tabela' } = {}) {
+  const cab = C === OM
+    ? '<th>#</th><th>Ômega 3</th><th>Pote</th><th>EPA+DHA por dose</th><th>Cápsulas p/ 1g</th><th>Por mês (1g/dia)</th><th></th>'
+    : '<th>#</th><th>Vitamina D</th><th>Pote</th><th>UI por dose</th><th>K2 MK-7</th><th>Doses</th><th>Por mês (2.000 UI/dia)</th><th></th>';
+  const linha = (p, i) => C === OM
+    ? `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(C.nome(p))}</strong><br><small>${p.tg ? 'TG' : ''}${p.tg && p.selo ? ' · ' : ''}${p.selo ? 'Selo ' + p.selo : ''}</small></td><td>${brl(p.preco)}</td><td>${num(p.mgDose)}mg (${p.caps_dose} cáps)</td><td>${num(1000 / p.mgCap, 1)}</td><td class="custo">${brl(p.mes)}</td><td>${C.btn(p, 'Comprar →', { pos: i + 1, local })}</td></tr>`
+    : `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(C.nome(p))}</strong><br><small>${p.forma}</small></td><td>${brl(p.preco)}</td><td>${num(p.ui_dose)} UI</td><td>${p.k2_mcg ? (p.k2_mcg < 90 ? `⚠ ${p.k2_mcg}mcg` : `✓ ${p.k2_mcg}mcg`) : '—'}</td><td>${p.doses}</td><td class="custo">${p.alta ? '—' : brl(p.mes)}</td><td>${C.btn(p, 'Comprar →', { pos: i + 1, local })}</td></tr>`;
+  const nota = C === OM
+    ? 'Por mês = preço ÷ gramas de EPA+DHA do pote × 30 (tomando 1g de EPA+DHA por dia). EPA e DHA conferidos na ficha de cada anúncio.'
+    : 'Por mês = preço ÷ UI totais do frasco, para 2.000 UI por dia durante 30 dias. UI e K2 conferidos na ficha de cada anúncio.';
+  return rk(`<div class="tabela-wrap"><table class="tabela">
+<thead><tr>${cab}</tr></thead>
+<tbody>
+${lista.map(linha).join('\n')}
+</tbody></table></div>`) + `
+<p class="nota-tab">Preços do Mercado Livre coletados em ${dataBR(C.ultima)}; podem variar. ${nota}</p>`;
+}
+const itemListSup = (C, lista, nome) => ({
+  '@type': 'ItemList', name: nome, itemListOrder: 'https://schema.org/ItemListOrderAscending',
+  numberOfItems: Math.min(lista.length, 10),
+  itemListElement: lista.slice(0, 10).map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: C.nome(p) })),
+});
+
+const REF_OM = `<h2>O que olhar no ômega 3</h2>
+  <div class="tabela-wrap"><table class="tabela"><thead><tr><th>No rótulo</th><th>O que significa</th></tr></thead><tbody>
+  <tr><td><strong>"1000mg"</strong></td><td>É o peso do óleo de peixe da cápsula. O que importa é quanto disso é EPA + DHA (de 300 a 700mg por cápsula na lista).</td></tr>
+  <tr><td><strong>EPA e DHA</strong></td><td>Os dois ômega 3 que os estudos usam. Para saúde em geral, as referências falam em 250–500mg por dia; doses de 1g ou mais são comuns em quem treina.</td></tr>
+  <tr><td><strong>TG</strong></td><td>Forma triglicerídeo: absorve um pouco melhor que a forma etil éster, principalmente fora das refeições.</td></tr>
+  <tr><td><strong>IFOS / MEG-3</strong></td><td>Certificações de pureza (metais pesados) e de baixa oxidação do óleo.</td></tr>
+  </tbody></table></div>
+  <p>Cápsula concentrada sai mais cara no pote, mas você toma menos cápsulas por dia. Por isso comparamos o custo do mesmo tanto de EPA+DHA.</p>`;
+const AVISO_OM = `<p style="font-size:12px;color:#7a7c84;border-left:3px solid #ffc83c;padding-left:10px;">ℹ️ Quem usa anticoagulante, vai operar ou tem alergia a peixe deve falar com o médico antes de tomar ômega 3 em dose alta.</p>`;
+const REF_VD = `<h2>Quanto de vitamina D e por que K2</h2>
+  <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Ponto</th><th>Resumo</th></tr></thead><tbody>
+  <tr><td><strong>UI e mcg</strong></td><td>1 mcg de vitamina D = 40 UI. 2.000 UI = 50 mcg.</td></tr>
+  <tr><td><strong>Dose do dia a dia</strong></td><td>A recomendação para adultos é de 600 a 800 UI por dia; 1.000 a 2.000 UI é a dose de suplemento mais comum. O limite seguro sem acompanhamento é 4.000 UI por dia.</td></tr>
+  <tr><td><strong>Dose alta</strong></td><td>7.000, 10.000 ou 50.000 UI são doses de tratamento: só com exame de sangue e prescrição.</td></tr>
+  <tr><td><strong>K2 (MK-7)</strong></td><td>Ajuda a levar o cálcio, que a vitamina D faz absorver, para os ossos. Os estudos com MK-7 usam de 90 a 180mcg por dia; abaixo disso a quantidade é pequena.</td></tr>
+  </tbody></table></div>`;
+const AVISO_VD = `<p style="font-size:12px;color:#7a7c84;border-left:3px solid #ff5c5c;padding-left:10px;">⚠ Quem usa anticoagulante (como varfarina) não deve tomar vitamina K2 sem falar com o médico. Doses acima de 4.000 UI por dia só com exame e orientação profissional.</p>`;
+OM.ref = REF_OM; OM.aviso = AVISO_OM; VD.ref = REF_VD; VD.aviso = AVISO_VD;
+
+function CAT_TABS(ativo) { return `<nav class="cat-tabs" aria-label="Categorias">
+  <a href="/" class="cat-tab${ativo === 'whey' ? ' ativo" aria-current="page' : ''}">🥛 Whey</a>
+  <a href="/creatina" class="cat-tab${ativo === 'creatina' ? ' ativo" aria-current="page' : ''}">⚡ Creatina</a>
+  <a href="/pre-treino" class="cat-tab${ativo === 'pt' ? ' ativo" aria-current="page' : ''}">🔥 Pré-treino</a>
+  <a href="/omega-3" class="cat-tab${ativo === 'omega' ? ' ativo" aria-current="page' : ''}">🐟 Ômega 3</a>
+  <a href="/vitamina-d" class="cat-tab${ativo === 'vitd' ? ' ativo" aria-current="page' : ''}">☀️ Vitamina D</a>
+</nav>
+<script>(function(){var n=document.querySelector('.cat-tabs'),a=n&&n.querySelector('.ativo');if(a&&a.offsetLeft+a.offsetWidth>n.clientWidth)n.scrollLeft=a.offsetLeft-12;})();</script>`; }
+
+function paginaRankingSup(C, { faqs, titulo, descricao, h1, hero, pergunta, rankDesc, notaPrecos, extra = '' }) {
+  const POR_PAG = 6;
+  const cards = C.lista.map((p, i) => {
+    const pos = i + 1;
+    return `<div class="card"${i >= POR_PAG ? ' hidden' : ''}><div class="card-pos ${pos <= 3 ? `pos-${pos}` : 'pos-other'}">${['🥇', '🥈', '🥉'][i] || pos}</div>
+<div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.nome)} · ${esc(p.marca)}</span></div>${selosCard(C.chave + p.id, p.nota)}
+<div class="card-pills">${C.pills(p)}</div></div>
+<div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">${brl(p.preco)}</div><div class="pote-sub">${C.poteSub(p)}</div></div>
+<div class="meta-block"><div class="meta-label">${C.metricaLabel}</div><div class="meta-custo">${C.metrica(p)}</div><div class="meta-sub">${C.metricaSub(p)}</div></div>
+${C.btn(p, 'Mercado Livre →', { pos, local: 'ranking' })}</div></div>`;
+  }).join('\n');
+  const restantes = Math.max(0, C.lista.length - POR_PAG);
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<!-- Gerado automaticamente por gerar.mjs — não edite à mão -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-V90KSFVZ2G"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-V90KSFVZ2G');</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(titulo)}</title>
+<meta name="description" content="${esc(descricao)}">
+<link rel="canonical" href="${SITE}${C.url}">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+<meta property="og:title" content="${esc(titulo)}">
+<meta property="og:description" content="${esc(descricao)}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${SITE}${C.url}">
+<meta property="og:image" content="${SITE}/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>${CSS_HOME}
+.card[hidden]{display:none}
+.card-pills{flex-wrap:wrap}
+details.edu-card summary{list-style:none}
+.ref-pt{max-width:900px;margin:0 auto;padding:0 24px 8px;color:#7a7c84;font-size:13px}
+.ref-pt h2{font-family:'Bebas Neue',sans-serif;color:#e8e9ec;font-size:22px;letter-spacing:.5px;margin:18px 0 8px;font-weight:400}
+.ref-pt .tabela-wrap{overflow-x:auto}.ref-pt .tabela{width:100%;border-collapse:collapse;font-size:13px}
+.ref-pt .tabela th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.5px;padding:6px 8px;border-bottom:1px solid #2e2f35}
+.ref-pt .tabela td{padding:8px;border-bottom:1px solid #2e2f35}.ref-pt strong{color:#e8e9ec}</style>
+${CSS_TABELA}
+${ldScript([webPageLD(C.url, titulo, C.ultima), faqLD(faqs), itemListSup(C, C.lista, titulo)])}
+</head>
+<body>
+<header>
+  <button type="button" class="menu-btn js-menu-abrir" data-origem="topo" aria-label="Abrir menu com todas as páginas">☰</button>
+  <a class="logo" href="/"><em>WHEY</em><span>RANK</span></a>
+  <div class="last-update"><span class="dot"></span><span>Preços de ${dataBR(C.ultima)}</span></div>
+</header>
+${CAT_TABS(C.tab)}
+<section class="hero">
+  <h1>${h1}</h1>
+  <p>${hero}</p>
+</section>
+<section class="section" style="padding-bottom:0">
+${rrSup(C, C.lista, pergunta)}
+</section>
+<section class="section">
+  <div class="section-title">RANKING DE ${C.singular.toUpperCase()}</div>
+  <p style="color:#7a7c84;font-size:12px;margin:0 0 10px;">${rankDesc}</p>
+  <div class="filtros">
+    <span class="filtro-badge" style="${ESTILO_SELO.ok}">● ${C === OM ? 'concentrado / TG / selo de pureza' : 'K2 na dose dos estudos'}</span>
+    <span class="filtro-badge" style="${ESTILO_SELO.parcial}">● ${C === OM ? 'pouco concentrado' : 'pouca K2'}</span>
+    <span class="filtro-badge">✓ Ficha conferida</span>
+  </div>
+  <div id="ranking-list" style="display:flex">
+${cards}
+  </div>
+  ${restantes ? `<button id="btn-mais" style="width:100%;padding:12px;background:transparent;border:1px solid #2e2f35;border-radius:12px;color:#7a7c84;font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;margin-top:4px;">Ver mais ${restantes} ${C.plural}</button>` : ''}
+</section>
+<div class="ref-pt">
+  ${extra}
+  ${C.aviso}
+  ${C.ref}
+</div>
+<div class="nota-precos"><div class="nota-precos-inner"><div class="nota-icon">ℹ️</div><div class="nota-texto"><strong>Sobre os preços:</strong> ${notaPrecos}</div></div></div>
+<!-- GERADO:MENU -->
+<!-- /GERADO:MENU -->
+<div class="artigos-section faq-home">
+  <div class="section-title">PERGUNTAS FREQUENTES</div>
+  ${faqs.map(f => `<details class="edu-card" style="margin-bottom:6px;"><summary class="edu-titulo" style="cursor:pointer;">${esc(f.q)}</summary><p class="edu-texto" style="margin-top:8px;">${f.a}</p></details>`).join('\n  ')}
+</div>
+<footer>
+  <p>Preços coletados automaticamente do Mercado Livre. Composição conferida na ficha de cada anúncio.</p>
+  <p>Os links são de afiliado — ao comprar, você apoia o site sem pagar nada a mais. 🤝</p>
+  <p style="margin-top:6px"><a href="/">Whey protein</a> · <a href="/creatina">Creatina</a> · <a href="/pre-treino">Pré-treino</a> · <a href="/omega-3">Ômega 3</a> · <a href="/vitamina-d">Vitamina D</a> · <a href="/metodologia">Como calculamos</a></p>
+</footer>
+<script>
+(function(){var b=document.getElementById('btn-mais');if(!b)return;b.onclick=function(){[].forEach.call(document.querySelectorAll('#ranking-list .card[hidden]'),function(c){c.hidden=false;});b.remove();
+if(typeof gtag==='function')gtag('event','ver_mais_tabela',{event_category:'engajamento',pagina:location.pathname});};})();
+</script>
+${SCRIPT_GA}
+</body>
+</html>
+`;
+}
+
+// Subpáginas (guias e marcas) no molde de /pre-treino/<guia|marca>
+function paginasSup(C, guias, principal) {
+  const out = [];
+  if (C.lista.length < 5) return out;
+  const nomeCurto = C.singular.charAt(0).toUpperCase() + C.singular.slice(1);
+  const voltar = `<p><a href="${C.url}">Ver o ranking completo de ${C.singular} →</a></p>`;
+  for (const G of guias) {
+    const lista = C.lista.filter(G.filtro);
+    if (lista.length < 2) continue;
+    const u = `${C.url}/${G.slug}`;
+    const fq = [{ q: `Qual o melhor ${G.curto.charAt(0).toLowerCase() + G.curto.slice(1)}?`, a: `Pelo custo de hoje, é o <strong>${esc(C.nome(lista[0]))}</strong>: ${brl(lista[0].preco)}, ou ${brl(lista[0].mes)} por mês (${C.resumo(lista[0])}).` }, ...(G.fq ? G.fq(lista) : [])];
+    geradas.push({ url: u, curto: G.curto, tipo: C.tipo + '-guia' });
+    out.push(() => ({
+      arquivo: `${C.dir}/${G.slug}.html`,
+      html: pagina({
+        url: u, tag: nomeCurto, dataMod: C.ultima,
+        titulo: `${G.curto} (${MesAno}): ranking por custo real`,
+        descricao: `${G.curto}: ${lista.length} opções do Mercado Livre pelo custo real. Hoje lidera: ${C.nome(lista[0])} (${brl(lista[0].mes)} por mês).`,
+        h1: G.h1,
+        corpo: `  ${rrSup(C, lista, `Qual o melhor ${G.curto.charAt(0).toLowerCase() + G.curto.slice(1)}?`)}
+  <p>${G.intro}</p>
+  ${tabelaSup(C, lista)}
+  ${C.aviso}
+  ${faqHTML(fq)}
+  ${voltar}
+  ${linksRelacionados(u)}`,
+        ld: [faqLD(fq), itemListSup(C, lista, G.curto)],
+      }),
+    }));
+  }
+  for (const m of [...new Set(C.lista.map(p => p.marca))].sort()) {
+    const lista = C.lista.filter(p => p.marca === m);
+    const melhor = lista[0], pos = C.lista.indexOf(melhor) + 1, lider = C.lista[0];
+    const u = `${C.url}/${slug(m)}`;
+    const fq = [
+      { q: `${nomeCurto} ${m} é bom?`, a: `${C.resumo(melhor)}. No ranking de custo real ele está em ${pos}º lugar entre ${C.lista.length} opções.` },
+      { q: `Quanto custa o ${C.singular} ${m}?`, a: lista.map(p => `${esc(C.nome(p))}: ${brl(p.preco)} (${brl(p.mes)} por mês)`).join('; ') + `, preços de ${dataBR(C.ultima)}.` },
+      { q: `Tem ${C.singular} mais barato que o ${m}?`, a: lider !== melhor ? `Sim: hoje o ${esc(C.nome(lider))} sai a ${brl(lider.mes)} por mês, contra ${brl(melhor.mes)} do ${esc(m)}.` : `Não: hoje o ${esc(C.nome(melhor))} é o de menor custo da lista.` },
+    ];
+    geradas.push({ url: u, curto: `${nomeCurto} ${m}`, tipo: C.tipo + '-marca' });
+    out.push(() => ({
+      arquivo: `${C.dir}/${slug(m)}.html`,
+      html: pagina({
+        url: u, tag: `${nomeCurto} por marca`, dataMod: C.ultima,
+        titulo: `${nomeCurto} ${m}: preço e custo real (${MesAno})`,
+        descricao: `${nomeCurto} ${m}: preço no Mercado Livre e custo por mês de cada versão. ${pos}º de ${C.lista.length} no ranking.`,
+        h1: `${nomeCurto} <em>${esc(m)}</em> vale a pena?`,
+        corpo: `  <p>O <strong>${esc(C.nome(melhor))}</strong> está em <strong>${pos}º lugar</strong> no ranking de ${C.singular} pelo custo real, entre ${C.lista.length} opções com ficha conferida. ${C.resumo(melhor)}.</p>
+  <p style="margin:12px 0;">${C.btn(melhor, `Ver por ${brl(melhor.preco)} no Mercado Livre →`, { pos: 1, local: 'marca' })}</p>
+  <h2>${esc(m)}: todas as versões</h2>
+  ${tabelaSup(C, lista)}
+  <h2>Os 5 de menor custo</h2>
+  ${tabelaSup(C, C.lista.slice(0, 5))}
+  ${C.aviso}
+  ${faqHTML(fq)}
+  ${voltar}
+  ${linksRelacionados(u)}`,
+        ld: [faqLD(fq), itemListSup(C, lista, `${nomeCurto} ${m}`)],
+      }),
+    }));
+  }
+  geradas.unshift({ url: C.url, curto: principal.curto, tipo: C.tipo });
+  out.unshift(() => ({ arquivo: `${C.dir}.html`, html: paginaRankingSup(C, principal) }));
+  return out;
+}
+
+const paginasSupl = [];
+if (omegas.length >= 5) {
+  const o1 = omegas[0];
+  const tg = omegas.filter(p => p.tg), conc = [...omegas].sort((a, b) => b.mgCap - a.mgCap)[0];
+  paginasSupl.push(...paginasSup(OM, [
+    { slug: 'tg', curto: 'Ômega 3 TG (triglicerídeo)', filtro: p => p.tg, h1: 'Melhor ômega 3 <em>TG</em>',
+      intro: 'Ômega 3 na forma triglicerídeo (TG), ordenados pelo custo do mesmo tanto de EPA+DHA.',
+      fq: () => [{ q: 'Ômega 3 TG é melhor?', a: 'A forma TG absorve um pouco melhor que a etil éster, principalmente fora das refeições. Tomando junto com comida a diferença é pequena; aí o custo por grama de EPA+DHA pesa mais.' }] },
+    { slug: 'concentrado', curto: 'Ômega 3 concentrado (500mg+ por cápsula)', filtro: p => p.mgCap >= 500, h1: 'Ômega 3 <em>concentrado</em>: menos cápsulas por dia',
+      intro: 'Ômega 3 com 500mg ou mais de EPA+DHA em cada cápsula: 2 cápsulas por dia já passam de 1g.',
+      fq: () => [{ q: 'Ômega 3 concentrado vale a pena?', a: 'Vale se você quer tomar 1g ou mais de EPA+DHA por dia sem engolir 3 ou 4 cápsulas. O pote é mais caro, mas compare o custo por mês: muitas vezes empata com o comum.' }] },
+    { slug: 'barato', curto: 'Ômega 3 barato (até R$80)', filtro: p => p.preco <= 80, h1: 'Ômega 3 <em>barato</em>: até R$80',
+      intro: 'Potes de ômega 3 até R$80 no Mercado Livre, ordenados pelo custo real de EPA+DHA. Pote barato nem sempre é dose barata.' },
+  ], {
+    curto: 'Melhor ômega 3 custo-benefício',
+    titulo: `Melhor Ômega 3 Custo-Benefício (${MesAno}): Custo por Grama de EPA+DHA`,
+    descricao: `${omegas.length} ômegas 3 do Mercado Livre comparados pelo custo real de EPA+DHA. Hoje o melhor custo-benefício: ${OM.nome(o1)}, ${brl(o1.mes)} por mês com 1g por dia.`,
+    h1: 'Qual ômega 3 sai <em>mais barato de verdade?</em>',
+    hero: 'Comparamos o custo do que importa, EPA + DHA, e não o "1000mg" do rótulo. Preços do Mercado Livre, atualizados automaticamente.',
+    pergunta: 'Qual o melhor ômega 3 custo-benefício?',
+    rankDesc: 'Do menor para o maior custo por grama de EPA+DHA, mostrado como custo por mês tomando 1g por dia.',
+    notaPrecos: 'coletados do Mercado Livre várias vezes por dia e podem variar. Custo por mês = preço ÷ gramas de EPA+DHA do pote × 30.',
+    faqs: [
+      { q: 'Qual o melhor ômega 3 custo-benefício?', a: `Hoje é o <strong>${esc(OM.nome(o1))}</strong>: ${brl(o1.preco)}, ou ${brl(o1.mes)} por mês com 1g de EPA+DHA por dia (${OM.resumo(o1)}).` },
+      { q: 'Como o ranking é calculado?', a: 'Somamos o EPA e o DHA de cada dose (da ficha do anúncio), multiplicamos pelo número de doses do pote e dividimos o preço por esse total. Assim um pote barato com cápsula fraca não passa na frente de um concentrado que rende mais.' },
+      { q: 'O que significa "1000mg" no ômega 3?', a: 'É o peso do óleo de peixe da cápsula, não o ômega 3. Na lista, cada cápsula de "1000mg" traz de 300 a 700mg de EPA+DHA.' },
+      { q: 'Qual ômega 3 é mais concentrado?', a: `O ${esc(OM.nome(conc))}, com ${conc.mgCap}mg de EPA+DHA por cápsula.` },
+      { q: 'Quanto de ômega 3 tomar por dia?', a: 'Para saúde em geral, as referências falam em 250 a 500mg de EPA+DHA por dia. Muita gente que treina toma 1g ou mais. Doses de 2g para cima são para tratamento e precisam de orientação médica.' },
+      { q: 'Ômega 3 TG ou comum?', a: tg.length ? `A forma TG absorve um pouco melhor. O TG de menor custo hoje é o ${esc(OM.nome(tg[0]))} (${brl(tg[0].mes)} por mês).` : 'A forma TG absorve um pouco melhor, principalmente fora das refeições.' },
+    ],
+  }));
+}
+if (vitdDia.length >= 5) {
+  const d1 = vitdDia[0], k = vitdDia.find(comK2), gotas = vitdDia.filter(p => p.forma === 'gotas');
+  const altaHTML = vitdAlta.length ? `<h2>Doses altas (só com prescrição)</h2>
+  <p>Estas ficam fora do ranking: passam do limite seguro de 4.000 UI por dia e servem para corrigir deficiência, com exame e orientação médica.</p>
+  ${tabelaSup(VD, vitdAlta, { local: 'tabela_alta' })}` : '';
+  paginasSupl.push(...paginasSup(VD, [
+    { slug: 'com-k2', curto: 'Vitamina D3 com K2', filtro: p => p.k2_mcg > 0, h1: 'Melhor vitamina D3 <em>com K2</em>',
+      intro: 'Vitamina D3 que já vem com vitamina K2 (MK-7), ordenada pelo custo por mês tomando 2.000 UI por dia. Os estudos com MK-7 usam de 90 a 180mcg.',
+      fq: l => [{ q: 'Precisa tomar vitamina D com K2?', a: `Não é obrigatório. A K2 ajuda a levar o cálcio para os ossos; faz mais sentido em doses maiores de vitamina D. Com 90mcg ou mais de K2 hoje: ${l.filter(comK2).map(p => esc(p.marca)).filter((v, i, a) => a.indexOf(v) === i).join(', ') || 'nenhuma'}. Quem usa anticoagulante deve falar com o médico antes.` }] },
+    { slug: 'gotas', curto: 'Vitamina D em gotas', filtro: p => p.forma === 'gotas', h1: 'Vitamina D <em>em gotas</em>: qual rende mais?',
+      intro: 'Vitamina D em gotas, pelo custo por mês tomando 2.000 UI por dia. Gotas costumam render centenas de doses por frasco.' },
+    { slug: 'sem-k2', curto: 'Vitamina D3 pura (sem K2)', filtro: p => !p.k2_mcg, h1: 'Vitamina D3 <em>pura</em>: a mais barata',
+      intro: 'Só vitamina D3, sem K2 nem outros nutrientes, ordenada pelo custo por mês tomando 2.000 UI por dia.' },
+  ], {
+    curto: 'Melhor vitamina D custo-benefício',
+    titulo: `Melhor Vitamina D Custo-Benefício (${MesAno}): Custo por UI e K2`,
+    descricao: `${vitdDia.length} vitaminas D do Mercado Livre comparadas pelo custo por UI, com K2 em destaque. Hoje a mais barata: ${VD.nome(d1)}, ${brl(d1.mes)} por mês com 2.000 UI por dia.`,
+    h1: 'Qual vitamina D sai <em>mais barata por UI?</em>',
+    hero: 'Custo por mês tomando 2.000 UI por dia, com a vitamina K2 (MK-7) de cada uma. Preços do Mercado Livre, atualizados automaticamente.',
+    pergunta: 'Qual a vitamina D mais barata?',
+    rankDesc: 'Do menor para o maior custo por UI, mostrado como custo por mês tomando 2.000 UI por dia. Doses altas (acima de 4.000 UI) ficam numa lista à parte.',
+    notaPrecos: 'coletados do Mercado Livre várias vezes por dia e podem variar. Custo por mês = preço ÷ UI totais do frasco × 60.000 (2.000 UI por 30 dias).',
+    extra: altaHTML,
+    faqs: [
+      { q: 'Qual a vitamina D mais barata?', a: `Hoje é a <strong>${esc(VD.nome(d1))}</strong>: ${brl(d1.preco)}, ou ${brl(d1.mes)} por mês tomando 2.000 UI por dia.` },
+      { q: 'Qual a melhor vitamina D com K2?', a: k ? `Pelo custo, a <strong>${esc(VD.nome(k))}</strong>: ${num(k.ui_dose)} UI + ${k.k2_mcg}mcg de K2 MK-7 por dose, ${brl(k.mes)} por mês.` : 'Nenhuma da lista tem 90mcg ou mais de K2 hoje.' },
+      { q: 'Como o ranking é calculado?', a: 'Multiplicamos as UI de cada dose pelo número de doses do frasco (ficha do anúncio) e dividimos o preço por esse total. Mostramos como custo por mês tomando 2.000 UI por dia, para comparar cápsula, comprimido e gota na mesma régua.' },
+      { q: 'Precisa tomar vitamina D com K2?', a: 'Não é obrigatório. A vitamina D aumenta a absorção de cálcio e a K2 (MK-7) ajuda a direcionar esse cálcio para os ossos. Os estudos usam de 90 a 180mcg de MK-7. Quem usa anticoagulante (como varfarina) não deve tomar K2 sem o médico.' },
+      { q: 'Quanto de vitamina D tomar por dia?', a: 'A recomendação para adultos é de 600 a 800 UI; 1.000 a 2.000 UI é a dose mais comum de suplemento. O limite seguro sem acompanhamento é 4.000 UI por dia. Doses de 7.000, 10.000 ou 50.000 UI são de tratamento, com exame e prescrição.' },
+      { q: 'Vitamina D em gotas ou cápsula?', a: gotas.length ? `As duas funcionam. Gotas rendem mais doses por frasco: a mais barata hoje é a ${esc(VD.nome(gotas[0]))} (${brl(gotas[0].mes)} por mês). Confira quantas gotas dão a dose.` : 'As duas funcionam; compare o custo por mês.' },
+    ],
+  }));
+}
+for (const d of ['omega-3', 'vitamina-d']) { fs.rmSync(d, { recursive: true, force: true }); fs.rmSync(d + '.html', { force: true }); }
+if (omegas.length >= 5) fs.mkdirSync('omega-3');
+if (vitdDia.length >= 5) fs.mkdirSync('vitamina-d');
+for (const p of paginasSupl) { const { arquivo, html } = p(); fs.writeFileSync(arquivo, comOG(comRobots(html))); }
+
 // ── Home ───────────────────────────────────────────────────
 {
   let html = fs.readFileSync('index.html', 'utf8');
@@ -1557,6 +1914,12 @@ ${cards}
     pretreino: ['Novo · Pré-treino', g => g.curto, 'Preço por dose e o que vem em cada dose'],
     'pretreino-guia': ['Pré-treino', g => g.curto, 'Ranking com a composição de cada um'],
     'pretreino-marca': ['Pré-treino', g => g.curto, 'Preço e composição'],
+    omega: ['Novo · Ômega 3', g => g.curto, 'Custo real por grama de EPA+DHA'],
+    'omega-guia': ['Ômega 3', g => g.curto, 'Ranking pelo custo de EPA+DHA'],
+    'omega-marca': ['Ômega 3', g => g.curto, 'Preço e posição no ranking'],
+    vitd: ['Novo · Vitamina D', g => g.curto, 'Custo por UI, com K2 em destaque'],
+    'vitd-guia': ['Vitamina D', g => g.curto, 'Ranking pelo custo por UI'],
+    'vitd-marca': ['Vitamina D', g => g.curto, 'Preço e posição no ranking'],
   };
   // Menu lateral (esquerda) no lugar da grade de ~50 quadrados no fim da página. Os links continuam no HTML
   // (Google segue igual); no celular abre pelo ☰ do topo, em tela larga fica fixo à esquerda.
@@ -1578,6 +1941,8 @@ ${cards}
     ['⚖️ Marca vs marca', porTipo('vs')],
     ['⚡ Creatina', [lnk('/creatina', 'Ranking de creatina'), ...porTipo('creatina-faixa'), ...porTipo('creatina-marca')]],
     ['🔥 Pré-treino', [lnk('/pre-treino', 'Ranking de pré-treino'), ...porTipo('pretreino-guia'), ...porTipo('pretreino-marca')]],
+    ['🐟 Ômega 3', omegas.length >= 5 ? [lnk('/omega-3', 'Ranking de ômega 3'), ...porTipo('omega-guia'), ...porTipo('omega-marca')] : []],
+    ['☀️ Vitamina D', vitdDia.length >= 5 ? [lnk('/vitamina-d', 'Ranking de vitamina D'), ...porTipo('vitd-guia'), ...porTipo('vitd-marca')] : []],
     ['📖 Artigos', [...ARTIGOS_WHEY.map(([s, t]) => lnk(`/artigos/${s}`, t)), ...ARTIGOS_PT.map(([s, t]) => lnk(`/artigos/${s}`, t))]],
     ['ℹ️ Sobre', [lnk('/metodologia', 'Como calculamos')]],
   ].filter(([, l]) => l.length);
@@ -1625,7 +1990,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')fechar();});
 </script>`;
   html = substituir(html, 'LINKS', menuHTML);
   // creatina e pré-treino são escritos antes (sem a lista completa de páginas): o menu entra aqui
-  for (const arq of ['creatina.html', 'pre-treino.html']) {
+  for (const arq of ['creatina.html', 'pre-treino.html', 'omega-3.html', 'vitamina-d.html']) {
     if (fs.existsSync(arq) && fs.readFileSync(arq, 'utf8').includes('<!-- GERADO:MENU -->')) fs.writeFileSync(arq, substituir(fs.readFileSync(arq, 'utf8'), 'MENU', menuHTML));
   }
 
@@ -1682,15 +2047,6 @@ function blocoImportado() {
   ${faqHTML(faqs)}
   ${ldScript([faqLD(faqs), itemListLD([...imp, ...nac.slice(0, 5)], 'Whey importado vs nacional')])}`;
 }
-const CSS_TABELA = `<style>
-.tabela-wrap{overflow-x:auto;margin:16px 0 6px}.tabela{width:100%;border-collapse:collapse;font-size:13px}
-.tabela th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:#7a7c84;padding:6px 8px;border-bottom:1px solid #2e2f35}
-.tabela td{padding:9px 8px;border-bottom:1px solid #2e2f35;color:#7a7c84;vertical-align:middle}.tabela td strong{color:#e8e9ec}
-.tabela td.pos{font-family:'Bebas Neue',sans-serif;font-size:18px;color:#c8f135}.tabela td.custo{color:#c8f135;font-weight:700;white-space:nowrap}
-.tabela .btn-ml{display:inline-block;font-size:11px;font-weight:700;padding:6px 12px;border-radius:6px;text-decoration:none;background:#ffe600;color:#111;white-space:nowrap}
-.nota-tab{font-size:11px}h3{font-size:15px;color:#e8e9ec;margin:18px 0 6px}
-${CSS_RK}
-</style>`;
 
 // ── Blocos de pré-treino para artigos ──────────────────────
 function top3Pt() {
@@ -1788,7 +2144,7 @@ for (const f of artigos) {
   const html = pagina({
     url, tag: 'Sobre o WheyRank', acoes: false, ld: [faqLD(faqs), { '@type': 'AboutPage', url: SITE + url, name: 'Como o WheyRank calcula o ranking' }],
     titulo: 'Como calculamos o ranking de whey | WheyRank',
-    descricao: `Como o WheyRank ranqueia whey, creatina e pré-treino: preços do Mercado Livre coletados várias vezes por dia e custo real por grama de proteína. ${frescos.length} wheys de ${nMarcas} marcas.`,
+    descricao: `Como o WheyRank ranqueia whey, creatina, pré-treino, ômega 3 e vitamina D: preços do Mercado Livre coletados várias vezes por dia e custo real por grama de proteína. ${frescos.length} wheys de ${nMarcas} marcas.`,
     h1: 'Como <em>calculamos</em> o ranking',
     corpo: `  <p>O WheyRank responde uma pergunta só: <strong>qual suplemento entrega mais pelo seu dinheiro hoje</strong>. Para isso, comparamos o custo real do que importa (a proteína, a creatina, a dose do pré-treino), não o preço do pote.</p>
   <h2>Whey: custo por ${META}g de proteína</h2>
@@ -1796,14 +2152,16 @@ for (const f of artigos) {
   <p>Dados de dose e proteína vêm da tabela nutricional do rótulo. Wheys com menos de 50% de proteína (muito carboidrato) aparecem marcados com ⚠ e nunca são recomendados como melhor opção.</p>
   <h2>Creatina e pré-treino</h2>
   <p><strong>Creatina:</strong> só monohidratada pura, ordenada pelo preço por grama (e por dose de 3g). <strong>Pré-treino:</strong> preço por dose (preço ÷ doses do rótulo), com cafeína, beta-alanina, citrulina e creatina por dose conferidas no rótulo e comparadas com as doses usadas nos estudos.</p>
+  <h2>Ômega 3 e vitamina D</h2>
+  <p><strong>Ômega 3:</strong> custo por grama de EPA+DHA (EPA e DHA da ficha × doses do pote), mostrado como custo por mês tomando 1g por dia. O "1000mg" do rótulo é o óleo de peixe e não entra na conta. <strong>Vitamina D:</strong> custo por UI (UI por dose × doses do frasco), mostrado como custo por mês tomando 2.000 UI por dia; a vitamina K2 (MK-7) de cada uma aparece em destaque, e doses acima de 4.000 UI ficam fora do ranking.</p>
   <h2>Preços</h2>
   <p>Os preços são lidos automaticamente da página do Mercado Livre que o nosso link abre, <strong>várias vezes por dia</strong> (última coleta: ${dataBR(ultimaColeta)}). Guardamos o histórico diário, por isso cada produto mostra um gráfico de preço e se está abaixo do normal. O Mercado Livre às vezes mostra um preço menor no Pix ou levando mais de uma unidade; usamos o preço principal do anúncio.</p>
   <h2>Hoje no ranking</h2>
-  <p>${frescos.length} wheys de ${nMarcas} marcas, ${creatinas.length} creatinas e ${pretreinos.length} pré-treinos com preço atualizado.</p>
+  <p>${frescos.length} wheys de ${nMarcas} marcas, ${creatinas.length} creatinas, ${pretreinos.length} pré-treinos, ${omegas.length} ômegas 3 e ${vitds.length} vitaminas D com preço atualizado.</p>
   <h2>Como o site ganha dinheiro</h2>
   <p>Os botões levam ao Mercado Livre com o nosso link de afiliado. Se você comprar, recebemos uma comissão do Mercado Livre, e você paga o mesmo preço. Nenhuma marca paga para aparecer ou subir no ranking.</p>
   ${faqHTML(faqs)}
-  <div class="links-rel"><a href="/">Ranking de whey</a><a href="/creatina">Ranking de creatina</a><a href="/pre-treino">Ranking de pré-treino</a><a href="/whey/custo-mensal">Custo do whey por mês</a></div>`,
+  <div class="links-rel"><a href="/">Ranking de whey</a><a href="/creatina">Ranking de creatina</a><a href="/pre-treino">Ranking de pré-treino</a><a href="/omega-3">Ranking de ômega 3</a><a href="/vitamina-d">Ranking de vitamina D</a><a href="/whey/custo-mensal">Custo do whey por mês</a></div>`,
   });
   fs.writeFileSync('metodologia.html', html);
 }

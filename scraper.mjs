@@ -158,13 +158,50 @@ for (const p of pretreinos) {
   await dormir(1500);
 }
 
-const totalLinks = wheys.length + creatinas.length + pretreinos.length;
+// ── Ômega 3 e vitamina D: cadastro e preço ficam em arquivos do repositório (dados/*.json), não no Supabase.
+// O commit do workflow publica o preço novo junto com as páginas.
+const ARQS_JSON = [['dados/omega3.json', 'o', 'Ômega 3'], ['dados/vitamina-d.json', 'd', 'Vitamina D']];
+const jsons = {};
+let okJs = 0, totalJs = 0;
+for (const [arq, pref, cat] of ARQS_JSON) {
+  if (!fs.existsSync(arq)) continue;
+  const dados = jsons[arq] = JSON.parse(fs.readFileSync(arq, 'utf8'));
+  for (const p of dados.produtos.filter(x => x.ativo && x.link_ml)) {
+    totalJs++;
+    const label = `${cat}: ${p.marca} ${p.nome}`;
+    let r;
+    try { r = await precoPelaPagina(p.link_ml, p.ml_item_id); }
+    catch (e) { r = { status: 'erro_rede: ' + e.message }; }
+    if (r.status === 'ok') {
+      const ratio = p.preco_atual ? r.preco / Number(p.preco_atual) : 1;
+      if (ratio < 0.6 || ratio > 1.7) suspeitos.push(`${label}: R$${r.preco} (antes R$${p.preco_atual}) — "${r.titulo}"`);
+      else {
+        Object.assign(p, { preco_atual: r.preco, preco_atualizado_em: new Date().toISOString().slice(0, 16), disponivel: true });
+        if (r.nota) p.nota = r.nota;
+        if (r.product_id && r.product_id !== p.ml_item_id) p.ml_item_id = r.product_id;
+        guardarExtras(pref + p.id, r);
+        okJs++;
+        console.log(`OK ${label}: R$${r.preco.toFixed(2)}`);
+      }
+    } else {
+      if (r.status === 'bloqueado_verificacao' || r.status.startsWith('http_4')) bloqueios++;
+      falhas.push(`${label} (${p.ml_item_id}): ${r.status}`);
+      if (r.status === ESGOTADO) pendentes.push({ json: p, label });
+      console.log(`XX ${label}: ${r.status}`);
+    }
+    await dormir(1500);
+  }
+}
+
+const totalLinks = wheys.length + creatinas.length + pretreinos.length + totalJs;
 if (pendentes.length && pendentes.length <= Math.max(3, totalLinks * 0.15)) {
   for (const p of pendentes) {
-    await supa(`${p.tabela}?id=eq.${p.id}`, { method: 'PATCH', body: JSON.stringify({ disponivel: false }) });
+    if (p.json) p.json.disponivel = false;
+    else await supa(`${p.tabela}?id=eq.${p.id}`, { method: 'PATCH', body: JSON.stringify({ disponivel: false }) });
     esgotados.push(p.label);
   }
 } else if (pendentes.length) console.log(`${pendentes.length} links sem produto de uma vez: parece instabilidade do ML, nada foi tirado do site`);
+for (const [arq, d] of Object.entries(jsons)) fs.writeFileSync(arq, JSON.stringify(d, null, 2) + '\n');
 fs.mkdirSync('dados', { recursive: true });
 fs.writeFileSync(ARQ_EXTRAS, '{\n' + Object.keys(extras).sort().map(k => `  ${JSON.stringify(k)}: ${JSON.stringify(extras[k])}`).join(',\n') + '\n}\n');
 
@@ -174,7 +211,7 @@ if (SUPABASE_KEY.startsWith('sb_secret_')) tipoChave = 'secret';
 else if (SUPABASE_KEY.startsWith('sb_publishable_')) tipoChave = 'publishable (pública!)';
 else { try { tipoChave = JSON.parse(Buffer.from(SUPABASE_KEY.split('.')[1], 'base64url').toString()).role; } catch {} }
 
-const resumo = `### Scraper\nWheys: ${ok} de ${wheys.length} · Creatinas: ${okCr} de ${creatinas.length} · Pré-treinos: ${okPt} de ${pretreinos.length} · chave Supabase: **${tipoChave}**\n\n` +
+const resumo = `### Scraper\nWheys: ${ok} de ${wheys.length} · Creatinas: ${okCr} de ${creatinas.length} · Pré-treinos: ${okPt} de ${pretreinos.length} · Ômega 3 + vitamina D: ${okJs} de ${totalJs} · chave Supabase: **${tipoChave}**\n\n` +
   (falhas.length ? `**Falhas**\n${falhas.map(x => `- ${x}`).join('\n')}\n\n` : '') +
   (esgotados.length ? `**Esgotados no ML (saíram do site até voltar)**\n${esgotados.map(x => `- ${x}`).join('\n')}\n\n` : '') +
   (suspeitos.length ? `**Preço suspeito (não salvo)**\n${suspeitos.map(x => `- ${x}`).join('\n')}\n` : '');
@@ -182,4 +219,4 @@ console.log('\n' + resumo);
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, resumo);
 
 // Se o ML bloqueou quase tudo, falha o job para aparecer em vermelho no GitHub
-if (bloqueios > (wheys.length + creatinas.length + pretreinos.length) / 2) { console.error('Mercado Livre bloqueou a maioria das páginas.'); process.exit(2); }
+if (bloqueios > totalLinks / 2) { console.error('Mercado Livre bloqueou a maioria das páginas.'); process.exit(2); }
