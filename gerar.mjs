@@ -62,6 +62,7 @@ function selos(chave, notaDb) {
   if (e.f) partes.push('<span style="color:#3bdfb0;">Frete grátis</span>');
   return partes.length ? `<span class="selos-ml" style="font-size:12px;color:#9a9ca4;">${partes.join(' · ')}</span>` : '';
 }
+const selosCard = (chave, notaDb) => { const x = selos(chave, notaDb); return x ? `<div style="line-height:1.3;margin:1px 0 3px;font-size:11px;">${x.replace('font-size:12px;', 'font-size:11px;')}</div>` : ''; };
 
 function substituir(html, marca, conteudo) {
   const ini = `<!-- GERADO:${marca} -->`, fim = `<!-- /GERADO:${marca} -->`;
@@ -303,9 +304,9 @@ function respostaRapidaCr(lista, pergunta) {
   const b = lista.find(c => c.marca !== a.marca);
   return blocoRR({
     data: dataBR(ultimaCr), link: a.link_ml, nome: nomeCr(a), marca: a.marca, grafico: sparkC(a, { w: 180, h: 40 }),
-    texto: `<strong>${pergunta}</strong> Pelo preço por grama, hoje é a <strong>${esc(nomeCr(a))}</strong>: <strong>${brl(a.preco)}</strong> no Mercado Livre, ou ${brl(a.dose3)} por dose de 3g (~${a.doses} doses no pote).${b ? ` Se preferir outra marca, a melhor opção é a ${esc(nomeCr(b))}, por ${brl(b.preco)}.` : ''}`,
+    texto: `<strong>${pergunta}</strong><br>Hoje é a <strong>${esc(nomeCr(a))}</strong>, por <strong>${brl(a.preco)}</strong> (${brl(a.dose3)} por dose de 3g, ~${a.doses} doses).${selos('c' + a.id, a.nota) ? '<br>' + selos('c' + a.id, a.nota) : ''}${b ? `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(nomeCr(b))}, ${brl(b.preco)}</span>` : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
-    nota: `Preço coletado em ${dataBR(ultimaCr)}. ${NOTA_ML.replace('potes', 'unidades')}`,
+    nota: `Preço visto em ${dataBR(ultimaCr)} às ${horaBR(ultimaCr)}. Pode mudar no Mercado Livre.`,
   });
 }
 
@@ -879,14 +880,13 @@ function paginaRankingCreatina({ faqs, marcasCr }) {
     const clase = pos <= 3 ? `pos-${pos}` : 'pos-other';
     const emoji = ['🥇', '🥈', '🥉'][i] || pos;
     return `<div class="card"${i >= POR_PAG ? ' hidden' : ''}><div class="card-pos ${clase}">${emoji}</div>
-<div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(c.nome)} · ${esc(c.marca)} · ${c.peso_g}g</span>${c.nota ? `<span class="nota-ml"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>${Number(c.nota).toFixed(1)}</span>` : ''}</div>
+<div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(c.nome)} · ${esc(c.marca)} · ${c.peso_g}g</span></div>${selosCard('c' + c.id, c.nota)}
 <div class="card-pills"><span class="pill highlight">100% monohidratada</span><span class="pill">~${c.doses} doses de 3g</span>${c.creapure ? '<span class="pill highlight">Creapure</span>' : ''}</div>${sparkC(c)}</div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">${brl(c.preco)}</div><div class="pote-sub">pote · ${c.peso_g}g</div></div>
 <div class="meta-block"><div class="meta-label">por dose 3g</div><div class="meta-custo">${brl(c.dose3)}</div><div class="meta-sub">${brl(c.porGrama * 100)} / 100g</div></div>
 ${c.link_ml ? `<a href="${esc(c.link_ml)}" target="_blank" rel="noopener sponsored" class="btn-ml" ${dataAttrs(nomeCr(c), c.marca, pos, 'ranking')}>Mercado Livre →</a>` : ''}</div></div>`;
   }).join('\n');
   const restantes = Math.max(0, creatinas.length - POR_PAG);
-  const marcasLinks = marcasCr.map(m => `<a href="/creatina/${slug(m)}" class="artigo-card"><div class="artigo-tag">Creatina</div><div class="artigo-titulo">Creatina ${esc(m)}</div><div class="artigo-desc">Preço e posição no ranking</div></a>`).join('\n    ');
   const c1 = creatinas[0];
   const titulo = `Melhor Creatina Custo-Benefício (${MesAno}): Ranking por Preço`;
   const descricao = `Ranking de ${creatinas.length} creatinas monohidratadas pelo preço por dose, com preços atualizados do Mercado Livre. Hoje lidera: ${nomeCr(c1)} a ${brl(c1.dose3)} por dose.`;
@@ -917,6 +917,7 @@ ${ldScript([webPageLD('/creatina', titulo, ultimaCr), faqLD(faqs), itemListCr(cr
 </head>
 <body>
 <header>
+  <button type="button" class="menu-btn js-menu-abrir" data-origem="topo" aria-label="Abrir menu com todas as páginas">☰</button>
   <a class="logo" href="/"><em>WHEY</em><span>RANK</span></a>
   <div class="last-update"><span class="dot"></span><span>Preços de ${dataBR(ultimaCr)}</span></div>
 </header>
@@ -946,12 +947,8 @@ ${cards}
   ${restantes ? `<button id="btn-mais" style="width:100%;padding:12px;background:transparent;border:1px solid #2e2f35;border-radius:12px;color:#7a7c84;font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;margin-top:4px;">Ver mais ${Math.min(POR_PAG, restantes)} creatinas</button>` : ''}
 </section>
 <div class="nota-precos"><div class="nota-precos-inner"><div class="nota-icon">ℹ️</div><div class="nota-texto"><strong>Sobre os preços:</strong> coletados do Mercado Livre várias vezes por dia e podem variar. Como todas são creatina monohidratada pura, comparamos o preço por grama.</div></div></div>
-<div class="artigos-section">
-  <div class="section-title">CREATINA POR MARCA</div>
-  <div class="artigos-grid">
-    ${marcasLinks}
-  </div>
-</div>
+<!-- GERADO:MENU -->
+<!-- /GERADO:MENU -->
 <div class="artigos-section faq-home">
   <div class="section-title">PERGUNTAS FREQUENTES</div>
   ${faqs.map(f => `<details class="edu-card" style="margin-bottom:6px;"><summary class="edu-titulo" style="cursor:pointer;">${esc(f.q)}</summary><p class="edu-texto" style="margin-top:8px;">${f.a}</p></details>`).join('\n  ')}
@@ -1131,9 +1128,9 @@ function respostaRapidaPt(lista, pergunta) {
   const b = lista.find(p => p.marca !== a.marca && p.eficazes >= 2);
   return blocoRR({
     data: dataBR(ultimaPt), link: a.link_ml, nome: nomePt(a), marca: a.marca,
-    texto: `<strong>${pergunta}</strong> Hoje é o <strong>${esc(nomePt(a))}</strong>: <strong>${brl(a.preco)}</strong> no Mercado Livre, ou <strong>${brl(a.porDose)} por dose</strong> (${a.doses} doses de ${String(a.porcao_g).replace('.', ',')}g), com ${resumoPt(a)} por dose.${b ? ` Outra marca boa: ${esc(nomePt(b))}, ${brl(b.porDose)} por dose.` : ''}`,
+    texto: `<strong>${pergunta}</strong><br>Hoje é o <strong>${esc(nomePt(a))}</strong>, por <strong>${brl(a.preco)}</strong> (<strong>${brl(a.porDose)} por dose</strong>).<br><span style="font-size:13px;">Por dose: ${resumoPt(a)}.</span>${selos('p' + a.id, a.nota) ? '<br>' + selos('p' + a.id, a.nota) : ''}${b ? `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(nomePt(b))}, ${brl(b.porDose)} por dose</span>` : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
-    nota: `Preço coletado em ${dataBR(ultimaPt)}. Recomendamos o mais barato por dose entre os que têm pelo menos 2 ativos na dose usada nos estudos. ${NOTA_ML}`,
+    nota: `Preço visto em ${dataBR(ultimaPt)} às ${horaBR(ultimaPt)}. Indicado = mais barato por dose entre os que têm 2+ ativos na dose dos estudos.`,
   });
 }
 
@@ -1141,9 +1138,9 @@ function respostaRapidaPt(lista, pergunta) {
 function rrPtModo(a, b, pergunta, extra, nota) {
   return blocoRR({
     data: dataBR(ultimaPt), link: a.link_ml, nome: nomePt(a), marca: a.marca,
-    texto: `<strong>${pergunta}</strong> Hoje é o <strong>${esc(nomePt(a))}</strong>: <strong>${brl(a.preco)}</strong> no Mercado Livre, ou <strong>${brl(a.porDose)} por dose</strong> (${a.doses} doses de ${gDose(a)}), com ${resumoPt(a)} por dose. ${extra}${b ? ` Outra marca: ${esc(nomePt(b))}, ${brl(b.porDose)} por dose.` : ''}`,
+    texto: `<strong>${pergunta}</strong><br>Hoje é o <strong>${esc(nomePt(a))}</strong>, por <strong>${brl(a.preco)}</strong> (<strong>${brl(a.porDose)} por dose</strong>).<br><span style="font-size:13px;">Por dose: ${resumoPt(a)}. ${extra}</span>${selos('p' + a.id, a.nota) ? '<br>' + selos('p' + a.id, a.nota) : ''}${b ? `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(nomePt(b))}, ${brl(b.porDose)} por dose</span>` : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
-    nota: `Preço coletado em ${dataBR(ultimaPt)}. ${nota} ${NOTA_ML}`,
+    nota: `Preço visto em ${dataBR(ultimaPt)} às ${horaBR(ultimaPt)}. ${nota}`,
   });
 }
 function respostasModosPt(lista) {
@@ -1196,15 +1193,13 @@ function paginaRankingPt({ faqs, marcasPt }) {
 `
       : '';
     return sep + `<div class="card"${i >= POR_PAG ? ' hidden' : ''} data-i="${i}" data-pd="${p.porDose.toFixed(4)}" data-ef="${p.eficazes}"><div class="card-pos ${clase}">${emoji}</div>
-<div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.nome)} · ${esc(p.marca)} · ${p.peso_g}g</span>${p.nota ? `<span class="nota-ml"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>${Number(p.nota).toFixed(1)}</span>` : ''}</div>
+<div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.nome)} · ${esc(p.marca)} · ${p.peso_g}g</span></div>${selosCard('p' + p.id, p.nota)}
 <div class="card-pills">${pillsPt(p)}</div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">${brl(p.preco)}</div><div class="pote-sub">pote · ${p.doses} doses de ${gDose(p)}</div></div>
 <div class="meta-block"><div class="meta-label">por dose de ${gDose(p)}</div><div class="meta-custo">${brl(p.porDose)}</div><div class="meta-sub">${p.eficazes} de 4 ativos em dose eficaz</div></div>
 ${btnPt(p, 'Mercado Livre →', { pos, local: 'ranking' })}</div></div>`;
   }).join('\n');
   const restantes = Math.max(0, pretreinos.length - POR_PAG);
-  const sub = geradas.filter(g => g.tipo === 'pretreino-guia' || g.tipo === 'pretreino-marca');
-  const subLinks = sub.map(g => `<a href="${g.url}" class="artigo-card"><div class="artigo-tag">Pré-treino</div><div class="artigo-titulo">${esc(g.curto)}</div><div class="artigo-desc">${g.tipo === 'pretreino-marca' ? 'Preço e composição' : 'Ranking com preço de hoje'}</div></a>`).join('\n    ');
   const p1 = pretreinos[0];
   const titulo = `Melhor Pré-Treino Custo-Benefício (${MesAno}): Preço por Dose e Composição`;
   const descricao = `${pretreinos.length} pré-treinos do Mercado Livre comparados pelo preço por dose, com cafeína, beta-alanina, creatina e citrulina de cada um. Hoje o melhor custo-benefício: ${nomePt(p1)}, ${brl(p1.porDose)} por dose.`;
@@ -1241,6 +1236,7 @@ ${ldScript([webPageLD('/pre-treino', titulo, ultimaPt), faqLD(faqs), itemListPt(
 </head>
 <body>
 <header>
+  <button type="button" class="menu-btn js-menu-abrir" data-origem="topo" aria-label="Abrir menu com todas as páginas">☰</button>
   <a class="logo" href="/"><em>WHEY</em><span>RANK</span></a>
   <div class="last-update"><span class="dot"></span><span>Preços de ${dataBR(ultimaPt)}</span></div>
 </header>
@@ -1256,10 +1252,10 @@ ${ldScript([webPageLD('/pre-treino', titulo, ultimaPt), faqLD(faqs), itemListPt(
 <section class="section" style="padding-bottom:0">
   <div class="modos-pt" role="tablist" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0;">
     <button type="button" data-modo="cb" class="modo-pt ativo">⭐ Custo-benefício</button>
-    <button type="button" data-modo="preco" class="modo-pt">💰 Menor preço por dose</button>
+    <button type="button" data-modo="preco" class="modo-pt">💰 Mais barato</button>
     <button type="button" data-modo="comp" class="modo-pt">🧪 Mais completo</button>
   </div>
-  <style>.modo-pt{background:#18191d;border:1px solid #2e2f35;color:#7a7c84;font:600 13px 'DM Sans',sans-serif;padding:8px 12px;border-radius:20px;cursor:pointer}.modo-pt.ativo{background:rgba(200,241,53,.1);border-color:#c8f135;color:#c8f135}[data-rr] .resposta-rapida{margin-top:12px!important}</style>
+  <style>.modo-pt{background:#18191d;border:1px solid #2e2f35;color:#7a7c84;font:600 12px 'DM Sans',sans-serif;padding:7px 10px;border-radius:20px;cursor:pointer}.modo-pt.ativo{background:rgba(200,241,53,.1);border-color:#c8f135;color:#c8f135}[data-rr] .resposta-rapida{margin-top:12px!important}</style>
 <div data-rr="cb">${respostaRapidaPt(pretreinos, 'Qual o melhor pré-treino custo-benefício?')}</div>
 ${(() => { const r = respostasModosPt(pretreinos); return `<div data-rr="preco" hidden>${r.preco}</div>
 <div data-rr="comp" hidden>${r.comp}</div>`; })()}
@@ -1283,18 +1279,8 @@ ${cards}
   ${REF_PT}
 </div>
 <div class="nota-precos"><div class="nota-precos-inner"><div class="nota-icon">ℹ️</div><div class="nota-texto"><strong>Sobre os preços:</strong> coletados do Mercado Livre várias vezes por dia e podem variar. Preço por dose = preço do pote ÷ número de doses do rótulo. "Ativos em dose eficaz" conta cafeína (150mg+), beta-alanina (2g+), creatina (3g+) e citrulina (6g+).</div></div></div>
-${ARTIGOS_PT.length ? `<div class="artigos-section" id="guias">
-  <div class="section-title">GUIAS DE PRÉ-TREINO</div>
-  <div class="artigos-grid">
-    ${ARTIGOS_PT.map(([s, t, d]) => `<a href="/artigos/${s}" class="artigo-card"><div class="artigo-tag">Guia</div><div class="artigo-titulo">${esc(t)}</div><div class="artigo-desc">${esc(d)}</div></a>`).join('')}
-  </div>
-</div>` : ''}
-${subLinks ? `<div class="artigos-section">
-  <div class="section-title">PRÉ-TREINO POR TIPO E MARCA</div>
-  <div class="artigos-grid">
-    ${subLinks}
-  </div>
-</div>` : ''}
+<!-- GERADO:MENU -->
+<!-- /GERADO:MENU -->
 <div class="artigos-section faq-home">
   <div class="section-title">PERGUNTAS FREQUENTES</div>
   ${faqs.map(f => `<details class="edu-card" style="margin-bottom:6px;"><summary class="edu-titulo" style="cursor:pointer;">${esc(f.q)}</summary><p class="edu-texto" style="margin-top:8px;">${f.a}</p></details>`).join('\n  ')}
@@ -1538,12 +1524,12 @@ ${cards}
     ['🏷️ Por marca', porTipo('marca')],
     ['🍫 Por sabor', porTipo('sabor')],
     ['⚖️ Marca vs marca', porTipo('vs')],
-    ['⚡ Creatina', [lnk('/creatina', 'Ranking de creatina'), ...porTipo('creatina-faixa')]],
-    ['🔥 Pré-treino', [lnk('/pre-treino', 'Ranking de pré-treino'), ...porTipo('pretreino-guia')]],
+    ['⚡ Creatina', [lnk('/creatina', 'Ranking de creatina'), ...porTipo('creatina-faixa'), ...porTipo('creatina-marca')]],
+    ['🔥 Pré-treino', [lnk('/pre-treino', 'Ranking de pré-treino'), ...porTipo('pretreino-guia'), ...porTipo('pretreino-marca')]],
     ['📖 Artigos', [...ARTIGOS_WHEY.map(([s, t]) => lnk(`/artigos/${s}`, t)), ...ARTIGOS_PT.map(([s, t]) => lnk(`/artigos/${s}`, t))]],
     ['ℹ️ Sobre', [lnk('/metodologia', 'Como calculamos')]],
   ].filter(([, l]) => l.length);
-  html = substituir(html, 'LINKS', `<div class="artigos-section" style="text-align:center;">
+  const menuHTML = `<div class="artigos-section" style="text-align:center;">
   <button type="button" class="js-menu-abrir menu-rodape">☰ Ver todas as páginas: orçamento, marcas, comparativos e artigos</button>
 </div>
 <div class="menu-fundo" id="menu-fundo"></div>
@@ -1584,7 +1570,12 @@ document.addEventListener('click',function(e){var a=e.target.closest('.js-menu-a
 if(e.target.closest('.js-menu-fechar')||e.target===f){fechar();return;}
 var l=e.target.closest('.menu-links a');if(l)ga('clique_menu',{destino:l.getAttribute('href')});});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')fechar();});})();
-</script>`);
+</script>`;
+  html = substituir(html, 'LINKS', menuHTML);
+  // creatina e pré-treino são escritos antes (sem a lista completa de páginas): o menu entra aqui
+  for (const arq of ['creatina.html', 'pre-treino.html']) {
+    if (fs.existsSync(arq) && fs.readFileSync(arq, 'utf8').includes('<!-- GERADO:MENU -->')) fs.writeFileSync(arq, substituir(fs.readFileSync(arq, 'utf8'), 'MENU', menuHTML));
+  }
 
   html = substituir(html, 'LDJSON', ldScript([
     { '@type': 'WebSite', name: 'WheyRank', url: SITE + '/' },
