@@ -1403,7 +1403,7 @@ ${SCRIPT_GA}
 
 const paginasPt = [];
 if (pretreinos.length >= 5) {
-  const linksPt = u => `<p><a href="/pre-treino">Ver o ranking completo de pré-treino →</a></p>${ARTIGOS_PT.length ? `<h2>Guias de pré-treino</h2><div class="links-rel">${ARTIGOS_PT.map(([s, t]) => `<a href="/artigos/${s}">${esc(t)}</a>`).join('')}</div>` : ''}`;
+  const linksPt = u => `<p style="margin:20px 0 4px;"><a href="/pre-treino" style="display:inline-flex;align-items:center;gap:8px;background:#18191d;border:1px solid rgba(200,241,53,.35);border-radius:10px;padding:10px 16px;color:#c8f135;font-weight:600;font-size:14px;text-decoration:none;">🔥 Ver o ranking completo de pré-treino →</a></p>${ARTIGOS_PT.length ? `<h2>Guias de pré-treino</h2><div class="links-rel">${ARTIGOS_PT.map(([s, t]) => `<a href="/artigos/${s}">${esc(t)}</a>`).join('')}</div>` : ''}`;
   // Subpáginas por tipo: só publica se tiver pelo menos 2 produtos
   const GUIAS_PT = [
     { slug: 'sem-cafeina', curto: 'Pré-treino sem cafeína', filtro: p => !p.cafeina_mg, h1: 'Melhor pré-treino <em>sem cafeína</em>',
@@ -1584,7 +1584,7 @@ const porPrecoSup = l => [...l].sort((a, b) => a.mes - b.mes);
 const porCompSup = (C, l) => [...l].sort((a, b) => C.forca(b) - C.forca(a) || a.mes - b.mes);
 const outraMarca = (l, a, f = () => true) => l.find(p => p !== a && p.marca !== a.marca && f(p));
 const comK2 = p => p.k2_mcg >= 90;
-const guiasSup = C => { const l = C === OM ? ARTIGOS_OM : ARTIGOS_VD; return l.length ? `<h2>Guias de ${C.singular}</h2><div class="links-rel">${l.map(([s, t]) => `<a href="/artigos/${s}">${esc(t)}</a>`).join('')}</div>` : ''; };
+const guiasSup = C => { const l = C === OM ? ARTIGOS_OM : ARTIGOS_VD; const ic = C === OM ? '🐟' : '☀️'; return l.length ? `<h2 style="margin-top:24px;">Guias de ${C.singular}</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin:12px 0 20px;">${l.map(([s, t, d]) => `<a href="/artigos/${s}" style="display:flex;gap:12px;align-items:center;background:#18191d;border:1px solid #2e2f35;border-radius:12px;padding:12px 14px;text-decoration:none;" onmouseover="this.style.borderColor='rgba(200,241,53,.4)'" onmouseout="this.style.borderColor='#2e2f35'"><span style="font-size:22px;line-height:1;">${ic}</span><span style="flex:1;"><span style="display:block;color:#e8e9ec;font-size:13px;font-weight:600;line-height:1.4;">${esc(t)}</span><span style="display:block;color:#7a7c84;font-size:11px;line-height:1.5;margin-top:2px;">${esc(d)}</span></span><span style="color:#c8f135;font-size:16px;">→</span></a>`).join('')}</div>` : ''; };
 // Artigos de ômega 3 e vitamina D (listados nas páginas /omega-3 e /vitamina-d e no menu)
 const ARTIGOS_OM = [
   ['omega-3-1000mg-o-que-significa', 'Ômega 3 1000mg: quanto de EPA+DHA vem de verdade', 'O número do rótulo que engana'],
@@ -1827,7 +1827,7 @@ function paginasSup(C, guias, principal) {
   const out = [];
   if (C.lista.length < 5) return out;
   const nomeCurto = C.singular.charAt(0).toUpperCase() + C.singular.slice(1);
-  const voltar = `<p><a href="${C.url}">Ver o ranking completo de ${C.singular} →</a></p>${guiasSup(C)}`;
+  const voltar = `<p style="margin:20px 0 4px;"><a href="${C.url}" style="display:inline-flex;align-items:center;gap:8px;background:#18191d;border:1px solid rgba(200,241,53,.35);border-radius:10px;padding:10px 16px;color:#c8f135;font-weight:600;font-size:14px;text-decoration:none;">${C === OM ? '🐟' : '☀️'} Ver o ranking completo de ${C.singular} →</a></p>${guiasSup(C)}`;
   for (const G of guias) {
     const lista = C.lista.filter(G.filtro);
     if (lista.length < 2) continue;
