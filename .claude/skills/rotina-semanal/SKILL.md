@@ -18,4 +18,11 @@ Use o Chrome (skill chrome-browser; aba nova, `browser_batch` + `get_page_text`,
 4. **Links de afiliado:** pegue 10 produtos do topo do ranking (`node .claude/skills/rotina-diaria/status.mjs --lista`) e confira se o `link_ml` abre um anúncio ativo, do produto certo.
 5. **Preços (amostra):** para os 5 primeiros do ranking, compare com a busca no ML (ver skill `conferir-precos`, modo rápido).
 
+6. **Medir o que foi lançado (obrigatório, compare com a semana anterior):**
+   - GA → Eventos (`r=top-events`): `clique_mercado_livre` total; e, por parâmetro `local` (Explorar ou a dimensão personalizada "local"): `resposta`, `ranking`, `tabela`, `barra_fixa` (barra fixa do celular, desde 13/12), `artigo_topo` (caixa no início dos artigos, desde 13/12), `top3`.
+   - Eventos novos: `ver_mais_tabela`, `abrir_menu`, `clique_menu`, `compartilhar`, `lembrete_30_dias`.
+   - Baseline antes das mudanças (06–12/12/2026): 235 sessões, 91 cliques GA, ML 93 cliques / 13 pedidos / R$140,81.
+   - Diga o que funcionou (manter), o que ninguém usa (remover/simplificar) e se a atualização de preços rodou ~de hora em hora (cron mudado para :23/:53 em 13/12; antes rodava 2–4x/dia). Liste os "Esgotados no ML" do resumo do Actions.
+   - Pense como quem vive de tráfego de afiliado: toda sugestão justificada por "traz mais visita ou clique no ML?".
+
 Fecha com: 3 números da semana (visitas, cliques ML, ganho), alertas e 1–3 sugestões.

@@ -15,6 +15,13 @@ const dormir = ms => new Promise(r => setTimeout(r, ms));
 // em vez do Supabase para não precisar de coluna nova; o gerar.mjs lê e põe nas páginas.
 const ARQ_EXTRAS = 'dados/extras.json';
 const extras = fs.existsSync(ARQ_EXTRAS) ? JSON.parse(fs.readFileSync(ARQ_EXTRAS, 'utf8')) : {};
+// Link de afiliado que cai na lista (/lists) = produto esgotado/removido no ML. Sai do site na hora
+// (mostrar produto sem estoque queima o clique) e volta sozinho quando o link abrir o produto de novo.
+const ESGOTADO = 'link_quebrado';
+const esgotados = [];
+const pendentes = [];
+// Só marca no fim, e só se forem poucos: muitos "esgotados" de uma vez = instabilidade do ML, não estoque
+async function tirarDoSite(tabela, id, label) { pendentes.push({ tabela, id, label }); }
 const guardarExtras = (chave, r) => {
   if (r.nota == null && r.vendidos == null && r.frete_gratis == null) return; // card sem esses dados: mantém o anterior
   extras[chave] = { n: r.nota ?? null, v: r.vendidos ?? null, f: r.frete_gratis ?? null, t: new Date().toISOString().slice(0, 16) };
@@ -74,6 +81,7 @@ for (const w of wheys) {
   } else {
     if (r.status === 'bloqueado_verificacao' || r.status.startsWith('http_4')) bloqueios++;
     falhas.push(`${label} (${w.ml_item_id}): ${r.status}`);
+    if (r.status === ESGOTADO) { await tirarDoSite('wheys', w.id, label); await dormir(1500); continue; }
     console.log(`XX ${label}: ${r.status}`);
     const ant = await ultimoPreco(w.id);
     const dias = ant ? (Date.now() - new Date(ant.coletado_em + (ant.coletado_em.endsWith('Z') ? '' : 'Z'))) / 864e5 : 999;
@@ -110,6 +118,7 @@ for (const c of creatinas) {
   } else {
     if (r.status === 'bloqueado_verificacao' || r.status.startsWith('http_4')) bloqueios++;
     falhas.push(`${label} (${c.ml_item_id}): ${r.status}`);
+    if (r.status === ESGOTADO) await tirarDoSite('creatinas', c.id, label);
     console.log(`XX ${label}: ${r.status}`);
   }
   await dormir(1500);
@@ -143,11 +152,19 @@ for (const p of pretreinos) {
   } else {
     if (r.status === 'bloqueado_verificacao' || r.status.startsWith('http_4')) bloqueios++;
     falhas.push(`${label} (${p.ml_item_id}): ${r.status}`);
+    if (r.status === ESGOTADO) await tirarDoSite('pretreinos', p.id, label);
     console.log(`XX ${label}: ${r.status}`);
   }
   await dormir(1500);
 }
 
+const totalLinks = wheys.length + creatinas.length + pretreinos.length;
+if (pendentes.length && pendentes.length <= Math.max(3, totalLinks * 0.15)) {
+  for (const p of pendentes) {
+    await supa(`${p.tabela}?id=eq.${p.id}`, { method: 'PATCH', body: JSON.stringify({ disponivel: false }) });
+    esgotados.push(p.label);
+  }
+} else if (pendentes.length) console.log(`${pendentes.length} links sem produto de uma vez: parece instabilidade do ML, nada foi tirado do site`);
 fs.mkdirSync('dados', { recursive: true });
 fs.writeFileSync(ARQ_EXTRAS, '{\n' + Object.keys(extras).sort().map(k => `  ${JSON.stringify(k)}: ${JSON.stringify(extras[k])}`).join(',\n') + '\n}\n');
 
@@ -159,6 +176,7 @@ else { try { tipoChave = JSON.parse(Buffer.from(SUPABASE_KEY.split('.')[1], 'bas
 
 const resumo = `### Scraper\nWheys: ${ok} de ${wheys.length} · Creatinas: ${okCr} de ${creatinas.length} · Pré-treinos: ${okPt} de ${pretreinos.length} · chave Supabase: **${tipoChave}**\n\n` +
   (falhas.length ? `**Falhas**\n${falhas.map(x => `- ${x}`).join('\n')}\n\n` : '') +
+  (esgotados.length ? `**Esgotados no ML (saíram do site até voltar)**\n${esgotados.map(x => `- ${x}`).join('\n')}\n\n` : '') +
   (suspeitos.length ? `**Preço suspeito (não salvo)**\n${suspeitos.map(x => `- ${x}`).join('\n')}\n` : '');
 console.log('\n' + resumo);
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, resumo);
