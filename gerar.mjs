@@ -120,13 +120,33 @@ location.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));}
 else window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(tit)+'&dates='+f(d)+'/'+f(d2)+'&details='+encodeURIComponent(det),'_blank','noopener');
 });}
 </script>`;
-const ESTILO_ACAO = 'display:inline-block;font:600 13px DM Sans,sans-serif;padding:8px 12px;border-radius:20px;text-decoration:none;border:1px solid #2e2f35;background:#111214;';
-const barraAcoes = txt => `<div class="acoes-wr" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 4px;">
-  <span style="color:#7a7c84;font-size:12px;width:100%;">O mais barato muda toda semana:</span>
-  <a href="#" class="js-zap" data-txt="${esc(txt)}" style="${ESTILO_ACAO}color:#25d366;border-color:rgba(37,211,102,.4);">📲 Mandar no WhatsApp</a>
-  <a href="#" class="js-lembrete" style="${ESTILO_ACAO}color:#e8e9ec;">⏰ Me lembra em 30 dias</a>
+// Barra fixa no rodapé do celular com o produto da Resposta rápida, depois que a pessoa rola além dela.
+// Quem chega do ChatGPT fica ~12s: o botão de compra precisa estar sempre à mão. Fechável; evento GA local=barra_fixa.
+const SCRIPT_BARRA = `<script>
+if(!window.__wrBarra){window.__wrBarra=1;(function(){
+if(window.innerWidth>760)return;try{if(sessionStorage.getItem('wrBarraOff'))return;}catch(e){}
+var bar,alvo;function rr(){var l=document.querySelectorAll('.resposta-rapida .btn-ml');for(var i=0;i<l.length;i++)if(l[i].offsetParent)return l[i];return null;}
+function montar(a){var t=a.textContent.replace(/ no Mercado Livre/,'').replace(/→/,'').trim();
+bar=document.createElement('div');bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:250;background:#18191d;border-top:1px solid rgba(200,241,53,.45);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;box-shadow:0 -6px 20px rgba(0,0,0,.5);transform:translateY(110%);transition:transform .2s';
+var b=document.createElement('a');b.href=a.href;b.target='_blank';b.rel='sponsored noopener';b.className='btn-ml';
+['produto','marca','pos'].forEach(function(k){b.dataset[k]=a.dataset[k]||'';});b.dataset.local='barra_fixa';
+b.style.cssText='flex:1;display:block;text-align:center;background:#ffe600;color:#111;font:700 14px DM Sans,sans-serif;padding:11px 10px;border-radius:8px;text-decoration:none;white-space:normal';
+b.textContent='🥇 '+t+' →';var x=document.createElement('button');x.type='button';x.setAttribute('aria-label','Fechar');x.textContent='✕';
+x.style.cssText='background:none;border:none;color:#7a7c84;font-size:18px;padding:4px 6px;cursor:pointer';
+x.onclick=function(){bar.remove();bar=null;try{sessionStorage.setItem('wrBarraOff','1');}catch(e){}};
+bar.appendChild(b);bar.appendChild(x);document.body.appendChild(bar);}
+function ver(){var a=rr();if(!a)return;if(!bar){if(bar===null)return;montar(a);}
+var fim=window.innerHeight+window.scrollY>document.documentElement.scrollHeight-220;
+bar.style.transform=(a.getBoundingClientRect().bottom<0&&!fim)?'none':'translateY(110%)';}
+window.addEventListener('scroll',ver,{passive:true});})();}
+</script>`;
+const ESTILO_ACAO = 'display:inline-block;font:600 11px DM Sans,sans-serif;padding:5px 9px;border-radius:20px;text-decoration:none;border:1px solid #2e2f35;background:#111214;';
+// Compacto (1 linha): só 5 usos/semana, não pode competir com o botão do ML
+const barraAcoes = txt => `<div class="acoes-wr" style="display:flex;gap:6px;flex-wrap:nowrap;align-items:center;margin:8px 0 2px;white-space:nowrap;">
+  <a href="#" class="js-zap" data-txt="${esc(txt)}" style="${ESTILO_ACAO}color:#25d366;border-color:rgba(37,211,102,.4);">📲 Mandar no Zap</a>
+  <a href="#" class="js-lembrete" style="${ESTILO_ACAO}color:#e8e9ec;" title="O mais barato muda toda semana">⏰ Lembrar em 30 dias</a>
 </div>
-${SCRIPT_ACOES}`;
+${SCRIPT_ACOES}${SCRIPT_BARRA}`;
 
 // Tabelas de ranking: no celular cada linha vira um card (o botão "Comprar" ficava escondido à direita,
 // só aparecia arrastando a tabela). Mostra ${MAX_LINHAS} linhas; o resto fica no HTML (Google lê) atrás do "ver mais".
@@ -1714,9 +1734,9 @@ function boxArtigo(p, { nome, preco, sub, chave, nota }) {
   if (!p?.link_ml) return '';
   const sel = selos(chave, nota);
   return `<div class="box-compra" style="background:#18191d;border:1px solid rgba(200,241,53,.35);border-radius:12px;padding:12px 14px;margin:18px 0 26px;">
-  <div style="font-size:11px;color:#c8f135;text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:4px;">Quer só a resposta? Hoje (${dataBR(ultimaColeta)})</div>
-  <div style="color:#e8e9ec;font-size:14px;line-height:1.45;"><strong>${esc(nome)}</strong>, ${brl(preco)} · ${sub}${sel ? '<br>' + sel : ''}</div>
-  <a href="${esc(p.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nome, p.marca, 1, 'artigo_topo')} style="display:block;white-space:normal;text-align:center;background:#ffe600;color:#111;font-weight:700;font-size:14px;padding:10px 14px;border-radius:8px;text-decoration:none;margin-top:10px;">Ver no Mercado Livre →</a>
+  <div style="font-size:11px;color:#c8f135;text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:3px;">🏆 ${sub}</div>
+  <div style="color:#e8e9ec;font-size:14px;line-height:1.4;"><strong>${esc(nome)}</strong>${sel ? '<br>' + sel : ''}</div>
+  <a href="${esc(p.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nome, p.marca, 1, 'artigo_topo')} style="display:block;white-space:normal;text-align:center;background:#ffe600;color:#111;font-weight:700;font-size:14px;padding:10px 14px;border-radius:8px;text-decoration:none;margin-top:8px;">Ver por ${brl(preco)} no Mercado Livre →</a>
 </div>`;
 }
 const inserirBox = (html, box) => {
@@ -1735,7 +1755,7 @@ for (const f of artigos) {
     if (pretreinos.length >= 5) {
       html = substituir(html, 'TOP3PT', top3Pt());
       const pr = pretreinos.find(p => p.eficazes >= 2) || pretreinos[0];
-      html = inserirBox(html, boxArtigo(pr, { nome: nomePt(pr), preco: pr.preco, sub: `${brl(pr.porDose)} por dose · melhor custo-benefício`, chave: 'p' + pr.id, nota: pr.nota }));
+      html = inserirBox(html, boxArtigo(pr, { nome: nomePt(pr), preco: pr.preco, sub: 'Melhor pré-treino custo-benefício hoje', chave: 'p' + pr.id, nota: pr.nota }));
       for (const [nome, fn] of Object.entries(BLOCOS_PT)) {
         if (html.includes(`<!-- GERADO:${nome} -->`)) html = substituir(html, nome, CSS_TABELA + fn());
       }
@@ -1746,7 +1766,7 @@ for (const f of artigos) {
   }
   if (!html.includes('<!-- GERADO:TOP3 -->')) html = html.replace('<div class="cta-box">', '<!-- GERADO:TOP3 -->\n<!-- /GERADO:TOP3 -->\n\n  <div class="cta-box">');
   html = substituir(html, 'TOP3', top3Box(frescos));
-  { const a = frescos.find(ehWhey) || frescos[0]; html = inserirBox(html, boxArtigo(a, { nome: nomeProd(a), preco: a.preco, sub: `${brl(a.custo)} a cada ${META}g de proteína · melhor custo-benefício`, chave: 'w' + a.id, nota: a.nota })); }
+  { const a = frescos.find(ehWhey) || frescos[0]; html = inserirBox(html, boxArtigo(a, { nome: nomeProd(a), preco: a.preco, sub: 'Melhor whey custo-benefício hoje', chave: 'w' + a.id, nota: a.nota })); }
   // data fixa ("abril de 2026") vira a data do preço do dia, mantendo o tempo de leitura
   html = html.replace(/<div class="article-meta">Atualizado em [^<]*?· (\d+) min de leitura<\/div>/, (_, m) => `<div class="article-meta" data-leitura="${m}"><!-- GERADO:DATA -->\n<!-- /GERADO:DATA --></div>`);
   if (html.includes('<!-- GERADO:IMPORTADO -->')) html = metaImportado(substituir(html, 'IMPORTADO', CSS_TABELA + blocoImportado()));

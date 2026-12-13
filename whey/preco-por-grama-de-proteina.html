@@ -112,10 +112,9 @@ h3 { font-size: 15px; color: var(--text); margin: 18px 0 6px; }
   
   <a href="https://www.mercadolivre.com.br/social/emepereto?matt_word=wheyrank&amp;matt_tool=81215561&amp;forceInApp=true&amp;ref=BG04S9HkMKCFKZ0G70gH9J7AtOtPSROOfTS6ENt2RirYU%2BF6%2FTmS9YofSpxvHmLc4zxI3mtZ9KWTJQ6dzX0Nh3c4feGkCl2ScTwSKz%2BWvv%2BGOeylmHZN2omHxGam25sJ3bMwuQQe%2FSFVfyXEdA37HttOXaWCEReyaa%2BuIAIp35HTfh%2Fnhjyro9KOpyvO%2FoxIpwzBLQc%3D" target="_blank" rel="sponsored noopener" class="btn-ml" data-produto="Whey 100% Black Skull Chocolate" data-marca="Black Skull" data-pos="1" data-local="resposta" style="display:block;white-space:normal;text-align:center;background:#ffe600;color:#111;font-weight:700;font-size:15px;padding:13px 16px;border-radius:8px;text-decoration:none;margin:12px 0 8px;">Ver Black Skull por R$99,90 no Mercado Livre →</a>
   <div style="color:#7a7c84;font-size:11px;">Preços de 13/12/2026. No Mercado Livre o preço pode aparecer menor no Pix, e alguns anúncios dão desconto levando 2 ou mais potes.</div>
-  <div class="acoes-wr" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 4px;">
-  <span style="color:#7a7c84;font-size:12px;width:100%;">O mais barato muda toda semana:</span>
-  <a href="#" class="js-zap" data-txt="Olha o melhor custo-benefício de hoje no WheyRank: Whey 100% Black Skull Chocolate por R$99,90 👇" style="display:inline-block;font:600 13px DM Sans,sans-serif;padding:8px 12px;border-radius:20px;text-decoration:none;border:1px solid #2e2f35;background:#111214;color:#25d366;border-color:rgba(37,211,102,.4);">📲 Mandar no WhatsApp</a>
-  <a href="#" class="js-lembrete" style="display:inline-block;font:600 13px DM Sans,sans-serif;padding:8px 12px;border-radius:20px;text-decoration:none;border:1px solid #2e2f35;background:#111214;color:#e8e9ec;">⏰ Me lembra em 30 dias</a>
+  <div class="acoes-wr" style="display:flex;gap:6px;flex-wrap:nowrap;align-items:center;margin:8px 0 2px;white-space:nowrap;">
+  <a href="#" class="js-zap" data-txt="Olha o melhor custo-benefício de hoje no WheyRank: Whey 100% Black Skull Chocolate por R$99,90 👇" style="display:inline-block;font:600 11px DM Sans,sans-serif;padding:5px 9px;border-radius:20px;text-decoration:none;border:1px solid #2e2f35;background:#111214;color:#25d366;border-color:rgba(37,211,102,.4);">📲 Mandar no Zap</a>
+  <a href="#" class="js-lembrete" style="display:inline-block;font:600 11px DM Sans,sans-serif;padding:5px 9px;border-radius:20px;text-decoration:none;border:1px solid #2e2f35;background:#111214;color:#e8e9ec;" title="O mais barato muda toda semana">⏰ Lembrar em 30 dias</a>
 </div>
 <script>
 if(!window.__wrAcoes){window.__wrAcoes=1;document.addEventListener('click',function(e){
@@ -128,6 +127,23 @@ if(/iPhone|iPad|iPod/.test(navigator.userAgent)){var ics=['BEGIN:VCALENDAR','VER
 location.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));}
 else window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(tit)+'&dates='+f(d)+'/'+f(d2)+'&details='+encodeURIComponent(det),'_blank','noopener');
 });}
+</script><script>
+if(!window.__wrBarra){window.__wrBarra=1;(function(){
+if(window.innerWidth>760)return;try{if(sessionStorage.getItem('wrBarraOff'))return;}catch(e){}
+var bar,alvo;function rr(){var l=document.querySelectorAll('.resposta-rapida .btn-ml');for(var i=0;i<l.length;i++)if(l[i].offsetParent)return l[i];return null;}
+function montar(a){var t=a.textContent.replace(/ no Mercado Livre/,'').replace(/→/,'').trim();
+bar=document.createElement('div');bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:250;background:#18191d;border-top:1px solid rgba(200,241,53,.45);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;box-shadow:0 -6px 20px rgba(0,0,0,.5);transform:translateY(110%);transition:transform .2s';
+var b=document.createElement('a');b.href=a.href;b.target='_blank';b.rel='sponsored noopener';b.className='btn-ml';
+['produto','marca','pos'].forEach(function(k){b.dataset[k]=a.dataset[k]||'';});b.dataset.local='barra_fixa';
+b.style.cssText='flex:1;display:block;text-align:center;background:#ffe600;color:#111;font:700 14px DM Sans,sans-serif;padding:11px 10px;border-radius:8px;text-decoration:none;white-space:normal';
+b.textContent='🥇 '+t+' →';var x=document.createElement('button');x.type='button';x.setAttribute('aria-label','Fechar');x.textContent='✕';
+x.style.cssText='background:none;border:none;color:#7a7c84;font-size:18px;padding:4px 6px;cursor:pointer';
+x.onclick=function(){bar.remove();bar=null;try{sessionStorage.setItem('wrBarraOff','1');}catch(e){}};
+bar.appendChild(b);bar.appendChild(x);document.body.appendChild(bar);}
+function ver(){var a=rr();if(!a)return;if(!bar){if(bar===null)return;montar(a);}
+var fim=window.innerHeight+window.scrollY>document.documentElement.scrollHeight-220;
+bar.style.transform=(a.getBoundingClientRect().bottom<0&&!fim)?'none':'translateY(110%)';}
+window.addEventListener('scroll',ver,{passive:true});})();}
 </script>
 </div>
   <h2>Como calcular</h2>
