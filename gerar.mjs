@@ -254,6 +254,16 @@ const itemListLD = (lista, nome) => ({
   itemListElement: lista.slice(0, 10).map((w, i) => ({ '@type': 'ListItem', position: i + 1, name: nomeProd(w) })),
 });
 // Permite prévia grande (Google Discover/AI) em páginas que não têm a meta robots própria
+// Google corta a description perto de 160 caracteres: tira frases do fim e, se preciso, corta na palavra
+function curta(d, max = 160) {
+  d = String(d).trim();
+  while (d.length > max) {
+    const i = d.slice(0, -1).lastIndexOf('. ');
+    if (i < 60) break;
+    d = d.slice(0, i + 1);
+  }
+  return d.length <= max ? d : d.slice(0, d.lastIndexOf(' ', max - 1)).replace(/[,;:(s]+$/, '') + '…';
+}
 const comRobots = html => html.includes('max-image-preview') ? html : html.replace('</head>', '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">\n</head>');
 // Páginas fora do template pagina() (home, rankings de creatina/pré-treino, artigos): troca a og:image genérica pela do dia
 // Esses arquivos são relidos a cada execução, então troca tanto a genérica quanto a imagem do dia anterior.
@@ -305,11 +315,11 @@ function pagina({ url, titulo, descricao, tag, h1, corpo, ld, dataMod = ultimaCo
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-V90KSFVZ2G');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(titulo)}</title>
-<meta name="description" content="${esc(descricao)}">
+<meta name="description" content="${esc(curta(descricao))}">
 <link rel="canonical" href="${SITE}${url}">
 <link rel="icon" type="image/png" href="/favicon.png">
 <meta property="og:title" content="${esc(titulo)}">
-<meta property="og:description" content="${esc(descricao)}">
+<meta property="og:description" content="${esc(curta(descricao))}">
 <meta property="og:type" content="article">
 <meta property="og:url" content="${SITE}${url}">
 <meta property="og:image" content="${og || SITE + '/og.png'}">
@@ -472,7 +482,7 @@ for (const m of marcas) {
     html: pagina({
       url, tag: 'Ranking por marca',
       titulo: `Whey ${m} é bom? Preço e custo-benefício (${MesCurto})`,
-      descricao: `Compare os wheys ${m}: preço atualizado no Mercado Livre, % de proteína e custo real por grama. Melhor opção hoje: ${nomeProd(melhor)} a ${brl(melhor.preco)}.`,
+      descricao: `Melhor whey ${m} hoje: ${nomeProd(melhor)}, ${brl(melhor.preco)}. Todas as versões comparadas pelo custo real por grama de proteína.`,
       h1: `Whey <em>${esc(m)}</em>: qual vale mais a pena?`,
       corpo: `  ${respostaRapida(lista, `Qual o whey ${esc(m)} com melhor custo-benefício?`)}
   <p>Comparamos ${lista.length === 1 ? 'o whey' : `os ${lista.length} wheys`} da <strong>${esc(m)}</strong> pelo que realmente importa: <strong>quanto você paga por grama de proteína</strong>, e não só o preço do pote.</p>
@@ -669,7 +679,7 @@ for (const [a, b] of COMPARATIVOS) {
     html: pagina({
       url, tag: 'Comparativo',
       titulo: `Whey ${a} ou ${b}? Hoje ${venc.marca} ${dif > 0 ? `sai ${dif}% mais barato` : 'empata no preço'}`,
-      descricao: `${a} ou ${b}: hoje vence ${venc.marca} (${nomeProd(venc)}, ${brl(venc.preco)}), ${brl(venc.custo)} por ${META}g de proteína contra ${brl(perd.custo)} da ${perd.marca}. Preços do Mercado Livre de ${dataBR(ultimaColeta)}.`,
+      descricao: `${a} ou ${b}? Hoje vence ${venc.marca}: ${brl(venc.custo)} por ${META}g de proteína, contra ${brl(perd.custo)} da ${perd.marca}. Preços do Mercado Livre de ${dataBR(ultimaColeta)}.`,
       h1: `${esc(a)} <em>vs</em> ${esc(b)}`,
       corpo: `  ${blocoRR({
         data: dataBR(ultimaColeta), link: venc.link_ml, nome: nomeProd(venc), marca: venc.marca, grafico: sparkW(venc, { w: 180, h: 40 }),
@@ -945,7 +955,7 @@ ${c.link_ml ? `<a href="${esc(c.link_ml)}" target="_blank" rel="noopener sponsor
   const restantes = Math.max(0, creatinas.length - POR_PAG);
   const c1 = creatinas[0];
   const titulo = `Melhor Creatina Custo-Benefício (${MesCurto}): Ranking por Preço`;
-  const descricao = `Ranking de ${creatinas.length} creatinas monohidratadas pelo preço por dose, com preços atualizados do Mercado Livre. Hoje lidera: ${nomeCr(c1)} a ${brl(c1.dose3)} por dose.`;
+  const descricao = `Melhor creatina custo-benefício hoje: ${nomeCr(c1)}, ${brl(c1.dose3)} por dose. ${creatinas.length} creatinas monohidratadas puras pelo preço por dose.`;
   return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -955,11 +965,11 @@ ${c.link_ml ? `<a href="${esc(c.link_ml)}" target="_blank" rel="noopener sponsor
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-V90KSFVZ2G');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(titulo)}</title>
-<meta name="description" content="${esc(descricao)}">
+<meta name="description" content="${esc(curta(descricao))}">
 <link rel="canonical" href="${SITE}/creatina">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
 <meta property="og:title" content="${esc(titulo)}">
-<meta property="og:description" content="${esc(descricao)}">
+<meta property="og:description" content="${esc(curta(descricao))}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${SITE}/creatina">
 <meta property="og:image" content="${SITE}/og.png">
@@ -1254,7 +1264,7 @@ ${btnPt(p, 'Mercado Livre →', { pos, local: 'ranking' })}</div></div>`;
   const restantes = Math.max(0, pretreinos.length - POR_PAG);
   const p1 = pretreinos[0];
   const titulo = `Melhor Pré-Treino Custo-Benefício (${MesCurto}): Preço por Dose e Composição`;
-  const descricao = `${pretreinos.length} pré-treinos do Mercado Livre comparados pelo preço por dose, com cafeína, beta-alanina, creatina e citrulina de cada um. Hoje o melhor custo-benefício: ${nomePt(p1)}, ${brl(p1.porDose)} por dose.`;
+  const descricao = `Melhor pré-treino custo-benefício hoje: ${nomePt(p1)}, ${brl(p1.porDose)} por dose. ${pretreinos.length} pré-treinos comparados pelo preço por dose e pelo que vem em cada dose.`;
   return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1264,11 +1274,11 @@ ${btnPt(p, 'Mercado Livre →', { pos, local: 'ranking' })}</div></div>`;
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-V90KSFVZ2G');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(titulo)}</title>
-<meta name="description" content="${esc(descricao)}">
+<meta name="description" content="${esc(curta(descricao))}">
 <link rel="canonical" href="${SITE}/pre-treino">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
 <meta property="og:title" content="${esc(titulo)}">
-<meta property="og:description" content="${esc(descricao)}">
+<meta property="og:description" content="${esc(curta(descricao))}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${SITE}/pre-treino">
 <meta property="og:image" content="${SITE}/og.png">
@@ -1420,7 +1430,7 @@ if (pretreinos.length >= 5) {
       html: pagina({
         url: u, tag: 'Pré-treino', dataMod: ultimaPt,
         titulo: `${G.curto} (${MesCurto}): preço por dose e composição`,
-        descricao: `${G.curto}: ${lista.length} opções do Mercado Livre pelo preço por dose, com cafeína, beta-alanina e creatina de cada um. Hoje lidera: ${nomePt(lista[0])} (${brl(lista[0].porDose)} por dose).`,
+        descricao: `${G.curto}: hoje lidera ${nomePt(lista[0])} (${brl(lista[0].porDose)} por dose). ${lista.length} opções pelo preço por dose e pelo que vem em cada dose.`,
         h1: G.h1,
         corpo: `  ${respostaRapidaPt(lista, `Qual o melhor ${G.curto.toLowerCase().replace(' (cafeína)', '')}?`)}
   <p>${G.intro}</p>
@@ -1574,6 +1584,28 @@ const porPrecoSup = l => [...l].sort((a, b) => a.mes - b.mes);
 const porCompSup = (C, l) => [...l].sort((a, b) => C.forca(b) - C.forca(a) || a.mes - b.mes);
 const outraMarca = (l, a, f = () => true) => l.find(p => p !== a && p.marca !== a.marca && f(p));
 const comK2 = p => p.k2_mcg >= 90;
+const guiasSup = C => { const l = C === OM ? ARTIGOS_OM : ARTIGOS_VD; return l.length ? `<h2>Guias de ${C.singular}</h2><div class="links-rel">${l.map(([s, t]) => `<a href="/artigos/${s}">${esc(t)}</a>`).join('')}</div>` : ''; };
+// Artigos de ômega 3 e vitamina D (listados nas páginas /omega-3 e /vitamina-d e no menu)
+const ARTIGOS_OM = [
+  ['omega-3-1000mg-o-que-significa', 'Ômega 3 1000mg: quanto de EPA+DHA vem de verdade', 'O número do rótulo que engana'],
+].filter(([s]) => fs.existsSync(`artigos/${s}.html`));
+const ARTIGOS_VD = [
+  ['vitamina-d-com-k2-precisa', 'Vitamina D com K2: precisa tomar junto?', 'Quando a K2 faz diferença e a dose dos estudos'],
+].filter(([s]) => fs.existsSync(`artigos/${s}.html`));
+// Top 3 de ômega 3 / vitamina D no fim dos artigos
+function top3Sup(C, lista, titulo, rodape) {
+  const medalha = ['🥇', '🥈', '🥉'];
+  return `<div class="top3" style="background:#18191d;border:1px solid rgba(200,241,53,.3);border-radius:12px;padding:16px 18px;margin:32px 0;">
+  <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:#c8f135;letter-spacing:.5px;margin-bottom:10px;">${titulo}</div>
+  ${lista.slice(0, 3).map((p, i) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:${i ? '1px solid #2e2f35' : 'none'};flex-wrap:wrap;">
+    <span style="font-size:20px;">${medalha[i]}</span>
+    <span style="flex:1;min-width:160px;color:#e8e9ec;font-size:14px;font-weight:600;">${esc(C.nome(p))}<br><span style="color:#7a7c84;font-size:12px;font-weight:400;">${brl(p.mes)} ${C.metricaLabel} · ${C.resumo(p)}</span></span>
+    <a href="${esc(p.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(C.nome(p), p.marca, i + 1, 'top3')} style="background:#ffe600;color:#111;font-weight:700;font-size:12px;padding:8px 14px;border-radius:6px;text-decoration:none;white-space:nowrap;">Ver por ${brl(p.preco)} →</a>
+  </div>`).join('\n  ')}
+  <div style="color:#7a7c84;font-size:11px;margin-top:8px;">Preços de ${dataBR(C.ultima)}, ${rodape}. Links de afiliado: você paga o mesmo e apoia o site. <a href="${C.url}" style="color:#c8f135;">Ver ranking completo</a></div>
+</div>
+${SCRIPT_GA}`;
+}
 
 function rrSup(C, lista, pergunta) {
   const a = lista[0];
@@ -1665,11 +1697,11 @@ ${C.btn(p, 'Mercado Livre →', { pos, local: 'ranking' })}</div></div>`;
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-V90KSFVZ2G');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(titulo)}</title>
-<meta name="description" content="${esc(descricao)}">
+<meta name="description" content="${esc(curta(descricao))}">
 <link rel="canonical" href="${SITE}${C.url}">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
 <meta property="og:title" content="${esc(titulo)}">
-<meta property="og:description" content="${esc(descricao)}">
+<meta property="og:description" content="${esc(curta(descricao))}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${SITE}${C.url}">
 <meta property="og:image" content="${SITE}/og.png">
@@ -1727,6 +1759,7 @@ ${cards}
   ${extra}
   ${C.aviso}
   ${C.ref}
+  ${guiasSup(C)}
 </div>
 <div class="nota-precos"><div class="nota-precos-inner"><div class="nota-icon">ℹ️</div><div class="nota-texto"><strong>Sobre os preços:</strong> ${notaPrecos}</div></div></div>
 <!-- GERADO:MENU -->
@@ -1794,7 +1827,7 @@ function paginasSup(C, guias, principal) {
   const out = [];
   if (C.lista.length < 5) return out;
   const nomeCurto = C.singular.charAt(0).toUpperCase() + C.singular.slice(1);
-  const voltar = `<p><a href="${C.url}">Ver o ranking completo de ${C.singular} →</a></p>`;
+  const voltar = `<p><a href="${C.url}">Ver o ranking completo de ${C.singular} →</a></p>${guiasSup(C)}`;
   for (const G of guias) {
     const lista = C.lista.filter(G.filtro);
     if (lista.length < 2) continue;
@@ -1871,7 +1904,7 @@ if (omegas.length >= 5) {
   ], {
     curto: 'Melhor ômega 3 custo-benefício',
     titulo: `Melhor Ômega 3 Custo-Benefício (${MesCurto}): Custo por Grama de EPA+DHA`,
-    descricao: `${omegas.length} ômegas 3 do Mercado Livre comparados pelo custo real de EPA+DHA. Hoje o melhor custo-benefício: ${OM.nome(o1)}, ${brl(o1.mes)} por mês com 1g por dia.`,
+    descricao: `${omegas.length} ômegas 3 comparados pelo custo real de EPA+DHA, não pelo "1000mg". Melhor hoje: ${OM.nome(o1)}, ${brl(o1.mes)} por mês.`,
     h1: 'Qual ômega 3 sai <em>mais barato de verdade?</em>',
     hero: 'Comparamos o custo do que importa, EPA + DHA, e não o "1000mg" do rótulo. Preços do Mercado Livre, atualizados automaticamente.',
         notaPrecos: 'coletados do Mercado Livre várias vezes por dia e podem variar. Custo por mês = preço ÷ gramas de EPA+DHA do pote × 30.',
@@ -2015,7 +2048,7 @@ ${cards}
     ['🔥 Pré-treino', [lnk('/pre-treino', 'Ranking de pré-treino'), ...porTipo('pretreino-guia'), ...porTipo('pretreino-marca')]],
     ['🐟 Ômega 3', omegas.length >= 5 ? [lnk('/omega-3', 'Ranking de ômega 3'), ...porTipo('omega-guia'), ...porTipo('omega-marca')] : []],
     ['☀️ Vitamina D', vitdDia.length >= 5 ? [lnk('/vitamina-d', 'Ranking de vitamina D'), ...porTipo('vitd-guia'), ...porTipo('vitd-marca')] : []],
-    ['📖 Artigos', [...ARTIGOS_WHEY.map(([s, t]) => lnk(`/artigos/${s}`, t)), ...ARTIGOS_PT.map(([s, t]) => lnk(`/artigos/${s}`, t))]],
+    ['📖 Artigos', [...ARTIGOS_WHEY.map(([s, t]) => lnk(`/artigos/${s}`, t)), ...ARTIGOS_PT.map(([s, t]) => lnk(`/artigos/${s}`, t)), ...ARTIGOS_OM.map(([s, t]) => lnk(`/artigos/${s}`, t)), ...ARTIGOS_VD.map(([s, t]) => lnk(`/artigos/${s}`, t))]],
     ['ℹ️ Sobre', [lnk('/metodologia', 'Como calculamos')]],
   ].filter(([, l]) => l.length);
   const menuHTML = `<div class="artigos-section" style="text-align:center;">
@@ -2096,9 +2129,9 @@ function metaImportado(html) {
   const desc = `Em ${dataBR(ultimaColeta)}, o importado mais em conta (${d.bi.marca}, ${brl(d.bi.preco)}) sai ${d.vezes}x mais caro por grama de proteína que o melhor nacional (${d.bn.marca}, ${brl(d.bn.preco)}). Tabela atualizada todo dia com preços do Mercado Livre.`;
   return html
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(titulo)}</title>`)
-    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(desc)}">`)
+    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(curta(desc))}">`)
     .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${esc(titulo)}">`)
-    .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${esc(desc)}">`);
+    .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${esc(curta(desc))}">`);
 }
 function blocoImportado() {
   const d = dadosImportado();
@@ -2178,6 +2211,25 @@ const artigos = fs.readdirSync('artigos').filter(f => f.endsWith('.html'));
 for (const f of artigos) {
   const p = path.join('artigos', f);
   let html = fs.readFileSync(p, 'utf8');
+  const supArt = html.includes('<!-- GERADO:TOP3OM -->') ? OM : html.includes('<!-- GERADO:TOP3VD -->') ? VD : null;
+  if (supArt) {
+    const C = supArt, L = C.lista;
+    if (L.length >= 5) {
+      const top = C === OM ? L : L.filter(comK2).length >= 3 ? L.filter(comK2) : L;
+      html = substituir(html, C === OM ? 'TOP3OM' : 'TOP3VD', top3Sup(C, top, C === OM ? 'Ômegas 3 com melhor custo-benefício hoje' : 'Vitaminas D com K2 de melhor custo-benefício hoje', C === OM ? 'pelo custo de EPA+DHA, priorizando cápsula concentrada, TG e selo de pureza' : 'com K2 MK-7 na dose dos estudos (90mcg+)'));
+      html = inserirBox(html, boxArtigo(L[0], { nome: C.nome(L[0]), preco: L[0].preco, sub: C === OM ? 'Melhor ômega 3 custo-benefício hoje' : 'Melhor vitamina D com K2 hoje', chave: C.chave + L[0].id, nota: L[0].nota }));
+      const blocos = {
+        'OM-TODOS': () => tabelaSup(OM, omegas, { local: 'artigo' }),
+        'OM-BARATO': () => tabelaSup(OM, porPrecoSup(omegas).slice(0, 8), { local: 'artigo' }),
+        'VD-K2': () => tabelaSup(VD, vitdDia.filter(p => p.k2_mcg > 0), { local: 'artigo' }),
+        'VD-SEMK2': () => tabelaSup(VD, porPrecoSup(vitdDia.filter(p => !p.k2_mcg)).slice(0, 5), { local: 'artigo' }),
+      };
+      for (const [nome, fn] of Object.entries(blocos)) if (html.includes(`<!-- GERADO:${nome} -->`)) html = substituir(html, nome, CSS_TABELA + fn());
+    }
+    if (html.includes('<!-- GERADO:DATA -->')) html = substituir(html, 'DATA', `Atualizado em ${dataBR(C.ultima || ultimaColeta)} · leitura de ${html.match(/data-leitura="(\d+)"/)?.[1] || 6} min`);
+    fs.writeFileSync(p, comOG(comRobots(html)));
+    continue;
+  }
   if (html.includes('<!-- GERADO:TOP3PT -->')) {
     // Artigo de pré-treino: top 3 e tabelas de pré-treino no lugar do top 3 de whey
     if (pretreinos.length >= 5) {
