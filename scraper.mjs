@@ -158,15 +158,13 @@ for (const p of pretreinos) {
   await dormir(1500);
 }
 
-// ── Ômega 3 e vitamina D: cadastro e preço ficam em arquivos do repositório (dados/*.json), não no Supabase.
-// O commit do workflow publica o preço novo junto com as páginas.
-const ARQS_JSON = [['dados/omega3.json', 'o', 'Ômega 3'], ['dados/vitamina-d.json', 'd', 'Vitamina D']];
-const jsons = {};
+// ── Ômega 3 e vitamina D (mesmo esquema dos pré-treinos: preço gravado direto na linha) ──
 let okJs = 0, totalJs = 0;
-for (const [arq, pref, cat] of ARQS_JSON) {
-  if (!fs.existsSync(arq)) continue;
-  const dados = jsons[arq] = JSON.parse(fs.readFileSync(arq, 'utf8'));
-  for (const p of dados.produtos.filter(x => x.ativo && x.link_ml)) {
+for (const [tabela, pref, cat] of [['omegas', 'o', 'Ômega 3'], ['vitaminas_d', 'd', 'Vitamina D']]) {
+  let lista = [];
+  try { lista = (await supa(`${tabela}?select=id,nome,marca,ml_item_id,link_ml,preco_atual&ativo=eq.true&order=id`)).filter(p => p.link_ml); }
+  catch (e) { console.log(`Tabela ${tabela} indisponível (ignorado):`, e.message); }
+  for (const p of lista) {
     totalJs++;
     const label = `${cat}: ${p.marca} ${p.nome}`;
     let r;
@@ -176,9 +174,10 @@ for (const [arq, pref, cat] of ARQS_JSON) {
       const ratio = p.preco_atual ? r.preco / Number(p.preco_atual) : 1;
       if (ratio < 0.6 || ratio > 1.7) suspeitos.push(`${label}: R$${r.preco} (antes R$${p.preco_atual}) — "${r.titulo}"`);
       else {
-        Object.assign(p, { preco_atual: r.preco, preco_atualizado_em: new Date().toISOString().slice(0, 16), disponivel: true });
-        if (r.nota) p.nota = r.nota;
-        if (r.product_id && r.product_id !== p.ml_item_id) p.ml_item_id = r.product_id;
+        const patch = { preco_atual: r.preco, preco_atualizado_em: new Date().toISOString(), disponivel: true };
+        if (r.nota) patch.nota = r.nota;
+        if (r.product_id && r.product_id !== p.ml_item_id) patch.ml_item_id = r.product_id;
+        await supa(`${tabela}?id=eq.${p.id}`, { method: 'PATCH', body: JSON.stringify(patch) });
         guardarExtras(pref + p.id, r);
         okJs++;
         console.log(`OK ${label}: R$${r.preco.toFixed(2)}`);
@@ -186,7 +185,7 @@ for (const [arq, pref, cat] of ARQS_JSON) {
     } else {
       if (r.status === 'bloqueado_verificacao' || r.status.startsWith('http_4')) bloqueios++;
       falhas.push(`${label} (${p.ml_item_id}): ${r.status}`);
-      if (r.status === ESGOTADO) pendentes.push({ json: p, label });
+      if (r.status === ESGOTADO) await tirarDoSite(tabela, p.id, label);
       console.log(`XX ${label}: ${r.status}`);
     }
     await dormir(1500);
@@ -196,12 +195,10 @@ for (const [arq, pref, cat] of ARQS_JSON) {
 const totalLinks = wheys.length + creatinas.length + pretreinos.length + totalJs;
 if (pendentes.length && pendentes.length <= Math.max(3, totalLinks * 0.15)) {
   for (const p of pendentes) {
-    if (p.json) p.json.disponivel = false;
-    else await supa(`${p.tabela}?id=eq.${p.id}`, { method: 'PATCH', body: JSON.stringify({ disponivel: false }) });
+    await supa(`${p.tabela}?id=eq.${p.id}`, { method: 'PATCH', body: JSON.stringify({ disponivel: false }) });
     esgotados.push(p.label);
   }
 } else if (pendentes.length) console.log(`${pendentes.length} links sem produto de uma vez: parece instabilidade do ML, nada foi tirado do site`);
-for (const [arq, d] of Object.entries(jsons)) fs.writeFileSync(arq, JSON.stringify(d, null, 2) + '\n');
 fs.mkdirSync('dados', { recursive: true });
 fs.writeFileSync(ARQ_EXTRAS, '{\n' + Object.keys(extras).sort().map(k => `  ${JSON.stringify(k)}: ${JSON.stringify(extras[k])}`).join(',\n') + '\n}\n');
 

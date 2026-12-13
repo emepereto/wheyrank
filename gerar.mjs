@@ -1437,7 +1437,7 @@ if (pretreinos.length >= 5) {
     const pos = pretreinos.indexOf(melhor) + 1;
     const u = `/pre-treino/${slug(m)}`;
     const fq = [
-      { q: `O pré-treino ${melhor.nome} da ${m} é bom?`, a: `Por dose, ele traz ${resumoPt(melhor)}. ${melhor.eficazes} dos 4 ativos principais estão na dose usada nos estudos. No ranking de preço por dose ele está em ${pos}º lugar entre ${pretreinos.length} pré-treinos.` },
+      { q: `O pré-treino ${melhor.nome} da ${m} é bom?`, a: `Por dose, ele traz ${resumoPt(melhor)}. ${melhor.eficazes} dos 4 ativos principais estão na dose usada nos estudos. No ranking de preço por dose ele está em ${pos}º lugar no custo-benefício entre ${pretreinos.length} pré-treinos.` },
       { q: `Quanto custa o pré-treino ${melhor.nome}?`, a: lista.map(p => `${esc(nomePt(p))}: ${brl(p.preco)} (${brl(p.porDose)} por dose)`).join('; ') + `, preços de ${dataBR(ultimaPt)}.` },
       { q: `Qual pré-treino é mais barato por dose que o ${melhor.nome}?`, a: maisBaratoPt !== melhor ? `Hoje o mais barato por dose é o ${esc(nomePt(maisBaratoPt))}, a ${brl(maisBaratoPt.porDose)}, contra ${brl(melhor.porDose)} do ${esc(melhor.nome)}. Compare também a composição: dose barata com pouca coisa não compensa.` : `Nenhum: hoje o ${esc(melhor.nome)} é o pré-treino com menor preço por dose da lista.` },
     ];
@@ -1495,23 +1495,29 @@ ${CSS_RK}
 </style>`;
 
 // ── Ômega 3 e vitamina D ───────────────────────────────────
-// Mesmo molde de /creatina e /pre-treino, mas o cadastro fica em dados/*.json (o scraper atualiza o preço lá).
+// Mesmo molde de /creatina e /pre-treino: tabelas omegas e vitaminas_d no Supabase (sql/omega3-vitamina-d.sql).
 // Ômega 3: custo por grama de EPA+DHA (o "1000mg" do rótulo é óleo de peixe, não ômega 3 puro).
 // Vitamina D: custo por UI, mostrado como "por mês tomando 2.000 UI/dia"; K2 (MK-7) sempre em destaque.
-const lerProdutos = arq => fs.existsSync(arq) ? JSON.parse(fs.readFileSync(arq, 'utf8')).produtos : [];
+const lerTabela = async t => {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${t}?select=*&ativo=eq.true`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
+  return r.ok ? r.json() : [];
+};
 const frescoJs = p => p.ativo && p.link_ml && p.preco_atual && p.disponivel !== false && (hoje - new Date(comZ(p.preco_atualizado_em))) / 864e5 <= DIAS_FRESCO;
 const num = (n, d = 0) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const pillSelo = s => `<span class="pill" style="${ESTILO_SELO[s.c]}">${esc(s.t)}</span>`;
 
-const omegas = lerProdutos('dados/omega3.json').filter(frescoJs).map(p => {
+// Ordem padrão = custo-benefício (como no pré-treino): primeiro os "completos", depois o resto, cada grupo pelo custo.
+// Ômega 3 completo = 2+ de: cápsula concentrada (500mg+ de EPA+DHA), forma TG, selo de pureza (IFOS/MEG-3).
+// Vitamina D completa = K2 MK-7 na dose dos estudos (90mcg+).
+const omegas = (await lerTabela('omegas')).filter(frescoJs).map(p => {
   const preco = Number(p.preco_atual), doses = p.capsulas / p.caps_dose, mgDose = p.epa_mg + p.dha_mg;
-  const gTotal = doses * mgDose / 1000, porG = preco / gTotal;
-  return { ...p, preco, doses, mgDose, mgCap: Math.round(mgDose / p.caps_dose), gTotal, porG, mes: porG * 30 };
-}).sort((a, b) => a.porG - b.porG);
-const vitds = lerProdutos('dados/vitamina-d.json').filter(frescoJs).map(p => {
+  const gTotal = doses * mgDose / 1000, porG = preco / gTotal, mgCap = Math.round(mgDose / p.caps_dose);
+  return { ...p, preco, doses, mgDose, mgCap, gTotal, porG, mes: porG * 30, ef: [mgCap >= 500, p.tg, !!p.selo].filter(Boolean).length };
+}).sort((a, b) => (b.ef >= 2) - (a.ef >= 2) || a.porG - b.porG);
+const vitds = (await lerTabela('vitaminas_d')).filter(frescoJs).map(p => {
   const preco = Number(p.preco_atual), uiTotal = p.doses * p.ui_dose;
   return { ...p, preco, uiTotal, mes: preco / uiTotal * 60000, por1000: preco / uiTotal * 1000, alta: p.ui_dose > 4000 };
-}).sort((a, b) => a.mes - b.mes);
+}).sort((a, b) => (b.k2_mcg >= 90) - (a.k2_mcg >= 90) || a.mes - b.mes);
 const vitdDia = vitds.filter(p => !p.alta);
 const vitdAlta = vitds.filter(p => p.alta);
 
@@ -1546,6 +1552,22 @@ for (const C of [OM, VD]) {
   C.btn = (p, txt = 'Comprar →', { pos = 0, local = '' } = {}) => `<a href="${esc(p.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(C.nome(p), p.marca, pos, local)}>${txt}</a>`;
   C.pills = p => C.selos(p).map(pillSelo).join('');
 }
+OM.forca = p => p.ef; OM.tier = p => p.ef >= 2;
+VD.forca = p => p.k2_mcg; VD.tier = p => p.k2_mcg >= 90;
+OM.modos = {
+  cb: { q: 'Qual o melhor ômega 3 custo-benefício?', desc: 'No topo, os que têm pelo menos 2 destes: cápsula concentrada (500mg+ de EPA+DHA), forma TG e selo de pureza (IFOS/MEG-3), do menor para o maior custo. Abaixo, os mais simples, mesmo quando saem mais baratos.' },
+  preco: { q: 'Qual o ômega 3 mais barato?', desc: 'Só pelo custo de EPA+DHA, do mais barato ao mais caro. Confira a concentração: cápsula fraca obriga a tomar 3 ou 4 por dia.' },
+  comp: { q: 'Qual o ômega 3 mais completo?', desc: 'Quem soma mais entre cápsula concentrada, forma TG e selo de pureza vem primeiro; no empate, o de menor custo.' },
+};
+OM.sep = 'Mais simples: menos de 2 entre cápsula concentrada, forma TG e selo de pureza';
+VD.modos = {
+  cb: { q: 'Qual a melhor vitamina D custo-benefício?', desc: 'No topo, as que têm K2 MK-7 na dose dos estudos (90mcg+), da mais barata para a mais cara por UI. Abaixo, as sem K2 ou com pouca K2.' },
+  preco: { q: 'Qual a vitamina D mais barata?', desc: 'Só pelo custo por UI, da mais barata à mais cara, com ou sem K2.' },
+  comp: { q: 'Qual a vitamina D com mais K2?', desc: 'Mais K2 MK-7 por dose primeiro; no empate, a de menor custo por UI.' },
+};
+VD.sep = 'Sem K2 ou com pouca K2 (menos de 90mcg), mesmo quando saem mais baratas';
+const porPrecoSup = l => [...l].sort((a, b) => a.mes - b.mes);
+const porCompSup = (C, l) => [...l].sort((a, b) => C.forca(b) - C.forca(a) || a.mes - b.mes);
 const outraMarca = (l, a, f = () => true) => l.find(p => p !== a && p.marca !== a.marca && f(p));
 const comK2 = p => p.k2_mcg >= 90;
 
@@ -1615,11 +1637,14 @@ function CAT_TABS(ativo) { return `<nav class="cat-tabs" aria-label="Categorias"
 </nav>
 <script>(function(){var n=document.querySelector('.cat-tabs'),a=n&&n.querySelector('.ativo');if(a&&a.offsetLeft+a.offsetWidth>n.clientWidth)n.scrollLeft=a.offsetLeft-12;})();</script>`; }
 
-function paginaRankingSup(C, { faqs, titulo, descricao, h1, hero, pergunta, rankDesc, notaPrecos, extra = '' }) {
+function paginaRankingSup(C, { faqs, titulo, descricao, h1, hero, notaPrecos, extra = '' }) {
   const POR_PAG = 6;
   const cards = C.lista.map((p, i) => {
     const pos = i + 1;
-    return `<div class="card"${i >= POR_PAG ? ' hidden' : ''}><div class="card-pos ${pos <= 3 ? `pos-${pos}` : 'pos-other'}">${['🥇', '🥈', '🥉'][i] || pos}</div>
+    const sep = i > 0 && !C.tier(p) && C.tier(C.lista[i - 1])
+      ? `<div class="card-sep"${i >= POR_PAG ? ' hidden' : ''} style="color:#ffc947;font-size:12px;font-weight:600;padding:14px 4px 4px;border-top:1px dashed #2e2f35;margin-top:6px;">${C.sep}</div>\n`
+      : '';
+    return sep + `<div class="card"${i >= POR_PAG ? ' hidden' : ''} data-i="${i}" data-pd="${p.mes.toFixed(4)}" data-ef="${C.forca(p)}" data-t="${C.tier(p) ? 1 : 0}"><div class="card-pos ${pos <= 3 ? `pos-${pos}` : 'pos-other'}">${['🥇', '🥈', '🥉'][i] || pos}</div>
 <div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.nome)} · ${esc(p.marca)}</span></div>${selosCard(C.chave + p.id, p.nota)}
 <div class="card-pills">${C.pills(p)}</div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">${brl(p.preco)}</div><div class="pote-sub">${C.poteSub(p)}</div></div>
@@ -1671,11 +1696,19 @@ ${CAT_TABS(C.tab)}
   <p>${hero}</p>
 </section>
 <section class="section" style="padding-bottom:0">
-${rrSup(C, C.lista, pergunta)}
+  <div class="modos-pt" role="tablist" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0;">
+    <button type="button" data-modo="cb" class="modo-pt ativo">⭐ Custo-benefício</button>
+    <button type="button" data-modo="preco" class="modo-pt">💰 Mais barato</button>
+    <button type="button" data-modo="comp" class="modo-pt">🧪 Mais completo</button>
+  </div>
+  <style>.modo-pt{background:#18191d;border:1px solid #2e2f35;color:#7a7c84;font:600 12px 'DM Sans',sans-serif;padding:7px 10px;border-radius:20px;cursor:pointer}.modo-pt.ativo{background:rgba(200,241,53,.1);border-color:#c8f135;color:#c8f135}[data-rr] .resposta-rapida{margin-top:12px!important}</style>
+<div data-rr="cb">${rrSup(C, C.lista, C.modos.cb.q)}</div>
+<div data-rr="preco" hidden>${rrSup(C, porPrecoSup(C.lista), C.modos.preco.q)}</div>
+<div data-rr="comp" hidden>${rrSup(C, porCompSup(C, C.lista), C.modos.comp.q)}</div>
 </section>
 <section class="section">
   <div class="section-title">RANKING DE ${C.singular.toUpperCase()}</div>
-  <p style="color:#7a7c84;font-size:12px;margin:0 0 10px;">${rankDesc}</p>
+  <p id="modo-desc" style="color:#7a7c84;font-size:12px;margin:0 0 10px;">${C.modos.cb.desc}</p>
   <div class="filtros">
     <span class="filtro-badge" style="${ESTILO_SELO.ok}">● ${C === OM ? 'concentrado / TG / selo de pureza' : 'K2 na dose dos estudos'}</span>
     <span class="filtro-badge" style="${ESTILO_SELO.parcial}">● ${C === OM ? 'pouco concentrado' : 'pouca K2'}</span>
@@ -1684,7 +1717,7 @@ ${rrSup(C, C.lista, pergunta)}
   <div id="ranking-list" style="display:flex">
 ${cards}
   </div>
-  ${restantes ? `<button id="btn-mais" style="width:100%;padding:12px;background:transparent;border:1px solid #2e2f35;border-radius:12px;color:#7a7c84;font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;margin-top:4px;">Ver mais ${restantes} ${C.plural}</button>` : ''}
+  ${restantes ? `<button id="btn-mais" style="width:100%;padding:12px;background:transparent;border:1px solid #2e2f35;border-radius:12px;color:#7a7c84;font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;margin-top:4px;">Ver mais ${Math.min(POR_PAG, restantes)} ${C.plural}</button>` : ''}
 </section>
 <div class="ref-pt">
   ${extra}
@@ -1704,8 +1737,47 @@ ${cards}
   <p style="margin-top:6px"><a href="/">Whey protein</a> · <a href="/creatina">Creatina</a> · <a href="/pre-treino">Pré-treino</a> · <a href="/omega-3">Ômega 3</a> · <a href="/vitamina-d">Vitamina D</a> · <a href="/metodologia">Como calculamos</a></p>
 </footer>
 <script>
-(function(){var b=document.getElementById('btn-mais');if(!b)return;b.onclick=function(){[].forEach.call(document.querySelectorAll('#ranking-list .card[hidden]'),function(c){c.hidden=false;});b.remove();
-if(typeof gtag==='function')gtag('event','ver_mais_tabela',{event_category:'engajamento',pagina:location.pathname});};})();
+(function(){
+  // Três ordens para o mesmo ranking (igual ao /pre-treino): custo-benefício, mais barato e mais completo
+  var lista=document.getElementById('ranking-list'); if(!lista) return;
+  var cards=[].slice.call(lista.querySelectorAll('.card'));
+  var sep=lista.querySelector('.card-sep');
+  var b=document.getElementById('btn-mais');
+  var POR=${POR_PAG}, mostrados=POR, modo='cb';
+  var DESC=${JSON.stringify({ cb: C.modos.cb.desc, preco: C.modos.preco.desc, comp: C.modos.comp.desc })};
+  var ORD={
+    cb:function(a,c){return a.dataset.i-c.dataset.i;},
+    preco:function(a,c){return a.dataset.pd-c.dataset.pd;},
+    comp:function(a,c){return (c.dataset.ef-a.dataset.ef)||(a.dataset.pd-c.dataset.pd);}
+  };
+  function render(){
+    cards.sort(ORD[modo]);
+    if(sep) sep.remove();
+    cards.forEach(function(c,i){
+      if(modo==='cb'&&sep&&i>0&&c.dataset.t==='0'&&cards[i-1].dataset.t==='1'){lista.appendChild(sep);sep.hidden=i>=mostrados;}
+      lista.appendChild(c);
+      c.hidden=i>=mostrados;
+      var p=c.querySelector('.card-pos');
+      p.className='card-pos '+(i<3?'pos-'+(i+1):'pos-other');
+      p.textContent=['🥇','🥈','🥉'][i]||(i+1);
+    });
+    if(b){var r=cards.length-mostrados; b.hidden=r<=0; b.textContent='Ver mais '+Math.min(POR,r)+' ${C.plural}';}
+    document.getElementById('modo-desc').textContent=DESC[modo];
+  }
+  [].forEach.call(document.querySelectorAll('.modo-pt'),function(btn){
+    btn.onclick=function(){
+      modo=btn.dataset.modo;
+      [].forEach.call(document.querySelectorAll('.modo-pt'),function(x){x.classList.toggle('ativo',x===btn);});
+      [].forEach.call(document.querySelectorAll('[data-rr]'),function(x){x.hidden=x.dataset.rr!==modo;});
+      render();
+      if(typeof gtag==='function') gtag('event','ordenar_ranking',{event_category:'engajamento',modo:modo,pagina:location.pathname});
+    };
+  });
+  if(b) b.onclick=function(){
+    mostrados+=POR; render();
+    if(typeof gtag==='function') gtag('event','ver_mais_tabela',{event_category:'engajamento',pagina:location.pathname});
+  };
+})();
 </script>
 ${SCRIPT_GA}
 </body>
@@ -1723,7 +1795,7 @@ function paginasSup(C, guias, principal) {
     const lista = C.lista.filter(G.filtro);
     if (lista.length < 2) continue;
     const u = `${C.url}/${G.slug}`;
-    const fq = [{ q: `Qual o melhor ${G.curto.charAt(0).toLowerCase() + G.curto.slice(1)}?`, a: `Pelo custo de hoje, é o <strong>${esc(C.nome(lista[0]))}</strong>: ${brl(lista[0].preco)}, ou ${brl(lista[0].mes)} por mês (${C.resumo(lista[0])}).` }, ...(G.fq ? G.fq(lista) : [])];
+    const fq = [{ q: `Qual o melhor ${G.curto.charAt(0).toLowerCase() + G.curto.slice(1)}?`, a: `Pelo custo-benefício de hoje, é o <strong>${esc(C.nome(lista[0]))}</strong>: ${brl(lista[0].preco)}, ou ${brl(lista[0].mes)} por mês (${C.resumo(lista[0])}).` }, ...(G.fq ? G.fq(lista) : [])];
     geradas.push({ url: u, curto: G.curto, tipo: C.tipo + '-guia' });
     out.push(() => ({
       arquivo: `${C.dir}/${G.slug}.html`,
@@ -1745,7 +1817,7 @@ function paginasSup(C, guias, principal) {
   }
   for (const m of [...new Set(C.lista.map(p => p.marca))].sort()) {
     const lista = C.lista.filter(p => p.marca === m);
-    const melhor = lista[0], pos = C.lista.indexOf(melhor) + 1, lider = C.lista[0];
+    const melhor = lista[0], pos = C.lista.indexOf(melhor) + 1, lider = porPrecoSup(C.lista)[0];
     const u = `${C.url}/${slug(m)}`;
     const fq = [
       { q: `${nomeCurto} ${m} é bom?`, a: `${C.resumo(melhor)}. No ranking de custo real ele está em ${pos}º lugar entre ${C.lista.length} opções.` },
@@ -1764,7 +1836,7 @@ function paginasSup(C, guias, principal) {
   <p style="margin:12px 0;">${C.btn(melhor, `Ver por ${brl(melhor.preco)} no Mercado Livre →`, { pos: 1, local: 'marca' })}</p>
   <h2>${esc(m)}: todas as versões</h2>
   ${tabelaSup(C, lista)}
-  <h2>Os 5 de menor custo</h2>
+  <h2>Os 5 melhores no custo-benefício</h2>
   ${tabelaSup(C, C.lista.slice(0, 5))}
   ${C.aviso}
   ${faqHTML(fq)}
@@ -1798,9 +1870,7 @@ if (omegas.length >= 5) {
     descricao: `${omegas.length} ômegas 3 do Mercado Livre comparados pelo custo real de EPA+DHA. Hoje o melhor custo-benefício: ${OM.nome(o1)}, ${brl(o1.mes)} por mês com 1g por dia.`,
     h1: 'Qual ômega 3 sai <em>mais barato de verdade?</em>',
     hero: 'Comparamos o custo do que importa, EPA + DHA, e não o "1000mg" do rótulo. Preços do Mercado Livre, atualizados automaticamente.',
-    pergunta: 'Qual o melhor ômega 3 custo-benefício?',
-    rankDesc: 'Do menor para o maior custo por grama de EPA+DHA, mostrado como custo por mês tomando 1g por dia.',
-    notaPrecos: 'coletados do Mercado Livre várias vezes por dia e podem variar. Custo por mês = preço ÷ gramas de EPA+DHA do pote × 30.',
+        notaPrecos: 'coletados do Mercado Livre várias vezes por dia e podem variar. Custo por mês = preço ÷ gramas de EPA+DHA do pote × 30.',
     faqs: [
       { q: 'Qual o melhor ômega 3 custo-benefício?', a: `Hoje é o <strong>${esc(OM.nome(o1))}</strong>: ${brl(o1.preco)}, ou ${brl(o1.mes)} por mês com 1g de EPA+DHA por dia (${OM.resumo(o1)}).` },
       { q: 'Como o ranking é calculado?', a: 'Somamos o EPA e o DHA de cada dose (da ficha do anúncio), multiplicamos pelo número de doses do pote e dividimos o preço por esse total. Assim um pote barato com cápsula fraca não passa na frente de um concentrado que rende mais.' },
@@ -1812,7 +1882,7 @@ if (omegas.length >= 5) {
   }));
 }
 if (vitdDia.length >= 5) {
-  const d1 = vitdDia[0], k = vitdDia.find(comK2), gotas = vitdDia.filter(p => p.forma === 'gotas');
+  const d1 = porPrecoSup(vitdDia)[0], k = vitdDia.find(comK2), gotas = vitdDia.filter(p => p.forma === 'gotas');
   const altaHTML = vitdAlta.length ? `<h2>Doses altas (só com prescrição)</h2>
   <p>Estas ficam fora do ranking: passam do limite seguro de 4.000 UI por dia e servem para corrigir deficiência, com exame e orientação médica.</p>
   ${tabelaSup(VD, vitdAlta, { local: 'tabela_alta' })}` : '';
@@ -1830,8 +1900,6 @@ if (vitdDia.length >= 5) {
     descricao: `${vitdDia.length} vitaminas D do Mercado Livre comparadas pelo custo por UI, com K2 em destaque. Hoje a mais barata: ${VD.nome(d1)}, ${brl(d1.mes)} por mês com 2.000 UI por dia.`,
     h1: 'Qual vitamina D sai <em>mais barata por UI?</em>',
     hero: 'Custo por mês tomando 2.000 UI por dia, com a vitamina K2 (MK-7) de cada uma. Preços do Mercado Livre, atualizados automaticamente.',
-    pergunta: 'Qual a vitamina D mais barata?',
-    rankDesc: 'Do menor para o maior custo por UI, mostrado como custo por mês tomando 2.000 UI por dia. Doses altas (acima de 4.000 UI) ficam numa lista à parte.',
     notaPrecos: 'coletados do Mercado Livre várias vezes por dia e podem variar. Custo por mês = preço ÷ UI totais do frasco × 60.000 (2.000 UI por 30 dias).',
     extra: altaHTML,
     faqs: [
