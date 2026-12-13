@@ -46,6 +46,22 @@ const mesAno = hoje.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric'
 const MesAno = mesAno.charAt(0).toUpperCase() + mesAno.slice(1);
 const MesCurto = hoje.toLocaleDateString('pt-BR', { month: 'short', timeZone: 'America/Sao_Paulo' }).replace('.', '') + '/' + hojeISO.slice(0, 4); // ex.: dez/2026 (títulos curtos)
 const nomeProd = w => `${w.nome} ${w.marca}${w.sabor ? ' ' + w.sabor : ''}`;
+// O Supabase grava a hora em UTC sem "Z"; sem isso a hora sai 3h adiantada no Brasil
+const comZ = d => (typeof d === 'string' && !/[zZ]|[+-]\d\d:?\d\d$/.test(d) ? d + 'Z' : d);
+const horaBR = d => new Date(comZ(d)).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).replace(':', 'h');
+
+// Nota, vendidos e frete grátis lidos do card do ML pelo scraper (chave "w<id>", "c<id>", "p<id>")
+const EXTRAS = fs.existsSync('dados/extras.json') ? JSON.parse(fs.readFileSync('dados/extras.json', 'utf8')) : {};
+const notaBR = n => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+// Linha curta de confiança: "★ 4,8 · +250mil vendidos · Frete grátis"
+function selos(chave, notaDb) {
+  const e = EXTRAS[chave] || {}, n = notaDb ?? e.n;
+  const partes = [];
+  if (n) partes.push(`<span style="color:#ffc947;">★ ${notaBR(n)}</span>`);
+  if (e.v) partes.push(esc(e.v));
+  if (e.f) partes.push('<span style="color:#3bdfb0;">Frete grátis</span>');
+  return partes.length ? `<span class="selos-ml" style="font-size:12px;color:#9a9ca4;">${partes.join(' · ')}</span>` : '';
+}
 
 function substituir(html, marca, conteudo) {
   const ini = `<!-- GERADO:${marca} -->`, fim = `<!-- /GERADO:${marca} -->`;
@@ -115,7 +131,7 @@ function tabela(lista, { mostrarPos = true } = {}) {
   return `<div class="tabela-wrap"><table class="tabela">
 <thead><tr>${mostrarPos ? '<th>#</th>' : ''}<th>Produto</th><th>Pote</th><th>Proteína</th><th>Custo p/ ${META}g prot</th><th></th></tr></thead>
 <tbody>
-${lista.map((w, i) => `<tr>${mostrarPos ? `<td class="pos">${i + 1}º</td>` : ''}<td><strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${w.prot_por_dose}g prot/dose de ${w.dose_g}g</small><br>${sparkW(w)}</td><td>${brl(w.preco)}</td><td>${w.perc}%${w.perc < 50 ? " ⚠ muito carboidrato" : ""}</td><td class="custo">${brl(w.custo)}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
+${lista.map((w, i) => `<tr>${mostrarPos ? `<td class="pos">${i + 1}º</td>` : ''}<td><strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${w.prot_por_dose}g prot/dose de ${w.dose_g}g</small>${selos('w' + w.id, w.nota) ? '<br>' + selos('w' + w.id, w.nota) : ''}<br>${sparkW(w)}</td><td>${brl(w.preco)}</td><td>${w.perc}%${w.perc < 50 ? " ⚠ muito carboidrato" : ""}</td><td class="custo">${brl(w.custo)}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
 </tbody></table></div>
 <p class="nota-tab">Preços do Mercado Livre coletados em ${dataBR(ultimaColeta)}; podem variar. Custo = preço do pote ÷ nº de doses × (${META}g ÷ proteína por dose).</p>`;
 }
@@ -127,7 +143,7 @@ function top3Box(lista, titulo = `Top 3 custo-benefício hoje`) {
   <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:#c8f135;letter-spacing:.5px;margin-bottom:10px;">${titulo}</div>
   ${t.map((w, i) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:${i ? '1px solid #2e2f35' : 'none'};flex-wrap:wrap;">
     <span style="font-size:20px;">${medalha[i]}</span>
-    <span style="flex:1;min-width:160px;color:#e8e9ec;font-size:14px;font-weight:600;">${esc(nomeProd(w))}<br><span style="color:#7a7c84;font-size:12px;font-weight:400;">${brl(w.preco)} · ${brl(w.custo)} por ${META}g de proteína</span><br>${sparkW(w)}</span>
+    <span style="flex:1;min-width:160px;color:#e8e9ec;font-size:14px;font-weight:600;">${esc(nomeProd(w))}<br><span style="color:#7a7c84;font-size:12px;font-weight:400;">${brl(w.preco)} · ${brl(w.custo)} por ${META}g de proteína</span>${selos('w' + w.id, w.nota) ? '<br>' + selos('w' + w.id, w.nota) : ''}<br>${sparkW(w)}</span>
     ${w.link_ml ? `<a href="${esc(w.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomeProd(w), w.marca, i + 1, 'top3')} style="background:#ffe600;color:#111;font-weight:700;font-size:12px;padding:8px 14px;border-radius:6px;text-decoration:none;white-space:nowrap;">Ver por ${brl(w.preco)} →</a>` : ''}
   </div>`).join('\n  ')}
   <div style="color:#7a7c84;font-size:11px;margin-top:8px;">Preços de ${dataBR(ultimaColeta)}. Links de afiliado: você paga o mesmo e apoia o site. <a href="/" style="color:#c8f135;">Ver ranking completo</a></div>
@@ -138,7 +154,7 @@ ${SCRIPT_GA}`;
 // "Resposta rápida": parágrafo no topo que responde a pergunta da página com produto, preço e data.
 // É o trecho que assistentes de IA (ChatGPT etc.) citam, e o botão grande atende quem já chega decidido.
 const ESTILO_RR = `background:#18191d;border:1px solid rgba(200,241,53,.45);border-radius:12px;padding:16px 18px;margin:20px 0 28px;`;
-const ESTILO_RR_BTN = `display:block;text-align:center;background:#ffe600;color:#111;font-weight:700;font-size:15px;padding:13px 16px;border-radius:8px;text-decoration:none;margin:12px 0 8px;`;
+const ESTILO_RR_BTN = `display:block;white-space:normal;text-align:center;background:#ffe600;color:#111;font-weight:700;font-size:15px;padding:13px 16px;border-radius:8px;text-decoration:none;margin:12px 0 8px;`;
 function blocoRR({ data, texto, link, btnTxt, nome, marca, nota, grafico = '' }) {
   return `<div class="resposta-rapida" style="${ESTILO_RR}">
   <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:#c8f135;letter-spacing:.5px;margin-bottom:6px;">Resposta rápida · ${data}</div>
@@ -156,11 +172,14 @@ const ehWhey = w => w.perc >= 50;
 function respostaRapida(lista, pergunta) {
   const a = lista.find(ehWhey) || lista[0];
   const b = lista.find(w => w.marca !== a.marca && ehWhey(w));
+  // Curto de propósito: quem chega do ChatGPT fica ~12s. Uma frase com a resposta (é o que a IA cita),
+  // selos de confiança numa linha e a alternativa numa linha menor.
+  const sel = selos('w' + a.id, a.nota);
   return blocoRR({
     data: dataBR(ultimaColeta), link: a.link_ml, nome: nomeProd(a), marca: a.marca, grafico: sparkW(a, { w: 180, h: 40 }),
-    texto: `<strong>${pergunta}</strong> Pelo custo por grama de proteína, hoje é o <strong>${esc(nomeProd(a))}</strong> (${a.peso_g}g): <strong>${brl(a.preco)}</strong> no Mercado Livre, ou ${brl(a.custo)} para cada ${META}g de proteína (${a.prot_por_dose}g de proteína por dose de ${a.dose_g}g).${b ? ` Se preferir outra marca, a melhor opção é o ${esc(nomeProd(b))}, por ${brl(b.preco)}.` : ''}`,
+    texto: `<strong>${pergunta}</strong><br>Hoje é o <strong>${esc(nomeProd(a))} ${a.peso_g}g</strong>, por <strong>${brl(a.preco)}</strong> (${brl(a.custo)} a cada ${META}g de proteína).${sel ? `<br>${sel}` : ''}${b ? `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(nomeProd(b))}, ${brl(b.preco)}</span>` : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
-    nota: `Preço coletado em ${dataBR(ultimaColeta)}. ${NOTA_ML}`,
+    nota: `Preço visto em ${dataBR(ultimaColeta)} às ${horaBR(ultimaColeta)}. Pode mudar no Mercado Livre.`,
   });
 }
 
@@ -1464,7 +1483,7 @@ ${cards}
       const ant = dias.filter(d => d < hojeISO).map(d => h[d]);
       dados[w.id] = { p: dias.map(d => [diaMes(d), h[d]]), n: p ? +p.normal.toFixed(2) : null, k: p?.dias || 0, m: ant.length ? Math.min(...ant) : null };
     }
-    if (html.includes('<!-- GERADO:HIST -->')) html = substituir(html, 'HIST', `<script>window.WR_HIST=${JSON.stringify(dados)};</script>`);
+    if (html.includes('<!-- GERADO:HIST -->')) html = substituir(html, 'HIST', `<script>window.WR_HIST=${JSON.stringify(dados)};window.WR_EXTRA=${JSON.stringify(Object.fromEntries(Object.entries(EXTRAS).filter(([k]) => k[0] === 'w').map(([k, e]) => [k.slice(1), { n: e.n, v: e.v, f: e.f }])))};</script>`);
   }
   // Atalhos por orçamento logo abaixo da resposta: as páginas "até R$X" são as que mais convertem (43% em /ate-150).
   const chips = geradas.filter(g => g.tipo === 'faixa').map(g => `<a href="${g.url}" style="flex:1;min-width:130px;background:#18191d;border:1px solid #2e2f35;border-radius:10px;padding:10px 12px;text-decoration:none;"><div style="color:#c8f135;font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:.5px;">Até R$${g.faixa}</div><div style="color:#7a7c84;font-size:11px;line-height:1.35;">${g.exato ? `${esc(g.melhor.marca)} por ${brl(g.melhor.preco)}` : 'Veja o que dá para comprar'}</div></a>`).join('');
@@ -1501,12 +1520,71 @@ ${cards}
     'pretreino-guia': ['Pré-treino', g => g.curto, 'Ranking com a composição de cada um'],
     'pretreino-marca': ['Pré-treino', g => g.curto, 'Preço e composição'],
   };
-  html = substituir(html, 'LINKS', `<div class="artigos-section">
-  <div class="section-title">COMPARE POR MARCA, PREÇO E MARCA VS MARCA</div>
-  <div class="artigos-grid">
-    ${geradas.filter(g => g.tipo !== 'creatina-marca' && g.tipo !== 'pretreino-marca').map(g => `<a href="${g.url}" class="artigo-card"><div class="artigo-tag">${info[g.tipo][0]}</div><div class="artigo-titulo">${esc(info[g.tipo][1](g))}</div><div class="artigo-desc">${info[g.tipo][2]}</div></a>`).join('\n    ')}
-  </div>
-</div>`);
+  // Menu lateral (esquerda) no lugar da grade de ~50 quadrados no fim da página. Os links continuam no HTML
+  // (Google segue igual); no celular abre pelo ☰ do topo, em tela larga fica fixo à esquerda.
+  // Eventos GA: abrir_menu e clique_menu (destino) para medir se o menu leva a mais páginas/cliques.
+  const lnk = (url, txt) => `<a href="${url}">${esc(txt)}</a>`;
+  const porTipo = (...tipos) => geradas.filter(g => tipos.includes(g.tipo)).map(g => lnk(g.url, info[g.tipo][1](g).replace(/^Melhor whey /, g.tipo === 'marca' ? '' : 'Melhor whey ')));
+  const ARTIGOS_WHEY = [
+    ['como-escolher-whey-proteina-custo-beneficio', 'Como escolher whey pelo custo real'],
+    ['como-ler-rotulo-whey-protein', 'Como ler o rótulo do whey'],
+    ['cuidado-whey-com-muito-carboidrato', 'Whey com muito carboidrato'],
+    ['laudo-whey-protein-como-verificar', 'Laudo de whey: como verificar'],
+    ['whey-importado-vs-nacional', 'Whey importado vs nacional'],
+  ].filter(([s]) => fs.existsSync(`artigos/${s}.html`));
+  const grupos = [
+    ['💰 Por orçamento', [...porTipo('faixa'), ...porTipo('mensal'), ...porTipo('kit')], true],
+    ['⭐ Guias rápidos', [...porTipo('guia'), ...porTipo('promo'), ...porTipo('kg'), ...porTipo('conceito')], true],
+    ['🏷️ Por marca', porTipo('marca')],
+    ['🍫 Por sabor', porTipo('sabor')],
+    ['⚖️ Marca vs marca', porTipo('vs')],
+    ['⚡ Creatina', [lnk('/creatina', 'Ranking de creatina'), ...porTipo('creatina-faixa')]],
+    ['🔥 Pré-treino', [lnk('/pre-treino', 'Ranking de pré-treino'), ...porTipo('pretreino-guia')]],
+    ['📖 Artigos', [...ARTIGOS_WHEY.map(([s, t]) => lnk(`/artigos/${s}`, t)), ...ARTIGOS_PT.map(([s, t]) => lnk(`/artigos/${s}`, t))]],
+    ['ℹ️ Sobre', [lnk('/metodologia', 'Como calculamos')]],
+  ].filter(([, l]) => l.length);
+  html = substituir(html, 'LINKS', `<div class="artigos-section" style="text-align:center;">
+  <button type="button" class="js-menu-abrir menu-rodape">☰ Ver todas as páginas: orçamento, marcas, comparativos e artigos</button>
+</div>
+<div class="menu-fundo" id="menu-fundo"></div>
+<aside class="menu-lat" id="menu-lat" aria-label="Páginas do site">
+  <div class="menu-topo"><span>Navegar</span><button type="button" class="js-menu-fechar" aria-label="Fechar menu">✕</button></div>
+  ${grupos.map(([t, l, aberto]) => `<details${aberto ? ' open' : ''}><summary>${t}</summary><div class="menu-links">${l.join('')}</div></details>`).join('\n  ')}
+</aside>
+<style>
+.menu-btn{background:none;border:1px solid var(--border);color:var(--text);border-radius:8px;width:38px;height:34px;font-size:18px;cursor:pointer;flex-shrink:0}
+.menu-btn:hover,.menu-rodape:hover{border-color:var(--accent)}
+.menu-rodape{background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:12px 16px;font:600 13px var(--font-body);cursor:pointer;width:100%;max-width:520px}
+.menu-lat{position:fixed;top:0;left:0;bottom:0;width:280px;max-width:85vw;background:var(--bg2);border-right:1px solid var(--border);z-index:300;overflow-y:auto;padding:0 0 24px;transform:translateX(-100%);transition:transform .2s ease}
+.menu-lat.aberto{transform:none}
+.menu-fundo{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:299;display:none}
+.menu-fundo.aberto{display:block}
+.menu-topo{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border);font-family:var(--font-display);font-size:18px;letter-spacing:1px;color:var(--accent);position:sticky;top:0;background:var(--bg2)}
+.menu-topo button{background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer}
+.menu-lat details{border-bottom:1px solid var(--border)}
+.menu-lat summary{padding:11px 16px;cursor:pointer;font-weight:600;font-size:13px;color:var(--text);list-style:none}
+.menu-lat summary::-webkit-details-marker{display:none}
+.menu-lat summary::after{content:'+';float:right;color:var(--muted)}
+.menu-lat details[open] summary::after{content:'–'}
+.menu-links{display:flex;flex-direction:column;padding:0 8px 10px}
+.menu-links a{color:var(--muted);text-decoration:none;font-size:13px;padding:6px 10px;border-radius:6px}
+.menu-links a:hover{background:var(--bg3);color:var(--accent)}
+@media (min-width:1400px){
+  .menu-lat{transform:none;top:52px;width:250px;z-index:50}
+  .menu-topo button,.menu-btn,.menu-fundo.aberto{display:none}
+  .menu-rodape{display:none}
+}
+</style>
+<script>
+(function(){var m=document.getElementById('menu-lat'),f=document.getElementById('menu-fundo');
+function ga(n,p){if(typeof gtag==='function')gtag('event',n,Object.assign({pagina:location.pathname},p||{}));}
+function abrir(o){m.classList.add('aberto');f.classList.add('aberto');ga('abrir_menu',{origem:o});}
+function fechar(){m.classList.remove('aberto');f.classList.remove('aberto');}
+document.addEventListener('click',function(e){var a=e.target.closest('.js-menu-abrir');if(a){abrir(a.dataset.origem||'rodape');return;}
+if(e.target.closest('.js-menu-fechar')||e.target===f){fechar();return;}
+var l=e.target.closest('.menu-links a');if(l)ga('clique_menu',{destino:l.getAttribute('href')});});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')fechar();});})();
+</script>`);
 
   html = substituir(html, 'LDJSON', ldScript([
     { '@type': 'WebSite', name: 'WheyRank', url: SITE + '/' },

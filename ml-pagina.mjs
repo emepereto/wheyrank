@@ -56,13 +56,31 @@ export async function precoPelaPagina(linkAfiliado, productId) {
 
   const preco = precoDoCard(achado);
   if (!preco) return { status: 'sem_preco_no_card' };
-  const rev = achado.components?.find(x => x.type === 'reviews')?.reviews;
+  const comp = t => achado.components?.find(x => x.type === t)?.[t];
   return {
     status: 'ok',
     preco,
     product_id: productId,
     item_id: achado.metadata?.id,
-    titulo: achado.components?.find(x => x.type === 'title')?.title?.text,
-    nota: typeof rev?.rating_average === 'number' ? Math.round(rev.rating_average * 10) / 10 : null,
+    titulo: comp('title')?.text,
+    ...avaliacao(comp('reviews'), comp('review_compacted')),
+    ...frete(comp('shipping_v2'), comp('shipping')),
   };
+}
+
+// Nota (0–5) e "+250mil vendidos". O ML trocou "reviews" por "review_compacted" (texto com {label}).
+function avaliacao(rev, compacto) {
+  if (typeof rev?.rating_average === 'number') return { nota: Math.round(rev.rating_average * 10) / 10, vendidos: null };
+  const labels = (compacto?.values || []).filter(v => v.type === 'label').map(v => v.label?.text || '');
+  const n = Number(labels.find(t => /^\d([.,]\d)?$/.test(t.trim()))?.replace(',', '.'));
+  const vend = labels.find(t => /vendid/i.test(t))?.replace(/^\s*\|\s*/, '').trim() || null;
+  return { nota: n >= 1 && n <= 5 ? n : null, vendidos: vend };
+}
+
+// Frete como o card mostra ("Frete grátis", "Chegará grátis amanhã", ícone Full...).
+function frete(v2, v1) {
+  const partes = Array.isArray(v2) ? v2 : v1 ? [v1] : [];
+  const txt = JSON.stringify(partes).toLowerCase();
+  if (!partes.length) return { frete_gratis: null, full: null };
+  return { frete_gratis: /gr[aá]tis/.test(txt), full: /full/.test(txt) };
 }

@@ -11,6 +11,15 @@ if (!SUPABASE_URL || !SUPABASE_KEY) { console.error('Defina SUPABASE_URL e SUPAB
 const H = { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' };
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 
+// Nota, "+250mil vendidos" e frete grátis, como o card do ML mostra. Fica no repositório (dados/extras.json)
+// em vez do Supabase para não precisar de coluna nova; o gerar.mjs lê e põe nas páginas.
+const ARQ_EXTRAS = 'dados/extras.json';
+const extras = fs.existsSync(ARQ_EXTRAS) ? JSON.parse(fs.readFileSync(ARQ_EXTRAS, 'utf8')) : {};
+const guardarExtras = (chave, r) => {
+  if (r.nota == null && r.vendidos == null && r.frete_gratis == null) return; // card sem esses dados: mantém o anterior
+  extras[chave] = { n: r.nota ?? null, v: r.vendidos ?? null, f: r.frete_gratis ?? null, t: new Date().toISOString().slice(0, 16) };
+};
+
 async function supa(caminho, opts = {}) {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/${caminho}`, { ...opts, headers: { ...H, ...(opts.headers || {}) } });
   if (!r.ok) throw new Error(`Supabase ${r.status} em ${caminho}: ${(await r.text()).slice(0, 200)}`);
@@ -58,6 +67,7 @@ for (const w of wheys) {
       console.log(`?? ${label}: R$${r.preco} vs R$${ant.preco} — ignorado`);
     } else {
       await salvarPreco(w, r);
+      guardarExtras('w' + w.id, r);
       ok++;
       console.log(`OK ${label}: R$${r.preco.toFixed(2)}`);
     }
@@ -93,6 +103,7 @@ for (const c of creatinas) {
       if (r.nota) patch.nota = r.nota;
       if (r.product_id && r.product_id !== c.ml_item_id) patch.ml_item_id = r.product_id;
       await supa(`creatinas?id=eq.${c.id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+      guardarExtras('c' + c.id, r);
       okCr++;
       console.log(`OK ${label}: R$${r.preco.toFixed(2)}`);
     }
@@ -125,6 +136,7 @@ for (const p of pretreinos) {
       if (r.nota) patch.nota = r.nota;
       if (r.product_id && r.product_id !== p.ml_item_id) patch.ml_item_id = r.product_id;
       await supa(`pretreinos?id=eq.${p.id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+      guardarExtras('p' + p.id, r);
       okPt++;
       console.log(`OK ${label}: R$${r.preco.toFixed(2)}`);
     }
@@ -135,6 +147,9 @@ for (const p of pretreinos) {
   }
   await dormir(1500);
 }
+
+fs.mkdirSync('dados', { recursive: true });
+fs.writeFileSync(ARQ_EXTRAS, '{\n' + Object.keys(extras).sort().map(k => `  ${JSON.stringify(k)}: ${JSON.stringify(extras[k])}`).join(',\n') + '\n}\n');
 
 // Diagnóstico: tipo da chave usada (nunca a chave em si)
 let tipoChave = 'desconhecido';
