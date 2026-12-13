@@ -276,6 +276,9 @@ const webPageLD = (url, nome, quando) => ({
 // ── Template de página gerada ──────────────────────────────
 const CSS = fs.readFileSync('artigos/como-escolher-whey-proteina-custo-beneficio.html', 'utf8').match(/<style>([\s\S]*?)<\/style>/)[1] + `
 h3 { font-size: 15px; color: var(--text); margin: 18px 0 6px; }
+.cat-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.cat-tab { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg2); color: var(--text); text-decoration: none; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.cat-tab:hover, .cat-tab.ativo { border-color: var(--accent); }
 .tabela-wrap { overflow-x: auto; margin: 16px 0 6px; }
 .tabela { width: 100%; border-collapse: collapse; font-size: 13px; }
 .tabela th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--border); }
@@ -330,10 +333,11 @@ ${ldScript([webPageLD(url, titulo, dataMod), ...ld])}
 ${corpo}
   <div class="cta-box">
     <h3>Compare com todas as marcas</h3>
-    <p>O ranking completo calcula o custo real de cada whey para a sua meta de proteína.</p>
-    <a href="/" class="cta-btn">Ver ranking completo →</a>
+    <p>${{ '/creatina': 'O ranking completo compara o preço por grama de todas as creatinas monohidratadas puras.', '/pre-treino': 'O ranking completo compara o preço por dose e o que vem em cada dose de todos os pré-treinos.', '/omega-3': 'O ranking completo compara o custo real de EPA+DHA de todos os ômegas 3.', '/vitamina-d': 'O ranking completo compara o custo por UI de todas as vitaminas D, com a K2 de cada uma.' }[url.match(/^\/[^/]+/)?.[0]] || 'O ranking completo calcula o custo real de cada whey para a sua meta de proteína.'}</p>
+    <a href="${['/creatina', '/pre-treino', '/omega-3', '/vitamina-d'].find(c => url.startsWith(c + '/')) || '/'}" class="cta-btn">Ver ranking completo →</a>
   </div>
 </div>
+<div style="margin:28px 0 0;"><div style="font-size:11px;color:#7a7c84;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">Outros rankings</div>${CAT_TABS(url === '/' ? 'whey' : '')}</div>
 <footer><p>Links de afiliado: ao comprar, você apoia o site sem pagar nada a mais.</p><a href="/">← Voltar ao WheyRank</a> · <a href="/metodologia">Como calculamos</a></footer>
 ${SCRIPT_GA}
 </body>
@@ -467,7 +471,7 @@ for (const m of marcas) {
     url,
     html: pagina({
       url, tag: 'Ranking por marca',
-      titulo: `Whey ${m} é bom? Preço e custo-benefício (${MesAno})`,
+      titulo: `Whey ${m} é bom? Preço e custo-benefício (${MesCurto})`,
       descricao: `Compare os wheys ${m}: preço atualizado no Mercado Livre, % de proteína e custo real por grama. Melhor opção hoje: ${nomeProd(melhor)} a ${brl(melhor.preco)}.`,
       h1: `Whey <em>${esc(m)}</em>: qual vale mais a pena?`,
       corpo: `  ${respostaRapida(lista, `Qual o whey ${esc(m)} com melhor custo-benefício?`)}
@@ -519,7 +523,7 @@ for (const FAIXA of FAIXAS) {
       url, tag: 'Faixa de preço',
       titulo: puros.length
         ? `Melhor whey até R$${FAIXA} hoje: ${puros[0].marca} por ${brl(puros[0].preco)} (${MesCurto})`
-        : `Melhor whey até R$${FAIXA} (${MesAno}): ranking custo-benefício`,
+        : `Melhor whey até R$${FAIXA} (${MesCurto}): ranking custo-benefício`,
       descricao: puros.length
         ? `Hoje o melhor whey até R$${FAIXA} é o ${nomeProd(puros[0])} (${brl(puros[0].preco)}). ${lista.length} wheys ranqueados pelo custo real por grama de proteína, preços do Mercado Livre de ${dataBR(ultimaColeta)}.`
         : `Existe whey bom até R$${FAIXA}? Veja o que custa até R$${FAIXA} hoje e o whey 100% mais barato logo acima (${nomeProd(melhor)}, ${brl(melhor.preco)}). Preços do Mercado Livre de ${dataBR(ultimaColeta)}.`,
@@ -553,7 +557,7 @@ const puros = frescos.filter(ehWhey);
     url,
     html: pagina({
       url, tag: 'Guia rápido',
-      titulo: `Melhor whey custo-benefício (${MesAno}): ${a.marca} lidera hoje`,
+      titulo: `Melhor whey custo-benefício (${MesCurto}): ${a.marca} lidera hoje`,
       descricao: `O melhor whey custo-benefício hoje é o ${nomeProd(a)}: ${brl(a.preco)}, ${brl(a.custo)} por ${META}g de proteína. Top 15 pelo custo real de proteína, preços do Mercado Livre de ${dataBR(ultimaColeta)}.`,
       h1: `Melhor whey <em>custo-benefício</em>`,
       corpo: `  ${respostaRapida(puros, 'Qual o melhor whey custo-benefício?')}
@@ -590,7 +594,7 @@ const puros = frescos.filter(ehWhey);
     url,
     html: pagina({
       url, tag: 'Guia rápido',
-      titulo: `Melhor whey para iniciantes (${MesAno}): qual comprar primeiro`,
+      titulo: `Melhor whey para iniciantes (${MesCurto}): qual comprar primeiro`,
       descricao: `Qual whey comprar para começar? Hoje o melhor custo-benefício é o ${nomeProd(a)} (${brl(a.preco)}). Escolhas por objetivo, quanto tomar e concentrado x isolado, com preços do Mercado Livre.`,
       h1: `Melhor whey para <em>iniciantes</em>`,
       corpo: `  ${respostaRapida(puros, 'Qual o melhor whey para quem está começando?')}
@@ -632,7 +636,7 @@ const puros = frescos.filter(ehWhey);
       url,
       html: pagina({
         url, tag: 'Pote grande',
-        titulo: `Melhor whey 1kg (${MesAno}): ranking custo-benefício`,
+        titulo: `Melhor whey 1kg (${MesCurto}): ranking custo-benefício`,
         descricao: `Hoje o melhor whey de 1kg é o ${nomeProd(lista[0])} (${brl(lista[0].preco)}). Potes de 1kg ranqueados pelo custo real por grama de proteína, preços do Mercado Livre.`,
         h1: `Melhor whey de <em>1kg</em>`,
         corpo: `  ${respostaRapida(lista, 'Qual o melhor whey de 1kg?')}
@@ -756,7 +760,7 @@ ${linhas.join('\n')}
       url,
       html: pagina({
         url, tag: 'Por sabor',
-        titulo: `Melhor whey sabor ${s} custo-benefício (${MesAno})`,
+        titulo: `Melhor whey sabor ${s} custo-benefício (${MesCurto})`,
         descricao: `Hoje o melhor whey sabor ${s} é o ${nomeProd(lista[0])} (${brl(lista[0].preco)}). ${lista.length} wheys sabor ${s} ranqueados pelo custo real por grama de proteína.`,
         h1: `Melhor whey sabor <em>${esc(s)}</em>`,
         corpo: `  ${respostaRapida(lista, `Qual o melhor whey sabor ${esc(s)}?`)}
@@ -809,7 +813,7 @@ if (creatinas.length) {
     url,
     html: pagina({
       url, tag: 'Whey + creatina',
-      titulo: `Melhor kit whey e creatina custo-benefício (${MesAno})`,
+      titulo: `Melhor kit whey e creatina custo-benefício (${MesCurto})`,
       descricao: `Melhor combinação de whey e creatina por orçamento, com preços do Mercado Livre de hoje. Até R$${ORC[0]}: ${nomeProd(k0.w)} + ${nomeCr(k0.c)} por ${brl(k0.total)}.`,
       h1: `Kit <em>whey + creatina</em>: o melhor por orçamento`,
       corpo: `  ${blocoRR({ data: dataBR(ultimaColeta), link: k0.w.link_ml, nome: nomeProd(k0.w), marca: k0.w.marca,
@@ -897,7 +901,7 @@ ${frescos.slice(0, 15).map((w, i) => `<tr><td class="pos">${i + 1}º</td><td><st
     url,
     html: pagina({
       url, tag: 'Como comparar',
-      titulo: `Quanto custa 1g de proteína no whey? Ranking por preço por grama (${MesAno})`,
+      titulo: `Quanto custa 1g de proteína no whey? Ranking por preço por grama (${MesCurto})`,
       descricao: `Hoje o grama de proteína no whey custa de ${brl(g(l))} a ${brl(g(caro))}. Veja o cálculo e o ranking dos wheys pelo preço por grama de proteína, com preços do Mercado Livre.`,
       h1: `Quanto custa <em>1g de proteína</em> no whey?`,
       corpo: `  ${blocoRR({ data: dataBR(ultimaColeta), link: l.link_ml, nome: nomeProd(l), marca: l.marca,
@@ -940,7 +944,7 @@ ${c.link_ml ? `<a href="${esc(c.link_ml)}" target="_blank" rel="noopener sponsor
   }).join('\n');
   const restantes = Math.max(0, creatinas.length - POR_PAG);
   const c1 = creatinas[0];
-  const titulo = `Melhor Creatina Custo-Benefício (${MesAno}): Ranking por Preço`;
+  const titulo = `Melhor Creatina Custo-Benefício (${MesCurto}): Ranking por Preço`;
   const descricao = `Ranking de ${creatinas.length} creatinas monohidratadas pelo preço por dose, com preços atualizados do Mercado Livre. Hoje lidera: ${nomeCr(c1)} a ${brl(c1.dose3)} por dose.`;
   return `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -1062,7 +1066,7 @@ if (creatinas.length >= 3) {
       url: u, arquivo: `creatina/${slug(m)}.html`,
       html: pagina({
         url: u, tag: 'Creatina por marca', dataMod: ultimaCr,
-        titulo: `Creatina ${m}: Preço e Vale a Pena? (${MesAno})`,
+        titulo: `Creatina ${m}: Preço e Vale a Pena? (${MesCurto})`,
         descricao: `Creatina ${m}: preço atualizado no Mercado Livre, custo por dose e posição no ranking de creatina custo-benefício (${pos}º de ${creatinas.length}).`,
         h1: `Creatina <em>${esc(m)}</em> vale a pena?`,
         corpo: `  <p>A <strong>${esc(nomeCr(melhor))}</strong> está em <strong>${pos}º lugar</strong> no ranking de creatina por preço por grama, entre ${creatinas.length} creatinas monohidratadas puras.</p>
@@ -1093,7 +1097,7 @@ if (creatinas.length >= 3) {
       url: u, arquivo: `creatina/ate-${FAIXA_CR}-reais.html`,
       html: pagina({
         url: u, tag: 'Creatina · faixa de preço', dataMod: ultimaCr,
-        titulo: `Melhor creatina até R$${FAIXA_CR} (${MesAno}): ranking por preço`,
+        titulo: `Melhor creatina até R$${FAIXA_CR} (${MesCurto}): ranking por preço`,
         descricao: `Hoje a melhor creatina até R$${FAIXA_CR} é a ${nomeCr(ate[0])} (${brl(ate[0].preco)}). ${ate.length} creatinas monohidratadas puras ranqueadas pelo preço por dose, preços do Mercado Livre.`,
         h1: `Melhor creatina <em>até R$${FAIXA_CR}</em>`,
         corpo: `  ${respostaRapidaCr(ate, `Qual a melhor creatina até R$${FAIXA_CR}?`)}
@@ -1249,7 +1253,7 @@ ${btnPt(p, 'Mercado Livre →', { pos, local: 'ranking' })}</div></div>`;
   }).join('\n');
   const restantes = Math.max(0, pretreinos.length - POR_PAG);
   const p1 = pretreinos[0];
-  const titulo = `Melhor Pré-Treino Custo-Benefício (${MesAno}): Preço por Dose e Composição`;
+  const titulo = `Melhor Pré-Treino Custo-Benefício (${MesCurto}): Preço por Dose e Composição`;
   const descricao = `${pretreinos.length} pré-treinos do Mercado Livre comparados pelo preço por dose, com cafeína, beta-alanina, creatina e citrulina de cada um. Hoje o melhor custo-benefício: ${nomePt(p1)}, ${brl(p1.porDose)} por dose.`;
   return `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -1415,7 +1419,7 @@ if (pretreinos.length >= 5) {
       arquivo: `pre-treino/${G.slug}.html`,
       html: pagina({
         url: u, tag: 'Pré-treino', dataMod: ultimaPt,
-        titulo: `${G.curto} (${MesAno}): preço por dose e composição`,
+        titulo: `${G.curto} (${MesCurto}): preço por dose e composição`,
         descricao: `${G.curto}: ${lista.length} opções do Mercado Livre pelo preço por dose, com cafeína, beta-alanina e creatina de cada um. Hoje lidera: ${nomePt(lista[0])} (${brl(lista[0].porDose)} por dose).`,
         h1: G.h1,
         corpo: `  ${respostaRapidaPt(lista, `Qual o melhor ${G.curto.toLowerCase().replace(' (cafeína)', '')}?`)}
@@ -1446,7 +1450,7 @@ if (pretreinos.length >= 5) {
       arquivo: `pre-treino/${slug(m)}.html`,
       html: pagina({
         url: u, tag: 'Pré-treino por marca', dataMod: ultimaPt,
-        titulo: `Pré-treino ${m}: preço por dose e composição (${MesAno})`,
+        titulo: `Pré-treino ${m}: preço por dose e composição (${MesCurto})`,
         descricao: `Pré-treino ${m} (${lista.map(p => p.nome).join(', ')}): preço no Mercado Livre, custo por dose, cafeína, beta-alanina e creatina por dose. ${pos}º de ${pretreinos.length} no ranking.`,
         h1: `Pré-treino <em>${esc(m)}</em> vale a pena?`,
         corpo: `  <p>O <strong>${esc(nomePt(melhor))}</strong> está em <strong>${pos}º lugar</strong> no ranking de pré-treino por preço por dose, entre ${pretreinos.length} pré-treinos com rótulo conferido. Por dose: ${resumoPt(melhor)}.</p>
@@ -1801,7 +1805,7 @@ function paginasSup(C, guias, principal) {
       arquivo: `${C.dir}/${G.slug}.html`,
       html: pagina({
         url: u, tag: nomeCurto, dataMod: C.ultima,
-        titulo: `${G.curto} (${MesAno}): ranking por custo real`,
+        titulo: `${G.curto} (${MesCurto}): ranking por custo real`,
         descricao: `${G.curto}: ${lista.length} opções do Mercado Livre pelo custo real. Hoje lidera: ${C.nome(lista[0])} (${brl(lista[0].mes)} por mês).`,
         h1: G.h1,
         corpo: `  ${rrSup(C, lista, `Qual o melhor ${G.curto.charAt(0).toLowerCase() + G.curto.slice(1)}?`)}
@@ -1829,7 +1833,7 @@ function paginasSup(C, guias, principal) {
       arquivo: `${C.dir}/${slug(m)}.html`,
       html: pagina({
         url: u, tag: `${nomeCurto} por marca`, dataMod: C.ultima,
-        titulo: `${nomeCurto} ${m}: preço e custo real (${MesAno})`,
+        titulo: `${nomeCurto} ${m}: preço e custo real (${MesCurto})`,
         descricao: `${nomeCurto} ${m}: preço no Mercado Livre e custo por mês de cada versão. ${pos}º de ${C.lista.length} no ranking.`,
         h1: `${nomeCurto} <em>${esc(m)}</em> vale a pena?`,
         corpo: `  <p>O <strong>${esc(C.nome(melhor))}</strong> está em <strong>${pos}º lugar</strong> no ranking de ${C.singular} pelo custo real, entre ${C.lista.length} opções com ficha conferida. ${C.resumo(melhor)}.</p>
@@ -1866,7 +1870,7 @@ if (omegas.length >= 5) {
       intro: 'Potes de ômega 3 até R$80 no Mercado Livre, ordenados pelo custo real de EPA+DHA. Pote barato nem sempre é dose barata.' },
   ], {
     curto: 'Melhor ômega 3 custo-benefício',
-    titulo: `Melhor Ômega 3 Custo-Benefício (${MesAno}): Custo por Grama de EPA+DHA`,
+    titulo: `Melhor Ômega 3 Custo-Benefício (${MesCurto}): Custo por Grama de EPA+DHA`,
     descricao: `${omegas.length} ômegas 3 do Mercado Livre comparados pelo custo real de EPA+DHA. Hoje o melhor custo-benefício: ${OM.nome(o1)}, ${brl(o1.mes)} por mês com 1g por dia.`,
     h1: 'Qual ômega 3 sai <em>mais barato de verdade?</em>',
     hero: 'Comparamos o custo do que importa, EPA + DHA, e não o "1000mg" do rótulo. Preços do Mercado Livre, atualizados automaticamente.',
@@ -1896,7 +1900,7 @@ if (vitdDia.length >= 5) {
       intro: 'Só vitamina D3, sem K2 nem outros nutrientes, ordenada pelo custo por mês tomando 2.000 UI por dia.' },
   ], {
     curto: 'Melhor vitamina D custo-benefício',
-    titulo: `Melhor Vitamina D Custo-Benefício (${MesAno}): Custo por UI e K2`,
+    titulo: `Melhor Vitamina D Custo-Benefício (${MesCurto}): Custo por UI e K2`,
     descricao: `${vitdDia.length} vitaminas D do Mercado Livre comparadas pelo custo por UI, com K2 em destaque. Hoje a mais barata: ${VD.nome(d1)}, ${brl(d1.mes)} por mês com 2.000 UI por dia.`,
     h1: 'Qual vitamina D sai <em>mais barata por UI?</em>',
     hero: 'Custo por mês tomando 2.000 UI por dia, com a vitamina K2 (MK-7) de cada uma. Preços do Mercado Livre, atualizados automaticamente.',
@@ -2275,7 +2279,7 @@ ${urls.map(u => `  <url><loc>${SITE}${u.loc}</loc><lastmod>${hojeISO}</lastmod><
     : `- Melhor whey até R$${g.faixa}: nenhum whey com mais de 50% de proteína custa até R$${g.faixa} hoje; o mais barato logo acima é ${nomeProd(g.melhor)}, ${brl(g.melhor.preco)} — ${SITE}${g.url}`).join('\n');
   fs.writeFileSync('llms.txt', `# WheyRank
 
-> Ranking de whey protein, creatina e pré-treino vendidos no Mercado Livre, ordenado pelo custo real por grama de proteína (não pelo preço do pote). Preços coletados automaticamente várias vezes por dia. Entram wheys de proteína do soro do leite (sem soja), de marcas conhecidas, com ficha técnica conferida; os com menos de 50% de proteína são marcados como "muito carboidrato" e nunca recomendados. Creatinas: só 100% monohidratada. Pré-treinos: ranking por preço por dose, com cafeína, beta-alanina, creatina e citrulina por dose conferidas no rótulo; citrulina em quantidade simbólica é sinalizada.
+> Ranking de whey protein, creatina, pré-treino, ômega 3 e vitamina D vendidos no Mercado Livre, ordenado pelo custo real por grama de proteína (não pelo preço do pote). Preços coletados automaticamente várias vezes por dia. Entram wheys de proteína do soro do leite (sem soja), de marcas conhecidas, com ficha técnica conferida; os com menos de 50% de proteína são marcados como "muito carboidrato" e nunca recomendados. Creatinas: só 100% monohidratada. Pré-treinos: ranking por preço por dose, com cafeína, beta-alanina, creatina e citrulina por dose conferidas no rótulo; citrulina em quantidade simbólica é sinalizada. Ômega 3: custo por grama de EPA+DHA (não o "1000mg" de óleo de peixe do rótulo), com concentração por cápsula, forma TG e selos IFOS/MEG-3. Vitamina D: custo por UI (como custo por mês com 2.000 UI/dia), com a vitamina K2 MK-7 de cada uma; doses acima de 4.000 UI ficam fora do ranking.
 
 Atualizado em ${dataBR(ultimaColeta)}. Custo para ${META}g de proteína = preço do pote ÷ nº de doses × (${META}g ÷ proteína por dose).
 
@@ -2285,6 +2289,10 @@ Atualizado em ${dataBR(ultimaColeta)}. Custo para ${META}g de proteína = preço
 ${faixasTxt}
 ${c1 ? `- Creatina com melhor custo-benefício: ${nomeCr(c1)}, ${brl(c1.preco)}, ${brl(c1.dose3)} por dose de 3g — ${SITE}/creatina` : ''}
 ${pretreinos.length >= 5 ? (() => { const r = pretreinos.find(p => p.eficazes >= 2) || pretreinos[0]; return `- Pré-treino com melhor custo-benefício: ${nomePt(r)}, ${brl(r.preco)}, ${brl(r.porDose)} por dose (${resumoPt(r)}) — ${SITE}/pre-treino`; })() : ''}
+${omegas.length >= 5 ? `- Ômega 3 com melhor custo-benefício: ${OM.nome(omegas[0])}, ${brl(omegas[0].preco)}, ${brl(omegas[0].mes)} por mês com 1g de EPA+DHA por dia (${OM.resumo(omegas[0])}) — ${SITE}/omega-3
+- Ômega 3 mais barato por grama de EPA+DHA: ${OM.nome(porPrecoSup(omegas)[0])}, ${brl(porPrecoSup(omegas)[0].mes)} por mês — ${SITE}/omega-3` : ''}
+${vitdDia.length >= 5 ? `- Vitamina D mais barata por UI: ${VD.nome(porPrecoSup(vitdDia)[0])}, ${brl(porPrecoSup(vitdDia)[0].mes)} por mês com 2.000 UI/dia — ${SITE}/vitamina-d
+- Vitamina D com K2 de melhor custo-benefício: ${VD.nome(vitdDia[0])}, ${brl(vitdDia[0].preco)}, ${brl(vitdDia[0].mes)} por mês (${VD.resumo(vitdDia[0])}) — ${SITE}/vitamina-d/com-k2` : ''}
 
 ## Rankings
 - [Ranking geral de whey](${SITE}/)
@@ -2299,11 +2307,17 @@ ${porTipo('creatina')}
 ${porTipo('creatina-faixa')}
 ${porTipo('pretreino')}
 ${porTipo('pretreino-guia')}
+${porTipo('omega')}
+${porTipo('omega-guia')}
+${porTipo('vitd')}
+${porTipo('vitd-guia')}
 
 ## Por marca
 ${porTipo('marca')}
 ${porTipo('creatina-marca')}
 ${porTipo('pretreino-marca')}
+${porTipo('omega-marca')}
+${porTipo('vitd-marca')}
 
 ## Comparativos
 ${porTipo('vs')}

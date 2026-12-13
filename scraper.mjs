@@ -10,6 +10,8 @@ const SUPABASE_KEY = process.env.SUPABASE_KEY;
 if (!SUPABASE_URL || !SUPABASE_KEY) { console.error('Defina SUPABASE_URL e SUPABASE_KEY'); process.exit(1); }
 const H = { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' };
 const dormir = ms => new Promise(r => setTimeout(r, ms));
+// Preço salvo com mais de 3 dias: a trava de "variação suspeita" deixa de valer (senão uma queda real de preço fica bloqueada para sempre)
+const velho = d => !d || (Date.now() - new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(d) ? d : d + "Z")) / 864e5 > 3;
 
 // Nota, "+250mil vendidos" e frete grátis, como o card do ML mostra. Fica no repositório (dados/extras.json)
 // em vez do Supabase para não precisar de coluna nova; o gerar.mjs lê e põe nas páginas.
@@ -68,7 +70,7 @@ for (const w of wheys) {
   if (r.status === 'ok') {
     const ant = await ultimoPreco(w.id);
     const ratio = ant ? r.preco / Number(ant.preco) : 1;
-    if (ratio < 0.6 || ratio > 1.7) {
+    if ((ratio < 0.6 || ratio > 1.7) && !velho(ant.coletado_em)) {
       // Variação absurda: provavelmente o link caiu num kit/outro tamanho. Não salva, só avisa.
       suspeitos.push(`${label}: R$${r.preco} (antes R$${ant.preco}) — "${r.titulo}"`);
       console.log(`?? ${label}: R$${r.preco} vs R$${ant.preco} — ignorado`);
@@ -94,7 +96,7 @@ for (const w of wheys) {
 }
 
 // ── Creatinas (tabela própria, preço gravado direto na linha) ──
-const creatinas = (await supa('creatinas?select=id,nome,marca,peso_g,ml_item_id,link_ml,preco_atual&ativo=eq.true&order=id'))
+const creatinas = (await supa('creatinas?select=id,nome,marca,peso_g,ml_item_id,link_ml,preco_atual,preco_atualizado_em&ativo=eq.true&order=id'))
   .filter(c => c.link_ml);
 let okCr = 0;
 for (const c of creatinas) {
@@ -104,7 +106,7 @@ for (const c of creatinas) {
   catch (e) { r = { status: 'erro_rede: ' + e.message }; }
   if (r.status === 'ok') {
     const ratio = c.preco_atual ? r.preco / Number(c.preco_atual) : 1;
-    if (ratio < 0.6 || ratio > 1.7) {
+    if ((ratio < 0.6 || ratio > 1.7) && !velho(c.preco_atualizado_em)) {
       suspeitos.push(`${label}: R$${r.preco} (antes R$${c.preco_atual}) — "${r.titulo}"`);
     } else {
       const patch = { preco_atual: r.preco, preco_atualizado_em: new Date().toISOString(), disponivel: true };
@@ -127,7 +129,7 @@ for (const c of creatinas) {
 // ── Pré-treinos (mesmo esquema das creatinas: preço gravado direto na linha) ──
 let pretreinos = [];
 try {
-  pretreinos = (await supa('pretreinos?select=id,nome,marca,peso_g,ml_item_id,link_ml,preco_atual&ativo=eq.true&order=id'))
+  pretreinos = (await supa('pretreinos?select=id,nome,marca,peso_g,ml_item_id,link_ml,preco_atual,preco_atualizado_em&ativo=eq.true&order=id'))
     .filter(p => p.link_ml);
 } catch (e) { console.log('Tabela pretreinos indisponível (ignorado):', e.message); }
 let okPt = 0;
@@ -138,7 +140,7 @@ for (const p of pretreinos) {
   catch (e) { r = { status: 'erro_rede: ' + e.message }; }
   if (r.status === 'ok') {
     const ratio = p.preco_atual ? r.preco / Number(p.preco_atual) : 1;
-    if (ratio < 0.6 || ratio > 1.7) {
+    if ((ratio < 0.6 || ratio > 1.7) && !velho(p.preco_atualizado_em)) {
       suspeitos.push(`${label}: R$${r.preco} (antes R$${p.preco_atual}) — "${r.titulo}"`);
     } else {
       const patch = { preco_atual: r.preco, preco_atualizado_em: new Date().toISOString(), disponivel: true };
@@ -162,7 +164,7 @@ for (const p of pretreinos) {
 let okJs = 0, totalJs = 0;
 for (const [tabela, pref, cat] of [['omegas', 'o', 'Ômega 3'], ['vitaminas_d', 'd', 'Vitamina D']]) {
   let lista = [];
-  try { lista = (await supa(`${tabela}?select=id,nome,marca,ml_item_id,link_ml,preco_atual&ativo=eq.true&order=id`)).filter(p => p.link_ml); }
+  try { lista = (await supa(`${tabela}?select=id,nome,marca,ml_item_id,link_ml,preco_atual,preco_atualizado_em&ativo=eq.true&order=id`)).filter(p => p.link_ml); }
   catch (e) { console.log(`Tabela ${tabela} indisponível (ignorado):`, e.message); }
   for (const p of lista) {
     totalJs++;
@@ -172,7 +174,7 @@ for (const [tabela, pref, cat] of [['omegas', 'o', 'Ômega 3'], ['vitaminas_d', 
     catch (e) { r = { status: 'erro_rede: ' + e.message }; }
     if (r.status === 'ok') {
       const ratio = p.preco_atual ? r.preco / Number(p.preco_atual) : 1;
-      if (ratio < 0.6 || ratio > 1.7) suspeitos.push(`${label}: R$${r.preco} (antes R$${p.preco_atual}) — "${r.titulo}"`);
+      if ((ratio < 0.6 || ratio > 1.7) && !velho(p.preco_atualizado_em)) suspeitos.push(`${label}: R$${r.preco} (antes R$${p.preco_atual}) — "${r.titulo}"`);
       else {
         const patch = { preco_atual: r.preco, preco_atualizado_em: new Date().toISOString(), disponivel: true };
         if (r.nota) patch.nota = r.nota;
