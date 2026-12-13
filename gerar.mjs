@@ -128,12 +128,49 @@ const barraAcoes = txt => `<div class="acoes-wr" style="display:flex;gap:8px;fle
 </div>
 ${SCRIPT_ACOES}`;
 
+// Tabelas de ranking: no celular cada linha vira um card (o botão "Comprar" ficava escondido à direita,
+// só aparecia arrastando a tabela). Mostra ${MAX_LINHAS} linhas; o resto fica no HTML (Google lê) atrás do "ver mais".
+const MAX_LINHAS = 10;
+const CSS_RK = `
+@media (max-width:640px){
+.tabela.rk thead{display:none}
+.tabela.rk,.tabela.rk tbody{display:block;width:100%}
+.tabela.rk tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:12px 0;border-bottom:1px solid #2e2f35}
+.tabela.rk td{display:block;border:0;padding:0;font-size:12px}
+.tabela.rk td.pos{width:30px;align-self:flex-start}
+.tabela.rk td.prod{flex:1 1 calc(100% - 50px);min-width:0}
+.tabela.rk td[data-l]:not([data-l=""])::before{content:attr(data-l) " ";display:block;font-size:9px;text-transform:uppercase;letter-spacing:.4px;color:#7a7c84}
+.tabela.rk td.acao{flex:1 1 100%;margin-top:4px}
+.tabela.rk td.acao .btn-ml{display:block;text-align:center;font-size:13px;padding:10px 12px}
+.tabela-wrap{overflow-x:visible}
+}
+.tabela.rk tr.rk-mais{display:none}
+.rk-ver-mais{width:100%;padding:11px;background:transparent;border:1px solid #2e2f35;border-radius:10px;color:#9a9ca4;font:600 13px 'DM Sans',sans-serif;cursor:pointer;margin:6px 0}
+.rk-ver-mais:hover{border-color:#c8f135;color:#c8f135}`;
+function rk(html) {
+  const ths = [...html.match(/<thead>[\s\S]*?<\/thead>/)[0].matchAll(/<th>(.*?)<\/th>/g)].map(m => m[1]);
+  let n = 0;
+  html = html.replace('class="tabela"', 'class="tabela rk"').replace(/<tbody>([\s\S]*?)<\/tbody>/, (_, corpo) => '<tbody>' + corpo.replace(/<tr>([\s\S]*?)<\/tr>/g, (__, linha) => {
+    let i = 0;
+    const cel = linha.replace(/<td( class="[^"]*")?>/g, (m, cls) => {
+      const th = ths[i++] ?? '', classe = (cls || '').match(/class="([^"]*)"/)?.[1] || '';
+      const tipo = th === '#' ? 'pos' : i - 1 === (ths[0] === '#' ? 1 : 0) ? 'prod' : th === '' ? 'acao' : '';
+      const c = [classe, tipo].filter(Boolean).join(' ');
+      return `<td${c ? ` class="${c}"` : ''} data-l="${tipo ? '' : th}">`;
+    });
+    return `<tr${n++ >= MAX_LINHAS ? ' class="rk-mais"' : ''}>${cel}</tr>`;
+  }) + '</tbody>');
+  const extra = n - MAX_LINHAS;
+  if (extra > 0) html = html.replace('</table></div>', `</table></div>\n<button type="button" class="rk-ver-mais" onclick="var w=this.previousElementSibling;[].forEach.call(w.querySelectorAll('.rk-mais'),function(r){r.classList.remove('rk-mais')});if(typeof gtag==='function')gtag('event','ver_mais_tabela',{pagina:location.pathname});this.remove()">Ver mais ${extra} ${extra === 1 ? 'opção' : 'opções'}</button>`);
+  return html;
+}
+
 function tabela(lista, { mostrarPos = true } = {}) {
-  return `<div class="tabela-wrap"><table class="tabela">
+  return rk(`<div class="tabela-wrap"><table class="tabela">
 <thead><tr>${mostrarPos ? '<th>#</th>' : ''}<th>Produto</th><th>Pote</th><th>Proteína</th><th>Custo p/ ${META}g prot</th><th></th></tr></thead>
 <tbody>
 ${lista.map((w, i) => `<tr>${mostrarPos ? `<td class="pos">${i + 1}º</td>` : ''}<td><strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${w.prot_por_dose}g prot/dose de ${w.dose_g}g</small>${selos('w' + w.id, w.nota) ? '<br>' + selos('w' + w.id, w.nota) : ''}<br>${sparkW(w)}</td><td>${brl(w.preco)}</td><td>${w.perc}%${w.perc < 50 ? " ⚠ muito carboidrato" : ""}</td><td class="custo">${brl(w.custo)}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
-</tbody></table></div>
+</tbody></table></div>`) + `
 <p class="nota-tab">Preços do Mercado Livre coletados em ${dataBR(ultimaColeta)}; podem variar. Custo = preço do pote ÷ nº de doses × (${META}g ÷ proteína por dose).</p>`;
 }
 
@@ -230,7 +267,7 @@ h3 { font-size: 15px; color: var(--text); margin: 18px 0 6px; }
 .nota-tab { font-size: 11px; }
 .links-rel { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .links-rel a { font-size: 12px; color: var(--text); background: var(--bg2); border: 1px solid var(--border); border-radius: 20px; padding: 4px 12px; text-decoration: none; }
-.links-rel a:hover { border-color: var(--accent); }`;
+.links-rel a:hover { border-color: var(--accent); }` + CSS_RK;
 
 function pagina({ url, titulo, descricao, tag, h1, corpo, ld, dataMod = ultimaColeta, acoes = true }) {
   // Páginas sem Resposta rápida (marcas de creatina/pré-treino) também ganham os botões WhatsApp/lembrete
@@ -311,11 +348,11 @@ function respostaRapidaCr(lista, pergunta) {
 }
 
 function tabelaCr(lista) {
-  return `<div class="tabela-wrap"><table class="tabela">
+  return rk(`<div class="tabela-wrap"><table class="tabela">
 <thead><tr><th>#</th><th>Creatina</th><th>Pote</th><th>Por dose de 3g</th><th>R$/100g</th><th></th></tr></thead>
 <tbody>
 ${lista.map((c, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomeCr(c))}</strong><br><small>~${c.doses} doses de 3g · monohidratada pura</small><br>${sparkC(c)}</td><td>${brl(c.preco)}</td><td class="custo">${brl(c.dose3)}</td><td>${brl(c.porGrama * 100)}</td><td>${btnCr(c, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
-</tbody></table></div>
+</tbody></table></div>`) + `
 <p class="nota-tab">Preços do Mercado Livre coletados em ${dataBR(ultimaCr)}; podem variar. Todas as creatinas da lista são 100% monohidratada, então comparamos o preço por grama.</p>`;
 }
 const itemListCr = (lista, nome) => ({
@@ -415,7 +452,6 @@ for (const m of marcas) {
       h1: `Whey <em>${esc(m)}</em>: qual vale mais a pena?`,
       corpo: `  ${respostaRapida(lista, `Qual o whey ${esc(m)} com melhor custo-benefício?`)}
   <p>Comparamos ${lista.length === 1 ? 'o whey' : `os ${lista.length} wheys`} da <strong>${esc(m)}</strong> pelo que realmente importa: <strong>quanto você paga por grama de proteína</strong>, e não só o preço do pote.</p>
-  ${top3Box(lista, `Melhores ${esc(m)} hoje`)}
   <h2>Todos os wheys ${esc(m)} comparados</h2>
   ${tabela(lista)}
   <p>No ranking geral, o melhor ${esc(m)} está em <strong>${posGeral}º lugar</strong> entre ${frescos.length} wheys. ${posGeral > 1 ? `O líder geral hoje é o ${esc(nomeProd(frescos[0]))}, a ${brl(frescos[0].custo)} por ${META}g de proteína.` : 'Ou seja: é o melhor custo-benefício do site hoje.'}</p>
@@ -470,7 +506,6 @@ for (const FAIXA of FAIXAS) {
       h1: `Melhor whey <em>até R$${FAIXA}</em>`,
       corpo: `  ${rr}
   <p>Separamos os wheys que custam <strong>até R$${FAIXA}</strong> no Mercado Livre e ordenamos pelo custo real de proteína. Assim dá para gastar pouco sem cair em produto que entrega menos proteína.</p>
-  ${puros.length >= 3 ? top3Box(puros) : ''}
   ${lista.length ? `<h2>Ranking completo até R$${FAIXA}</h2>\n  ${tabela(lista)}` : ''}
   ${perto.length ? `<h2>Um pouco acima de R$${FAIXA}: os wheys 100% mais baratos</h2>\n  <p>Se der para esticar o orçamento, estes entregam bem mais proteína por real:</p>\n  ${tabela(perto)}` : ''}
   ${faqHTML(faqs)}
@@ -503,7 +538,6 @@ const puros = frescos.filter(ehWhey);
       h1: `Melhor whey <em>custo-benefício</em>`,
       corpo: `  ${respostaRapida(puros, 'Qual o melhor whey custo-benefício?')}
   <p>Custo-benefício de whey é <strong>quanto você paga por grama de proteína</strong>, não o preço do pote. Por isso ordenamos ${puros.length} wheys de marcas conhecidas pelo custo de ${META}g de proteína (uma dose típica), com preços do Mercado Livre atualizados várias vezes por dia.</p>
-  ${top3Box(puros)}
   <h2>Os 15 wheys com melhor custo-benefício hoje</h2>
   ${tabela(puros.slice(0, 15))}
   ${faqHTML(faqs)}
@@ -583,7 +617,6 @@ const puros = frescos.filter(ehWhey);
         h1: `Melhor whey de <em>1kg</em>`,
         corpo: `  ${respostaRapida(lista, 'Qual o melhor whey de 1kg?')}
   <p>Potes maiores costumam sair mais baratos por grama, mas não sempre. Aqui estão só os wheys de <strong>1kg ou mais</strong>, ordenados pelo custo real de proteína.</p>
-  ${top3Box(lista)}
   <h2>Ranking de wheys de 1kg</h2>
   ${tabela(lista)}
   ${faqHTML(faqs)}
@@ -708,7 +741,6 @@ ${linhas.join('\n')}
         h1: `Melhor whey sabor <em>${esc(s)}</em>`,
         corpo: `  ${respostaRapida(lista, `Qual o melhor whey sabor ${esc(s)}?`)}
   <p>Todos os wheys sabor <strong>${esc(s)}</strong> do ranking, ordenados pelo custo real de proteína: quanto você paga por cada ${META}g de proteína, e não só o preço do pote.</p>
-  ${top3Box(lista)}
   <h2>Ranking de whey sabor ${esc(s)}</h2>
   ${tabela(lista)}
   ${faqHTML(faqs)}
@@ -1159,11 +1191,11 @@ function respostasModosPt(lista) {
 }
 
 function tabelaPt(lista) {
-  return `<div class="tabela-wrap"><table class="tabela">
+  return rk(`<div class="tabela-wrap"><table class="tabela">
 <thead><tr><th>#</th><th>Pré-treino</th><th>Pote</th><th>Por dose</th><th>Cafeína</th><th>Beta-alanina</th><th>Creatina</th><th>Citrulina</th><th></th></tr></thead>
 <tbody>
 ${lista.map((p, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomePt(p))}</strong><br><small>${p.doses} doses de ${String(p.porcao_g).replace('.', ',')}g</small></td><td>${brl(p.preco)}</td><td class="custo">${brl(p.porDose)}</td><td>${p.cafeina_mg ? p.cafeina_mg + 'mg' : 'sem'}</td><td>${p.beta_alanina_mg ? mgTxt(p.beta_alanina_mg) : '—'}</td><td>${p.creatina_mg ? mgTxt(p.creatina_mg) : '—'}</td><td>${p.citrulina_mg ? (p.citrulina_mg < 1000 ? `⚠ ${p.citrulina_mg}mg` : mgTxt(p.citrulina_mg)) : '—'}</td><td>${btnPt(p, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
-</tbody></table></div>
+</tbody></table></div>`) + `
 <p class="nota-tab">Preços do Mercado Livre coletados em ${dataBR(ultimaPt)}; podem variar. Por dose = preço do pote ÷ nº de doses do rótulo. Quantidades por dose, conferidas no rótulo.</p>`;
 }
 const itemListPt = (lista, nome) => ({
@@ -1637,6 +1669,7 @@ const CSS_TABELA = `<style>
 .tabela td.pos{font-family:'Bebas Neue',sans-serif;font-size:18px;color:#c8f135}.tabela td.custo{color:#c8f135;font-weight:700;white-space:nowrap}
 .tabela .btn-ml{display:inline-block;font-size:11px;font-weight:700;padding:6px 12px;border-radius:6px;text-decoration:none;background:#ffe600;color:#111;white-space:nowrap}
 .nota-tab{font-size:11px}h3{font-size:15px;color:#e8e9ec;margin:18px 0 6px}
+${CSS_RK}
 </style>`;
 
 // ── Blocos de pré-treino para artigos ──────────────────────
@@ -1676,6 +1709,22 @@ ${comCre.map(({ p }, i) => `<tr><td><strong>${esc(nomePt(p))}</strong><br><small
   },
 };
 
+// Caixa curta logo depois da introdução: antes o primeiro produto só aparecia no fim do artigo
+function boxArtigo(p, { nome, preco, sub, chave, nota }) {
+  if (!p?.link_ml) return '';
+  const sel = selos(chave, nota);
+  return `<div class="box-compra" style="background:#18191d;border:1px solid rgba(200,241,53,.35);border-radius:12px;padding:12px 14px;margin:18px 0 26px;">
+  <div style="font-size:11px;color:#c8f135;text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:4px;">Quer só a resposta? Hoje (${dataBR(ultimaColeta)})</div>
+  <div style="color:#e8e9ec;font-size:14px;line-height:1.45;"><strong>${esc(nome)}</strong>, ${brl(preco)} · ${sub}${sel ? '<br>' + sel : ''}</div>
+  <a href="${esc(p.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nome, p.marca, 1, 'artigo_topo')} style="display:block;white-space:normal;text-align:center;background:#ffe600;color:#111;font-weight:700;font-size:14px;padding:10px 14px;border-radius:8px;text-decoration:none;margin-top:10px;">Ver no Mercado Livre →</a>
+</div>`;
+}
+const inserirBox = (html, box) => {
+  if (!box) return html;
+  if (!html.includes('<!-- GERADO:BOX -->')) html = html.replace(/(\n\s*(?:<h2|<!-- GERADO:(?!DATA|BOX)))/, '\n  <!-- GERADO:BOX -->\n  <!-- /GERADO:BOX -->$1');
+  return html.includes('<!-- GERADO:BOX -->') ? substituir(html, 'BOX', box) : html;
+};
+
 // ── Artigos: Top 3 ─────────────────────────────────────────
 const artigos = fs.readdirSync('artigos').filter(f => f.endsWith('.html'));
 for (const f of artigos) {
@@ -1685,6 +1734,8 @@ for (const f of artigos) {
     // Artigo de pré-treino: top 3 e tabelas de pré-treino no lugar do top 3 de whey
     if (pretreinos.length >= 5) {
       html = substituir(html, 'TOP3PT', top3Pt());
+      const pr = pretreinos.find(p => p.eficazes >= 2) || pretreinos[0];
+      html = inserirBox(html, boxArtigo(pr, { nome: nomePt(pr), preco: pr.preco, sub: `${brl(pr.porDose)} por dose · melhor custo-benefício`, chave: 'p' + pr.id, nota: pr.nota }));
       for (const [nome, fn] of Object.entries(BLOCOS_PT)) {
         if (html.includes(`<!-- GERADO:${nome} -->`)) html = substituir(html, nome, CSS_TABELA + fn());
       }
@@ -1695,8 +1746,11 @@ for (const f of artigos) {
   }
   if (!html.includes('<!-- GERADO:TOP3 -->')) html = html.replace('<div class="cta-box">', '<!-- GERADO:TOP3 -->\n<!-- /GERADO:TOP3 -->\n\n  <div class="cta-box">');
   html = substituir(html, 'TOP3', top3Box(frescos));
+  { const a = frescos.find(ehWhey) || frescos[0]; html = inserirBox(html, boxArtigo(a, { nome: nomeProd(a), preco: a.preco, sub: `${brl(a.custo)} a cada ${META}g de proteína · melhor custo-benefício`, chave: 'w' + a.id, nota: a.nota })); }
+  // data fixa ("abril de 2026") vira a data do preço do dia, mantendo o tempo de leitura
+  html = html.replace(/<div class="article-meta">Atualizado em [^<]*?· (\d+) min de leitura<\/div>/, (_, m) => `<div class="article-meta" data-leitura="${m}"><!-- GERADO:DATA -->\n<!-- /GERADO:DATA --></div>`);
   if (html.includes('<!-- GERADO:IMPORTADO -->')) html = metaImportado(substituir(html, 'IMPORTADO', CSS_TABELA + blocoImportado()));
-  if (html.includes('<!-- GERADO:DATA -->')) html = substituir(html, 'DATA', `Atualizado em ${dataBR(ultimaColeta)} · 6 min de leitura`);
+  if (html.includes('<!-- GERADO:DATA -->')) html = substituir(html, 'DATA', `Atualizado em ${dataBR(ultimaColeta)} · ${html.match(/data-leitura="(\d+)"/)?.[1] || 6} min de leitura`);
   fs.writeFileSync(p, comOG(comRobots(html)));
 }
 
