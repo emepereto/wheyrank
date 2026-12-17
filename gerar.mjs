@@ -241,7 +241,7 @@ function respostaRapida(lista, pergunta) {
     texto: `<strong>${pergunta}</strong><br>Hoje é o <strong>${esc(nomeProd(a))} ${a.peso_g}g</strong>, por <strong>${brl(a.preco)}</strong> (${brl(a.custo)} a cada ${META}g de proteína).${sel ? `<br>${sel}` : ''}${b ? `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(nomeProd(b))}, ${brl(b.preco)}</span>` : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
     nota: `Preço visto em ${dataBR(ultimaColeta)} às ${horaBR(ultimaColeta)}. Pode mudar no Mercado Livre.`,
-  }) + '\n<!--CROSS-OMEGA-->'; // trocado pela linha de ômega 3 depois que os ômegas são lidos
+  });
 }
 
 const faqHTML = faqs => `<h2>Perguntas frequentes</h2>\n${faqs.map(f => `<h3>${esc(f.q)}</h3>\n<p>${f.a}</p>`).join('\n')}`;
@@ -1591,15 +1591,6 @@ const porPrecoSup = l => [...l].sort((a, b) => a.mes - b.mes);
 const porCompSup = (C, l) => [...l].sort((a, b) => C.forca(b) - C.forca(a) || a.mes - b.mes);
 const outraMarca = (l, a, f = () => true) => l.find(p => p !== a && p.marca !== a.marca && f(p));
 const comK2 = p => p.k2_mcg >= 90;
-// Venda cruzada: ômega 3 paga bem (1 kit Nutrify = ~30% do ganho de 9–15/12). Linha discreta logo abaixo
-// da resposta do whey, com botão vazado para não competir com o botão principal.
-const crossOmega = () => {
-  const o = omegas[0];
-  if (!o) return '';
-  return `<div class="cross-omega" style="margin:-16px 0 24px;padding:10px 14px;border:1px dashed #2e2f35;border-radius:10px;font-size:13px;color:#9a9ca4;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-<span style="flex:1;min-width:200px;">🐟 <strong style="color:#e8e9ec;">Toma ômega 3 também?</strong> O de melhor custo hoje é o ${esc(OM.nome(o))}: ${brl(o.mes)} por mês. <a href="/omega-3" style="color:#c8f135;">Ver ranking</a></span>
-<a href="${esc(o.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(OM.nome(o), o.marca, 1, 'cross_omega')} style="background:transparent;border:1px solid #ffe600;color:#ffe600;font-weight:700;font-size:12px;padding:7px 12px;border-radius:6px;text-decoration:none;white-space:nowrap;">Ver por ${brl(o.preco)} →</a></div>`;
-};
 const guiasSup = C => { const l = C === OM ? ARTIGOS_OM : ARTIGOS_VD; const ic = C === OM ? '🐟' : '☀️'; return l.length ? `<h2 style="margin-top:24px;">Guias de ${C.singular}</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin:12px 0 20px;">${l.map(([s, t, d]) => `<a href="/artigos/${s}" style="display:flex;gap:12px;align-items:center;background:#18191d;border:1px solid #2e2f35;border-radius:12px;padding:12px 14px;text-decoration:none;" onmouseover="this.style.borderColor='rgba(200,241,53,.4)'" onmouseout="this.style.borderColor='#2e2f35'"><span style="font-size:22px;line-height:1;">${ic}</span><span style="flex:1;"><span style="display:block;color:#e8e9ec;font-size:13px;font-weight:600;line-height:1.4;">${esc(t)}</span><span style="display:block;color:#7a7c84;font-size:11px;line-height:1.5;margin-top:2px;">${esc(d)}</span></span><span style="color:#c8f135;font-size:16px;">→</span></a>`).join('')}</div>` : ''; };
 // Artigos de ômega 3 e vitamina D (listados nas páginas /omega-3 e /vitamina-d e no menu)
 const ARTIGOS_OM = [
@@ -1969,10 +1960,6 @@ for (const d of ['omega-3', 'vitamina-d']) { fs.rmSync(d, { recursive: true, for
 if (omegas.length >= 5) fs.mkdirSync('omega-3');
 if (vitdDia.length >= 5) fs.mkdirSync('vitamina-d');
 for (const p of paginasSupl) { const { arquivo, html } = p(); fs.writeFileSync(arquivo, comOG(comRobots(html))); }
-for (const f of fs.readdirSync('whey').filter(f => f.endsWith('.html'))) {
-  const arq = path.join('whey', f), h = fs.readFileSync(arq, 'utf8');
-  if (h.includes('<!--CROSS-OMEGA-->')) fs.writeFileSync(arq, h.replace('<!--CROSS-OMEGA-->', crossOmega()).replaceAll('<!--CROSS-OMEGA-->', ''));
-}
 
 // ── Home ───────────────────────────────────────────────────
 {
@@ -2008,7 +1995,7 @@ ${cards}
   // Atalhos por orçamento logo abaixo da resposta: as páginas "até R$X" são as que mais convertem (43% em /ate-150).
   const chips = geradas.filter(g => g.tipo === 'faixa').map(g => `<a href="${g.url}" style="flex:1;min-width:130px;background:#18191d;border:1px solid #2e2f35;border-radius:10px;padding:10px 12px;text-decoration:none;"><div style="color:#c8f135;font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:.5px;">Até R$${g.faixa}</div><div style="color:#7a7c84;font-size:11px;line-height:1.35;">${g.exato ? `${esc(g.melhor.marca)} por ${brl(g.melhor.preco)}` : 'Veja o que dá para comprar'}</div></a>`).join('');
   const orcamento = chips ? `<div style="margin:-12px 0 24px;"><div style="color:#7a7c84;font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Qual o seu orçamento?</div><div style="display:flex;flex-wrap:wrap;gap:8px;">${chips}</div></div>` : '';
-  if (html.includes('<!-- GERADO:RESPOSTA -->')) html = substituir(html, 'RESPOSTA', respostaRapida(frescos, 'Qual o whey com melhor custo-benefício hoje?').replace('<!--CROSS-OMEGA-->', '') + '\n' + orcamento + '\n' + crossOmega());
+  if (html.includes('<!-- GERADO:RESPOSTA -->')) html = substituir(html, 'RESPOSTA', respostaRapida(frescos, 'Qual o whey com melhor custo-benefício hoje?') + '\n' + orcamento);
 
   const barato = [...frescos].sort((a, b) => a.preco - b.preco)[0];
   const faqs = [
