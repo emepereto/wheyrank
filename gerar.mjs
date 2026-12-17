@@ -213,16 +213,19 @@ ${SCRIPT_GA}`;
 // É o trecho que assistentes de IA (ChatGPT etc.) citam, e o botão grande atende quem já chega decidido.
 const ESTILO_RR = `background:#18191d;border:1px solid rgba(200,241,53,.45);border-radius:12px;padding:16px 18px;margin:20px 0 28px;`;
 const ESTILO_RR_BTN = `display:block;white-space:normal;text-align:center;background:#ffe600;color:#111;font-weight:700;font-size:15px;padding:13px 16px;border-radius:8px;text-decoration:none;margin:12px 0 8px;`;
-function blocoRR({ data, texto, link, btnTxt, nome, marca, nota, grafico = '' }) {
+function blocoRR({ data, texto, link, btnTxt, nome, marca, nota, grafico = '', extra = '' }) {
   return `<div class="resposta-rapida" style="${ESTILO_RR}">
   <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:#c8f135;letter-spacing:.5px;margin-bottom:6px;">Resposta rápida · ${data}</div>
   <p style="margin:0;color:#e8e9ec;">${texto}</p>
   ${grafico ? `<div style="margin-top:10px;">${grafico}</div>` : ''}
   ${link ? `<a href="${esc(link)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nome, marca, 1, 'resposta')} style="${ESTILO_RR_BTN}">${btnTxt}</a>` : ''}
+  ${extra}
   <div style="color:#7a7c84;font-size:11px;">${nota}</div>
   ${barraAcoes(nome ? `Olha o melhor custo-benefício de hoje no WheyRank: ${nome}${(btnTxt || '').match(/R\$\s?[\d.,]+/) ? ' por ' + btnTxt.match(/R\$\s?[\d.,]+/)[0] : ''} 👇` : 'Ranking do whey mais barato por grama de proteína, atualizado todo dia 👇')}
 </div>`;
 }
+// Segunda opção dentro da Resposta rápida (vem depois do botão principal: a barra fixa usa o 1º .btn-ml do bloco)
+const ESTILO_RR_BTN2 = `display:block;white-space:normal;text-align:center;background:transparent;border:1px solid #ffe600;color:#ffe600;font-weight:700;font-size:13px;padding:9px 14px;border-radius:8px;text-decoration:none;margin:0 0 8px;`;
 const NOTA_ML = 'No Mercado Livre o preço pode aparecer menor no Pix, e alguns anúncios dão desconto levando 2 ou mais potes.';
 // Menos de 50% de proteína = muito carboidrato (ex.: Basic Whey). Fica na tabela com aviso, mas não é
 // recomendado como "a resposta" de nenhuma página.
@@ -238,7 +241,7 @@ function respostaRapida(lista, pergunta) {
     texto: `<strong>${pergunta}</strong><br>Hoje é o <strong>${esc(nomeProd(a))} ${a.peso_g}g</strong>, por <strong>${brl(a.preco)}</strong> (${brl(a.custo)} a cada ${META}g de proteína).${sel ? `<br>${sel}` : ''}${b ? `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(nomeProd(b))}, ${brl(b.preco)}</span>` : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
     nota: `Preço visto em ${dataBR(ultimaColeta)} às ${horaBR(ultimaColeta)}. Pode mudar no Mercado Livre.`,
-  });
+  }) + '\n<!--CROSS-OMEGA-->'; // trocado pela linha de ômega 3 depois que os ômegas são lidos
 }
 
 const faqHTML = faqs => `<h2>Perguntas frequentes</h2>\n${faqs.map(f => `<h3>${esc(f.q)}</h3>\n<p>${f.a}</p>`).join('\n')}`;
@@ -373,9 +376,13 @@ const ultimaCr = creatinas.map(c => c.preco_atualizado_em).filter(Boolean).sort(
 function respostaRapidaCr(lista, pergunta) {
   const a = lista[0];
   const b = lista.find(c => c.marca !== a.marca);
+  // O 1º por preço/grama costuma ser pote de 1kg de marca menos conhecida (/creatina: 26 visitas e 0 cliques
+  // em 9–15/12). Botão extra com o pote pequeno (até 300g) mais barato de outra marca.
+  const p = a.peso_g > 300 ? lista.filter(c => c.peso_g <= 300 && c.marca !== a.marca && c.link_ml).sort((x, y) => x.preco - y.preco)[0] : null;
   return blocoRR({
+    extra: p ? `<a href="${esc(p.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomeCr(p), p.marca, 2, 'resposta')} style="${ESTILO_RR_BTN2}">Prefere pote pequeno? ${esc(p.marca)} ${p.peso_g}g por ${brl(p.preco)} →</a>` : '',
     data: dataBR(ultimaCr), link: a.link_ml, nome: nomeCr(a), marca: a.marca, grafico: sparkC(a, { w: 180, h: 40 }),
-    texto: `<strong>${pergunta}</strong><br>Hoje é a <strong>${esc(nomeCr(a))}</strong>, por <strong>${brl(a.preco)}</strong> (${brl(a.dose3)} por dose de 3g, ~${a.doses} doses).${selos('c' + a.id, a.nota) ? '<br>' + selos('c' + a.id, a.nota) : ''}${b ? `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(nomeCr(b))}, ${brl(b.preco)}</span>` : ''}`,
+    texto: `<strong>${pergunta}</strong><br>Hoje é a <strong>${esc(nomeCr(a))}</strong>, por <strong>${brl(a.preco)}</strong> (${brl(a.dose3)} por dose de 3g, ~${a.doses} doses).${selos('c' + a.id, a.nota) ? '<br>' + selos('c' + a.id, a.nota) : ''}${b && !p ? `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(nomeCr(b))}, ${brl(b.preco)}</span>` : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
     nota: `Preço visto em ${dataBR(ultimaCr)} às ${horaBR(ultimaCr)}. Pode mudar no Mercado Livre.`,
   });
@@ -1584,6 +1591,15 @@ const porPrecoSup = l => [...l].sort((a, b) => a.mes - b.mes);
 const porCompSup = (C, l) => [...l].sort((a, b) => C.forca(b) - C.forca(a) || a.mes - b.mes);
 const outraMarca = (l, a, f = () => true) => l.find(p => p !== a && p.marca !== a.marca && f(p));
 const comK2 = p => p.k2_mcg >= 90;
+// Venda cruzada: ômega 3 paga bem (1 kit Nutrify = ~30% do ganho de 9–15/12). Linha discreta logo abaixo
+// da resposta do whey, com botão vazado para não competir com o botão principal.
+const crossOmega = () => {
+  const o = omegas[0];
+  if (!o) return '';
+  return `<div class="cross-omega" style="margin:-16px 0 24px;padding:10px 14px;border:1px dashed #2e2f35;border-radius:10px;font-size:13px;color:#9a9ca4;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+<span style="flex:1;min-width:200px;">🐟 <strong style="color:#e8e9ec;">Toma ômega 3 também?</strong> O de melhor custo hoje é o ${esc(OM.nome(o))}: ${brl(o.mes)} por mês. <a href="/omega-3" style="color:#c8f135;">Ver ranking</a></span>
+<a href="${esc(o.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(OM.nome(o), o.marca, 1, 'cross_omega')} style="background:transparent;border:1px solid #ffe600;color:#ffe600;font-weight:700;font-size:12px;padding:7px 12px;border-radius:6px;text-decoration:none;white-space:nowrap;">Ver por ${brl(o.preco)} →</a></div>`;
+};
 const guiasSup = C => { const l = C === OM ? ARTIGOS_OM : ARTIGOS_VD; const ic = C === OM ? '🐟' : '☀️'; return l.length ? `<h2 style="margin-top:24px;">Guias de ${C.singular}</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin:12px 0 20px;">${l.map(([s, t, d]) => `<a href="/artigos/${s}" style="display:flex;gap:12px;align-items:center;background:#18191d;border:1px solid #2e2f35;border-radius:12px;padding:12px 14px;text-decoration:none;" onmouseover="this.style.borderColor='rgba(200,241,53,.4)'" onmouseout="this.style.borderColor='#2e2f35'"><span style="font-size:22px;line-height:1;">${ic}</span><span style="flex:1;"><span style="display:block;color:#e8e9ec;font-size:13px;font-weight:600;line-height:1.4;">${esc(t)}</span><span style="display:block;color:#7a7c84;font-size:11px;line-height:1.5;margin-top:2px;">${esc(d)}</span></span><span style="color:#c8f135;font-size:16px;">→</span></a>`).join('')}</div>` : ''; };
 // Artigos de ômega 3 e vitamina D (listados nas páginas /omega-3 e /vitamina-d e no menu)
 const ARTIGOS_OM = [
@@ -1953,6 +1969,10 @@ for (const d of ['omega-3', 'vitamina-d']) { fs.rmSync(d, { recursive: true, for
 if (omegas.length >= 5) fs.mkdirSync('omega-3');
 if (vitdDia.length >= 5) fs.mkdirSync('vitamina-d');
 for (const p of paginasSupl) { const { arquivo, html } = p(); fs.writeFileSync(arquivo, comOG(comRobots(html))); }
+for (const f of fs.readdirSync('whey').filter(f => f.endsWith('.html'))) {
+  const arq = path.join('whey', f), h = fs.readFileSync(arq, 'utf8');
+  if (h.includes('<!--CROSS-OMEGA-->')) fs.writeFileSync(arq, h.replace('<!--CROSS-OMEGA-->', crossOmega()).replaceAll('<!--CROSS-OMEGA-->', ''));
+}
 
 // ── Home ───────────────────────────────────────────────────
 {
@@ -1988,7 +2008,7 @@ ${cards}
   // Atalhos por orçamento logo abaixo da resposta: as páginas "até R$X" são as que mais convertem (43% em /ate-150).
   const chips = geradas.filter(g => g.tipo === 'faixa').map(g => `<a href="${g.url}" style="flex:1;min-width:130px;background:#18191d;border:1px solid #2e2f35;border-radius:10px;padding:10px 12px;text-decoration:none;"><div style="color:#c8f135;font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:.5px;">Até R$${g.faixa}</div><div style="color:#7a7c84;font-size:11px;line-height:1.35;">${g.exato ? `${esc(g.melhor.marca)} por ${brl(g.melhor.preco)}` : 'Veja o que dá para comprar'}</div></a>`).join('');
   const orcamento = chips ? `<div style="margin:-12px 0 24px;"><div style="color:#7a7c84;font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Qual o seu orçamento?</div><div style="display:flex;flex-wrap:wrap;gap:8px;">${chips}</div></div>` : '';
-  if (html.includes('<!-- GERADO:RESPOSTA -->')) html = substituir(html, 'RESPOSTA', respostaRapida(frescos, 'Qual o whey com melhor custo-benefício hoje?') + '\n' + orcamento);
+  if (html.includes('<!-- GERADO:RESPOSTA -->')) html = substituir(html, 'RESPOSTA', respostaRapida(frescos, 'Qual o whey com melhor custo-benefício hoje?').replace('<!--CROSS-OMEGA-->', '') + '\n' + orcamento + '\n' + crossOmega());
 
   const barato = [...frescos].sort((a, b) => a.preco - b.preco)[0];
   const faqs = [
