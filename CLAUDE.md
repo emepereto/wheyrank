@@ -16,12 +16,15 @@ Site de afiliado (Mercado Livre) que ranqueia whey protein por **custo real por 
   O nome do arquivo TEM que bater com o link usado no index, no sitemap e no canonical.
 - `scraper.mjs` (+ `ml-pagina.mjs`): roda via GitHub Actions (`.github/workflows/main.yml`), lê o preço da página que o link de afiliado abre (API do ML bloqueia preços desde 23/11/2026) e grava no Supabase; depois `gerar.mjs` gera as páginas e faz commit.
   Secrets: SUPABASE_URL, SUPABASE_KEY (service_role). ML_APP_ID/ML_SECRET não são mais usados. `keep-alive.yml` evita o GitHub desativar o cron.
-- Links de afiliado ficam na coluna `link_ml` das tabelas `wheys` e `creatinas` (formato `mercadolivre.com.br/social/emepereto?...` ou curto `meli.la/...`, gerado em mercadolivre.com.br/afiliados/linkbuilder, etiqueta "wheyrank").
+  Disparo de hora em hora vem do **cron-job.org** (POST `workflow_dispatch` com token do GitHub que vence ~13/12/2027; 401 = token vencido); o `schedule` do workflow (minutos 23/53) é reserva.
+  Esgotado: link de afiliado que cai em `/lists` marca `disponivel=false` (sai do site na hora e volta sozinho quando o link abrir o produto de novo); se muitos falharem juntos, não tira nada.
+- Links de afiliado ficam na coluna `link_ml` das tabelas `wheys`, `creatinas`, `pretreinos`, `omegas` e `vitaminas_d` (formato `mercadolivre.com.br/social/emepereto?...` ou curto `meli.la/...`, gerado em mercadolivre.com.br/afiliados/linkbuilder, etiqueta "wheyrank").
 - Páginas geradas (não editar à mão; são refeitas a cada execução): `/whey/<slug>` (marca, faixa de preço, comparativos), `/creatina` e `/creatina/<marca>`, blocos `<!-- GERADO:... -->` no index e nos artigos, `sitemap.xml`.
 - `pretreinos` (criada por `sql/pretreinos.sql`): ranking por preço por dose (preço ÷ doses do rótulo) com cafeína, beta-alanina, creatina, citrulina etc. por dose e selos (dose dos estudos / abaixo / simbólica). Páginas `/pre-treino`, `/pre-treino/<guia|marca>`; só entram produtos com `link_ml`, preço recente e `ativo=true`. Coluna `fonte` diz de onde veio a ficha.
 - **Ômega 3 e vitamina D** (desde 13/12/2026): tabelas `omegas` e `vitaminas_d` no Supabase (criadas por `sql/omega3-vitamina-d.sql`), mesmo esquema de `pretreinos` (preço gravado na linha pelo scraper). Extras com chave `o<id>`/`d<id>`. Páginas `/omega-3`, `/omega-3/<guia|marca>`, `/vitamina-d`, `/vitamina-d/<guia|marca>`, com os 3 filtros do pré-treino (custo-benefício, mais barato, mais completo; GA `ordenar_ranking`).
   - Ômega 3: ranking por custo por grama de EPA+DHA (mostrado como R$/mês com 1g/dia); o "1000mg" do rótulo não conta. Selos: mg de EPA+DHA por cápsula, TG, IFOS/MEG-3.
   - Vitamina D: custo por UI (mostrado como R$/mês com 2.000 UI/dia), K2 MK-7 em destaque (≥90mcg = dose dos estudos). Acima de 4.000 UI/dia fica fora do ranking, numa tabela "doses altas".
+  - Artigos: `omega-3-1000mg-o-que-significa` e `vitamina-d-com-k2-precisa`; guias aparecem em cartões com ícone e botão de voltar ao ranking.
   - Produto novo: conferir EPA/DHA ou UI/K2 na ficha do anúncio, gerar link no linkbuilder e inserir na tabela (SQL Editor); `ativo=false` = fora do site.
   - Custo-benefício: ômega 3 com 2+ de (cápsula 500mg+ de EPA+DHA, TG, selo IFOS/MEG-3) vem primeiro; vitamina D com K2 ≥90mcg vem primeiro.
 - `creatinas`: só monohidratada pura; ranking por preço por grama. Supabase: chave pública (anon) só lê; escrita só com service_role.
@@ -39,5 +42,6 @@ Status rápido dos preços: `node .claude/skills/rotina-diaria/status.mjs [--lis
 
 ## Checklist ao criar/alterar páginas
 - Atualizar `sitemap.xml` (lastmod) e o card no `index.html`.
+- Meta description com até 160 caracteres.
 - Canonical com `https://www.wheyrank.com.br/...`.
 - Todo artigo deve ter links de afiliado (rel="sponsored noopener") e o evento GA `clique_mercado_livre`.
