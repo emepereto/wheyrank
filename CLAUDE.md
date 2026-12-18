@@ -16,7 +16,7 @@ Site de afiliado (Mercado Livre) que ranqueia whey protein por **custo real por 
   O nome do arquivo TEM que bater com o link usado no index, no sitemap e no canonical.
 - `scraper.mjs` (+ `ml-pagina.mjs`): roda via GitHub Actions (`.github/workflows/main.yml`), lê o preço da página que o link de afiliado abre (API do ML bloqueia preços desde 23/11/2026) e grava no Supabase; depois `gerar.mjs` gera as páginas e faz commit.
   Secrets: SUPABASE_URL, SUPABASE_KEY (service_role). ML_APP_ID/ML_SECRET não são mais usados. `keep-alive.yml` evita o GitHub desativar o cron.
-  Disparo de hora em hora vem do **cron-job.org** (POST `workflow_dispatch` com token do GitHub que vence ~13/12/2027; 401 = token vencido); o `schedule` do workflow (minutos 23/53) é reserva.
+  Disparo de hora em hora das 7h às 22h (minuto 23, fuso de São Paulo) vem do **cron-job.org** (POST `workflow_dispatch` com token do GitHub que vence ~13/12/2027; 401 = token vencido); o `schedule` do workflow (1x/dia, 12:53 de Brasília) é só reserva.
   Esgotado: link de afiliado que cai em `/lists` marca `disponivel=false` (sai do site na hora e volta sozinho quando o link abrir o produto de novo); se muitos falharem juntos, não tira nada.
 - Links de afiliado ficam na coluna `link_ml` das tabelas `wheys`, `creatinas`, `pretreinos`, `omegas` e `vitaminas_d` (formato `mercadolivre.com.br/social/emepereto?...` ou curto `meli.la/...`, gerado em mercadolivre.com.br/afiliados/linkbuilder, etiqueta "wheyrank").
 - Páginas geradas (não editar à mão; são refeitas a cada execução): `/whey/<slug>` (marca, faixa de preço, comparativos), `/creatina` e `/creatina/<marca>`, blocos `<!-- GERADO:... -->` no index e nos artigos, `sitemap.xml`.

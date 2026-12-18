@@ -1,10 +1,9 @@
 name: WheyRank Scraper
 on:
   schedule:
-    # Minuto "quebrado" de propósito: no minuto 0 o GitHub fica congestionado e descarta execuções
-    # (com "0 ..." rodavam só 2–4 das 17 por dia). De hora em hora; se alguma cair, a próxima cobre.
-    - cron: "23 * * * *"
-    - cron: "53 10-22 * * *"
+    # Quem dispara de hora em hora (7h–22h) é o cron-job.org. Aqui fica só 1 execução de reserva por dia
+    # (12:53 de Brasília), para o site não ficar parado se o token do cron-job.org vencer.
+    - cron: "53 15 * * *"
   workflow_dispatch:
 
 permissions:
