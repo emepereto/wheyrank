@@ -25,8 +25,9 @@ const pendentes = [];
 // Só marca no fim, e só se forem poucos: muitos "esgotados" de uma vez = instabilidade do ML, não estoque
 async function tirarDoSite(tabela, id, label) { pendentes.push({ tabela, id, label }); }
 const guardarExtras = (chave, r) => {
-  if (r.nota == null && r.vendidos == null && r.frete_gratis == null) return; // card sem esses dados: mantém o anterior
-  extras[chave] = { n: r.nota ?? null, v: r.vendidos ?? null, f: r.frete_gratis ?? null, t: new Date().toISOString().slice(0, 16) };
+  const i = r.imagem || extras[chave]?.i || null; // id da foto do produto no ML
+  if (r.nota == null && r.vendidos == null && r.frete_gratis == null) { if (i) extras[chave] = { ...extras[chave], i }; return; } // card sem esses dados: mantém o anterior
+  extras[chave] = { n: r.nota ?? null, v: r.vendidos ?? null, f: r.frete_gratis ?? null, i, t: new Date().toISOString().slice(0, 16) };
 };
 
 async function supa(caminho, opts = {}) {

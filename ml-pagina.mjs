@@ -63,6 +63,7 @@ export async function precoPelaPagina(linkAfiliado, productId) {
     product_id: productId,
     item_id: achado.metadata?.id,
     titulo: comp('title')?.text,
+    imagem: achado.pictures?.pictures?.[0]?.id || null, // foto: https://http2.mlstatic.com/D_Q_NP_2X_<id>-R.webp
     ...avaliacao(comp('reviews'), comp('review_compacted')),
     ...frete(comp('shipping_v2'), comp('shipping')),
   };

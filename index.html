@@ -612,6 +612,12 @@ function selosML(w) {
   return `<div class="selos-ml">${p.join(' · ')}</div>`;
 }
 
+// Foto do produto (id lido do card do ML pelo scraper)
+function fotoML(w) {
+  const i = ((window.WR_EXTRA || {})[w.id] || {}).i;
+  return i ? `<img src="https://http2.mlstatic.com/D_Q_NP_2X_${i}-R.webp" width="56" height="56" loading="lazy" alt="" style="float:left;width:56px;height:56px;object-fit:contain;background:#fff;border-radius:8px;padding:2px;margin:0 10px 4px 0;">` : '';
+}
+
 function calcularParaMeta(whey, metaG) {
   const proporcaoProt    = whey.prot_por_dose / whey.dose_g;
   const gPoNecessario    = metaG / proporcaoProt;
@@ -671,6 +677,7 @@ function renderizarPagina() {
         <div class="card-pos ${clase}">${emoji}</div>
 
         <div class="card-info">
+          ${fotoML(w)}
           <div class="card-name" style="display:flex;align-items:center;gap:6px;">
             <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${w.nome} · ${w.marca}${w.sabor ? ` · ${w.sabor}` : ''}</span>
           </div>

@@ -62,6 +62,13 @@ function selos(chave, notaDb) {
   if (e.f) partes.push('<span style="color:#3bdfb0;">Frete grátis</span>');
   return partes.length ? `<span class="selos-ml" style="font-size:12px;color:#9a9ca4;">${partes.join(' · ')}</span>` : '';
 }
+// Foto do produto (id lido do card do ML pelo scraper, campo "i" do extras.json). Flutua à esquerda do nome.
+const URL_FOTO = i => `https://http2.mlstatic.com/D_Q_NP_2X_${i}-R.webp`;
+const imgFoto = (i, t = 52) => i ? `<img src="${URL_FOTO(i)}" width="${t}" height="${t}" loading="lazy" alt="" style="float:left;width:${t}px;height:${t}px;object-fit:contain;background:#fff;border-radius:8px;padding:2px;margin:0 10px 4px 0;">` : '';
+const foto = (chave, t) => imgFoto(EXTRAS[chave]?.i, t);
+// Resposta rápida acha a foto pelo link de afiliado (registrado quando cada tabela é lida)
+const FOTO_LINK = {};
+const regFoto = (link, chave) => { if (link && EXTRAS[chave]?.i) FOTO_LINK[link] = EXTRAS[chave].i; };
 const selosCard = (chave, notaDb) => { const x = selos(chave, notaDb); return x ? `<div style="line-height:1.3;margin:1px 0 3px;font-size:11px;">${x.replace('font-size:12px;', 'font-size:11px;')}</div>` : ''; };
 
 function substituir(html, marca, conteudo) {
@@ -82,6 +89,7 @@ if (!Array.isArray(brutos) || brutos.length < 5) { console.error('Poucos dados, 
 const todos = brutos
   .filter(w => w.preco_atual && w.prot_por_dose && w.num_doses)
   .map(w => {
+    regFoto(w.link_ml, 'w' + w.id);
     const preco = Number(w.preco_atual);
     const custo = (preco / w.num_doses) * (META / w.prot_por_dose);
     const idade = (hoje - new Date(w.preco_atualizado_em)) / 864e5;
@@ -189,7 +197,7 @@ function tabela(lista, { mostrarPos = true } = {}) {
   return rk(`<div class="tabela-wrap"><table class="tabela">
 <thead><tr>${mostrarPos ? '<th>#</th>' : ''}<th>Produto</th><th>Pote</th><th>Proteína</th><th>Custo p/ ${META}g prot</th><th></th></tr></thead>
 <tbody>
-${lista.map((w, i) => `<tr>${mostrarPos ? `<td class="pos">${i + 1}º</td>` : ''}<td><strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${w.prot_por_dose}g prot/dose de ${w.dose_g}g</small>${selos('w' + w.id, w.nota) ? '<br>' + selos('w' + w.id, w.nota) : ''}<br>${sparkW(w)}</td><td>${brl(w.preco)}</td><td>${w.perc}%${w.perc < 50 ? " ⚠ muito carboidrato" : ""}</td><td class="custo">${brl(w.custo)}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
+${lista.map((w, i) => `<tr>${mostrarPos ? `<td class="pos">${i + 1}º</td>` : ''}<td>${foto('w' + w.id)}<strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${w.prot_por_dose}g prot/dose de ${w.dose_g}g</small>${selos('w' + w.id, w.nota) ? '<br>' + selos('w' + w.id, w.nota) : ''}<br>${sparkW(w)}</td><td>${brl(w.preco)}</td><td>${w.perc}%${w.perc < 50 ? " ⚠ muito carboidrato" : ""}</td><td class="custo">${brl(w.custo)}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
 </tbody></table></div>`) + `
 <p class="nota-tab">Preços do Mercado Livre coletados em ${dataBR(ultimaColeta)}; podem variar. Custo = preço do pote ÷ nº de doses × (${META}g ÷ proteína por dose).</p>`;
 }
@@ -201,7 +209,7 @@ function top3Box(lista, titulo = `Top 3 custo-benefício hoje`) {
   <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:#c8f135;letter-spacing:.5px;margin-bottom:10px;">${titulo}</div>
   ${t.map((w, i) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:${i ? '1px solid #2e2f35' : 'none'};flex-wrap:wrap;">
     <span style="font-size:20px;">${medalha[i]}</span>
-    <span style="flex:1;min-width:160px;color:#e8e9ec;font-size:14px;font-weight:600;">${esc(nomeProd(w))}<br><span style="color:#7a7c84;font-size:12px;font-weight:400;">${brl(w.preco)} · ${brl(w.custo)} por ${META}g de proteína</span>${selos('w' + w.id, w.nota) ? '<br>' + selos('w' + w.id, w.nota) : ''}<br>${sparkW(w)}</span>
+    <span style="flex:1;min-width:160px;color:#e8e9ec;font-size:14px;font-weight:600;">${foto('w' + w.id, 48)}${esc(nomeProd(w))}<br><span style="color:#7a7c84;font-size:12px;font-weight:400;">${brl(w.preco)} · ${brl(w.custo)} por ${META}g de proteína</span>${selos('w' + w.id, w.nota) ? '<br>' + selos('w' + w.id, w.nota) : ''}<br>${sparkW(w)}</span>
     ${w.link_ml ? `<a href="${esc(w.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomeProd(w), w.marca, i + 1, 'top3')} style="background:#ffe600;color:#111;font-weight:700;font-size:12px;padding:8px 14px;border-radius:6px;text-decoration:none;white-space:nowrap;">Ver por ${brl(w.preco)} →</a>` : ''}
   </div>`).join('\n  ')}
   <div style="color:#7a7c84;font-size:11px;margin-top:8px;">Preços de ${dataBR(ultimaColeta)}. Links de afiliado: você paga o mesmo e apoia o site. <a href="/" style="color:#c8f135;">Ver ranking completo</a></div>
@@ -216,7 +224,7 @@ const ESTILO_RR_BTN = `display:block;white-space:normal;text-align:center;backgr
 function blocoRR({ data, texto, link, btnTxt, nome, marca, nota, grafico = '', extra = '' }) {
   return `<div class="resposta-rapida" style="${ESTILO_RR}">
   <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:#c8f135;letter-spacing:.5px;margin-bottom:6px;">Resposta rápida · ${data}</div>
-  <p style="margin:0;color:#e8e9ec;">${texto}</p>
+  <p style="margin:0;color:#e8e9ec;">${imgFoto(FOTO_LINK[link], 64)}${texto}</p><div style="clear:both;"></div>
   ${grafico ? `<div style="margin-top:10px;">${grafico}</div>` : ''}
   ${link ? `<a href="${esc(link)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nome, marca, 1, 'resposta')} style="${ESTILO_RR_BTN}">${btnTxt}</a>` : ''}
   ${extra}
@@ -366,6 +374,7 @@ const crResp = await fetch(`${SUPABASE_URL}/rest/v1/creatinas?select=*&ativo=eq.
 const creatinas = (crResp.ok ? await crResp.json() : [])
   .filter(c => c.preco_atual && c.disponivel !== false && (hoje - new Date(c.preco_atualizado_em)) / 864e5 <= DIAS_FRESCO)
   .map(c => {
+    regFoto(c.link_ml, 'c' + c.id);
     const preco = Number(c.preco_atual);
     return { ...c, preco, porGrama: preco / c.peso_g, dose3: (preco / c.peso_g) * 3, doses: Math.round(c.peso_g / 3) };
   })
@@ -392,7 +401,7 @@ function tabelaCr(lista) {
   return rk(`<div class="tabela-wrap"><table class="tabela">
 <thead><tr><th>#</th><th>Creatina</th><th>Pote</th><th>Por dose de 3g</th><th>R$/100g</th><th></th></tr></thead>
 <tbody>
-${lista.map((c, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomeCr(c))}</strong><br><small>~${c.doses} doses de 3g · monohidratada pura</small><br>${sparkC(c)}</td><td>${brl(c.preco)}</td><td class="custo">${brl(c.dose3)}</td><td>${brl(c.porGrama * 100)}</td><td>${btnCr(c, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
+${lista.map((c, i) => `<tr><td class="pos">${i + 1}º</td><td>${foto('c' + c.id)}<strong>${esc(nomeCr(c))}</strong><br><small>~${c.doses} doses de 3g · monohidratada pura</small><br>${sparkC(c)}</td><td>${brl(c.preco)}</td><td class="custo">${brl(c.dose3)}</td><td>${brl(c.porGrama * 100)}</td><td>${btnCr(c, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
 </tbody></table></div>`) + `
 <p class="nota-tab">Preços do Mercado Livre coletados em ${dataBR(ultimaCr)}; podem variar. Todas as creatinas da lista são 100% monohidratada, então comparamos o preço por grama.</p>`;
 }
@@ -724,8 +733,8 @@ for (const [a, b] of COMPARATIVOS) {
   const crPromo = cp.filter(x => x.p.desconto >= DESCONTO_PROMO).sort((a, b) => b.p.desconto - a.p.desconto);
   const temHist = wp.length >= 5;
   const dataHoje = dataBR(ultimaColeta);
-  const linhaW = ({ w, p }, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${brl(w.custo)} por ${META}g de proteína</small><br>${sparkW(w)}</td><td><strong>${brl(w.preco)}</strong></td><td>${brl(p.normal)}</td><td class="custo">-${pct(p.desconto)}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'promo' })}</td></tr>`;
-  const linhaC = ({ c, p }, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomeCr(c))}</strong><br><small>${brl(c.dose3)} por dose de 3g</small><br>${sparkC(c)}</td><td><strong>${brl(c.preco)}</strong></td><td>${brl(p.normal)}</td><td class="custo">-${pct(p.desconto)}</td><td>${btnCr(c, 'Comprar →', { pos: i + 1, local: 'promo' })}</td></tr>`;
+  const linhaW = ({ w, p }, i) => `<tr><td class="pos">${i + 1}º</td><td>${foto('w' + w.id)}<strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${brl(w.custo)} por ${META}g de proteína</small><br>${sparkW(w)}</td><td><strong>${brl(w.preco)}</strong></td><td>${brl(p.normal)}</td><td class="custo">-${pct(p.desconto)}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'promo' })}</td></tr>`;
+  const linhaC = ({ c, p }, i) => `<tr><td class="pos">${i + 1}º</td><td>${foto('c' + c.id)}<strong>${esc(nomeCr(c))}</strong><br><small>${brl(c.dose3)} por dose de 3g</small><br>${sparkC(c)}</td><td><strong>${brl(c.preco)}</strong></td><td>${brl(p.normal)}</td><td class="custo">-${pct(p.desconto)}</td><td>${btnCr(c, 'Comprar →', { pos: i + 1, local: 'promo' })}</td></tr>`;
   const tab = (linhas, rot) => `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>#</th><th>${rot}</th><th>Hoje</th><th>Preço normal</th><th>Queda</th><th></th></tr></thead><tbody>
 ${linhas.join('\n')}
 </tbody></table></div>`;
@@ -885,7 +894,7 @@ if (creatinas.length) {
   <div class="tabela-wrap"><table class="tabela">
 <thead><tr><th>#</th><th>Whey</th><th>Pote</th><th>Dura (1 dose/dia)</th><th>Por mês</th><th></th></tr></thead>
 <tbody>
-${lista.map((w, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${w.prot_por_dose}g prot/dose · ${w.perc}% proteína</small></td><td>${brl(w.preco)}</td><td>${w.num_doses} dias</td><td class="custo">${brl(porMes(w))}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
+${lista.map((w, i) => `<tr><td class="pos">${i + 1}º</td><td>${foto('w' + w.id)}<strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${w.prot_por_dose}g prot/dose · ${w.perc}% proteína</small></td><td>${brl(w.preco)}</td><td>${w.num_doses} dias</td><td class="custo">${brl(porMes(w))}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
 </tbody></table></div>
   <p class="nota-tab">Mais barato por mês não é o mesmo que melhor custo por proteína: um pote com doses menores dura mais, mas entrega menos proteína por dose. Para comparar proteína, veja o <a href="/whey/melhor-custo-beneficio">ranking de custo-benefício</a>.</p>
   ${c ? `<h2>Whey + creatina por mês</h2>
@@ -911,7 +920,7 @@ ${lista.map((w, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nome
     { q: 'Por que não comparar só o preço do pote?', a: 'Porque cada whey tem uma quantidade diferente de proteína por dose e de doses por pote. Um pote mais barato pode entregar menos proteína e sair mais caro por grama.' },
   ];
   const tabG = `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>#</th><th>Whey</th><th>Pote</th><th>Proteína no pote</th><th>R$ por g de proteína</th><th></th></tr></thead><tbody>
-${frescos.slice(0, 15).map((w, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${w.prot_por_dose}g por dose de ${w.dose_g}g</small></td><td>${brl(w.preco)}</td><td>${Math.round(w.prot_por_dose * w.num_doses)}g</td><td class="custo">${brl(g(w))}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
+${frescos.slice(0, 15).map((w, i) => `<tr><td class="pos">${i + 1}º</td><td>${foto('w' + w.id)}<strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${w.prot_por_dose}g por dose de ${w.dose_g}g</small></td><td>${brl(w.preco)}</td><td>${Math.round(w.prot_por_dose * w.num_doses)}g</td><td class="custo">${brl(g(w))}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
 </tbody></table></div>`;
   geradas.push({ url, curto: 'Preço por grama de proteína', tipo: 'conceito' });
   paginas.push(() => ({
@@ -953,7 +962,7 @@ function paginaRankingCreatina({ faqs, marcasCr }) {
     const clase = pos <= 3 ? `pos-${pos}` : 'pos-other';
     const emoji = ['🥇', '🥈', '🥉'][i] || pos;
     return `<div class="card"${i >= POR_PAG ? ' hidden' : ''}><div class="card-pos ${clase}">${emoji}</div>
-<div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(c.nome)} · ${esc(c.marca)} · ${c.peso_g}g</span></div>${selosCard('c' + c.id, c.nota)}
+<div class="card-info">${foto('c' + c.id, 56)}<div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(c.nome)} · ${esc(c.marca)} · ${c.peso_g}g</span></div>${selosCard('c' + c.id, c.nota)}
 <div class="card-pills"><span class="pill highlight">100% monohidratada</span><span class="pill">~${c.doses} doses de 3g</span>${c.creapure ? '<span class="pill highlight">Creapure</span>' : ''}</div>${sparkC(c)}</div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">${brl(c.preco)}</div><div class="pote-sub">pote · ${c.peso_g}g</div></div>
 <div class="meta-block"><div class="meta-label">por dose 3g</div><div class="meta-custo">${brl(c.dose3)}</div><div class="meta-sub">${brl(c.porGrama * 100)} / 100g</div></div>
@@ -1143,6 +1152,7 @@ const ptResp = await fetch(`${SUPABASE_URL}/rest/v1/pretreinos?select=*&ativo=eq
 const pretreinos = (ptResp.ok ? await ptResp.json() : [])
   .filter(p => p.preco_atual && p.link_ml && p.doses > 0 && p.disponivel !== false && (hoje - new Date(p.preco_atualizado_em)) / 864e5 <= DIAS_FRESCO)
   .map(p => {
+    regFoto(p.link_ml, 'p' + p.id);
     const preco = Number(p.preco_atual);
     const eficazes = [p.cafeina_mg >= 150, p.beta_alanina_mg >= 2000, p.citrulina_mg >= 6000, p.creatina_mg >= 3000].filter(Boolean).length;
     return { ...p, preco, porDose: preco / p.doses, eficazes };
@@ -1231,7 +1241,7 @@ function tabelaPt(lista) {
   return rk(`<div class="tabela-wrap"><table class="tabela">
 <thead><tr><th>#</th><th>Pré-treino</th><th>Pote</th><th>Por dose</th><th>Cafeína</th><th>Beta-alanina</th><th>Creatina</th><th>Citrulina</th><th></th></tr></thead>
 <tbody>
-${lista.map((p, i) => `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(nomePt(p))}</strong><br><small>${p.doses} doses de ${String(p.porcao_g).replace('.', ',')}g</small></td><td>${brl(p.preco)}</td><td class="custo">${brl(p.porDose)}</td><td>${p.cafeina_mg ? p.cafeina_mg + 'mg' : 'sem'}</td><td>${p.beta_alanina_mg ? mgTxt(p.beta_alanina_mg) : '—'}</td><td>${p.creatina_mg ? mgTxt(p.creatina_mg) : '—'}</td><td>${p.citrulina_mg ? (p.citrulina_mg < 1000 ? `⚠ ${p.citrulina_mg}mg` : mgTxt(p.citrulina_mg)) : '—'}</td><td>${btnPt(p, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
+${lista.map((p, i) => `<tr><td class="pos">${i + 1}º</td><td>${foto('p' + p.id)}<strong>${esc(nomePt(p))}</strong><br><small>${p.doses} doses de ${String(p.porcao_g).replace('.', ',')}g</small></td><td>${brl(p.preco)}</td><td class="custo">${brl(p.porDose)}</td><td>${p.cafeina_mg ? p.cafeina_mg + 'mg' : 'sem'}</td><td>${p.beta_alanina_mg ? mgTxt(p.beta_alanina_mg) : '—'}</td><td>${p.creatina_mg ? mgTxt(p.creatina_mg) : '—'}</td><td>${p.citrulina_mg ? (p.citrulina_mg < 1000 ? `⚠ ${p.citrulina_mg}mg` : mgTxt(p.citrulina_mg)) : '—'}</td><td>${btnPt(p, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
 </tbody></table></div>`) + `
 <p class="nota-tab">Preços do Mercado Livre coletados em ${dataBR(ultimaPt)}; podem variar. Por dose = preço do pote ÷ nº de doses do rótulo. Quantidades por dose, conferidas no rótulo.</p>`;
 }
@@ -1262,7 +1272,7 @@ function paginaRankingPt({ faqs, marcasPt }) {
 `
       : '';
     return sep + `<div class="card"${i >= POR_PAG ? ' hidden' : ''} data-i="${i}" data-pd="${p.porDose.toFixed(4)}" data-ef="${p.eficazes}"><div class="card-pos ${clase}">${emoji}</div>
-<div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.nome)} · ${esc(p.marca)} · ${p.peso_g}g</span></div>${selosCard('p' + p.id, p.nota)}
+<div class="card-info">${foto('p' + p.id, 56)}<div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.nome)} · ${esc(p.marca)} · ${p.peso_g}g</span></div>${selosCard('p' + p.id, p.nota)}
 <div class="card-pills">${pillsPt(p)}</div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">${brl(p.preco)}</div><div class="pote-sub">pote · ${p.doses} doses de ${gDose(p)}</div></div>
 <div class="meta-block"><div class="meta-label">por dose de ${gDose(p)}</div><div class="meta-custo">${brl(p.porDose)}</div><div class="meta-sub">${p.eficazes} de 4 ativos em dose eficaz</div></div>
@@ -1521,7 +1531,9 @@ ${CSS_RK}
 // Vitamina D: custo por UI, mostrado como "por mês tomando 2.000 UI/dia"; K2 (MK-7) sempre em destaque.
 const lerTabela = async t => {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/${t}?select=*&ativo=eq.true`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
-  return r.ok ? r.json() : [];
+  const linhas = r.ok ? await r.json() : [];
+  for (const p of linhas) regFoto(p.link_ml, (t === 'omegas' ? 'o' : 'd') + p.id);
+  return linhas;
 };
 const frescoJs = p => p.ativo && p.link_ml && p.preco_atual && p.disponivel !== false && (hoje - new Date(comZ(p.preco_atualizado_em))) / 864e5 <= DIAS_FRESCO;
 const num = (n, d = 0) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -1634,8 +1646,8 @@ function tabelaSup(C, lista, { local = 'tabela' } = {}) {
     ? '<th>#</th><th>Ômega 3</th><th>Pote</th><th>EPA+DHA por dose</th><th>Cápsulas p/ 1g</th><th>Por mês (1g/dia)</th><th></th>'
     : '<th>#</th><th>Vitamina D</th><th>Pote</th><th>UI por dose</th><th>K2 MK-7</th><th>Doses</th><th>Por mês (2.000 UI/dia)</th><th></th>';
   const linha = (p, i) => C === OM
-    ? `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(C.nome(p))}</strong><br><small>${p.tg ? 'TG' : ''}${p.tg && p.selo ? ' · ' : ''}${p.selo ? 'Selo ' + p.selo : ''}</small></td><td>${brl(p.preco)}</td><td>${num(p.mgDose)}mg (${p.caps_dose} cáps)</td><td>${num(1000 / p.mgCap, 1)}</td><td class="custo">${brl(p.mes)}</td><td>${C.btn(p, 'Comprar →', { pos: i + 1, local })}</td></tr>`
-    : `<tr><td class="pos">${i + 1}º</td><td><strong>${esc(C.nome(p))}</strong><br><small>${p.forma}</small></td><td>${brl(p.preco)}</td><td>${num(p.ui_dose)} UI</td><td>${p.k2_mcg ? (p.k2_mcg < 90 ? `⚠ ${p.k2_mcg}mcg` : `✓ ${p.k2_mcg}mcg`) : '—'}</td><td>${p.doses}</td><td class="custo">${p.alta ? '—' : brl(p.mes)}</td><td>${C.btn(p, 'Comprar →', { pos: i + 1, local })}</td></tr>`;
+    ? `<tr><td class="pos">${i + 1}º</td><td>${foto(C.chave + p.id)}<strong>${esc(C.nome(p))}</strong><br><small>${p.tg ? 'TG' : ''}${p.tg && p.selo ? ' · ' : ''}${p.selo ? 'Selo ' + p.selo : ''}</small></td><td>${brl(p.preco)}</td><td>${num(p.mgDose)}mg (${p.caps_dose} cáps)</td><td>${num(1000 / p.mgCap, 1)}</td><td class="custo">${brl(p.mes)}</td><td>${C.btn(p, 'Comprar →', { pos: i + 1, local })}</td></tr>`
+    : `<tr><td class="pos">${i + 1}º</td><td>${foto(C.chave + p.id)}<strong>${esc(C.nome(p))}</strong><br><small>${p.forma}</small></td><td>${brl(p.preco)}</td><td>${num(p.ui_dose)} UI</td><td>${p.k2_mcg ? (p.k2_mcg < 90 ? `⚠ ${p.k2_mcg}mcg` : `✓ ${p.k2_mcg}mcg`) : '—'}</td><td>${p.doses}</td><td class="custo">${p.alta ? '—' : brl(p.mes)}</td><td>${C.btn(p, 'Comprar →', { pos: i + 1, local })}</td></tr>`;
   const nota = C === OM
     ? 'Por mês = preço ÷ gramas de EPA+DHA do pote × 30 (tomando 1g de EPA+DHA por dia). EPA e DHA conferidos na ficha de cada anúncio.'
     : 'Por mês = preço ÷ UI totais do frasco, para 2.000 UI por dia durante 30 dias. UI e K2 conferidos na ficha de cada anúncio.';
@@ -1688,7 +1700,7 @@ function paginaRankingSup(C, { faqs, titulo, descricao, h1, hero, notaPrecos, ex
       ? `<div class="card-sep"${i >= POR_PAG ? ' hidden' : ''} style="color:#ffc947;font-size:12px;font-weight:600;padding:14px 4px 4px;border-top:1px dashed #2e2f35;margin-top:6px;">${C.sep}</div>\n`
       : '';
     return sep + `<div class="card"${i >= POR_PAG ? ' hidden' : ''} data-i="${i}" data-pd="${p.mes.toFixed(4)}" data-ef="${C.forca(p)}" data-t="${C.tier(p) ? 1 : 0}"><div class="card-pos ${pos <= 3 ? `pos-${pos}` : 'pos-other'}">${['🥇', '🥈', '🥉'][i] || pos}</div>
-<div class="card-info"><div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.nome)} · ${esc(p.marca)}</span></div>${selosCard(C.chave + p.id, p.nota)}
+<div class="card-info">${foto(C.chave + p.id, 56)}<div class="card-name" style="display:flex;align-items:center;gap:6px;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(p.nome)} · ${esc(p.marca)}</span></div>${selosCard(C.chave + p.id, p.nota)}
 <div class="card-pills">${C.pills(p)}</div></div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">${brl(p.preco)}</div><div class="pote-sub">${C.poteSub(p)}</div></div>
 <div class="meta-block"><div class="meta-label">${C.metricaLabel}</div><div class="meta-custo">${C.metrica(p)}</div><div class="meta-sub">${C.metricaSub(p)}</div></div>
@@ -1970,7 +1982,7 @@ for (const p of paginasSupl) { const { arquivo, html } = p(); fs.writeFileSync(a
     const clase = pos <= 3 ? `pos-${pos}` : 'pos-other';
     const emoji = ['🥇', '🥈', '🥉'][i] || pos;
     return `<div class="card"><div class="card-pos ${clase}">${emoji}</div>
-<div class="card-info"><div class="card-name">${esc(w.nome)} · ${esc(w.marca)}${w.sabor ? ' · ' + esc(w.sabor) : ''}</div>
+<div class="card-info">${foto('w' + w.id, 56)}<div class="card-name">${esc(w.nome)} · ${esc(w.marca)}${w.sabor ? ' · ' + esc(w.sabor) : ''}</div>
 <div class="card-pills">${w.perc < 50 ? `<span class="pill" style="border-color:rgba(255,92,92,.4);color:#ff5c5c;background:rgba(255,92,92,.07)">⚠ ${w.perc}% prot · muito carboidrato</span>` : `<span class="pill highlight">${w.perc}% prot</span>`}<span class="pill">${w.prot_por_dose}g / ${w.dose_g}g dose</span><span class="pill">${w.num_doses} doses</span></div>${sparkW(w)}</div>
 <div class="card-bottom-row"><div class="pote-block"><div class="pote-valor">${brl(w.preco)}</div><div class="pote-sub">pacote · ${w.peso_g}g</div></div>
 <div class="meta-block"><div class="meta-label">p/ ${META}g prot</div><div class="meta-custo">${brl(w.custo)}</div></div>
@@ -1990,7 +2002,7 @@ ${cards}
       const ant = dias.filter(d => d < hojeISO).map(d => h[d]);
       dados[w.id] = { p: dias.map(d => [diaMes(d), h[d]]), n: p ? +p.normal.toFixed(2) : null, k: p?.dias || 0, m: ant.length ? Math.min(...ant) : null };
     }
-    if (html.includes('<!-- GERADO:HIST -->')) html = substituir(html, 'HIST', `<script>window.WR_HIST=${JSON.stringify(dados)};window.WR_EXTRA=${JSON.stringify(Object.fromEntries(Object.entries(EXTRAS).filter(([k]) => k[0] === 'w').map(([k, e]) => [k.slice(1), { n: e.n, v: e.v, f: e.f }])))};</script>`);
+    if (html.includes('<!-- GERADO:HIST -->')) html = substituir(html, 'HIST', `<script>window.WR_HIST=${JSON.stringify(dados)};window.WR_EXTRA=${JSON.stringify(Object.fromEntries(Object.entries(EXTRAS).filter(([k]) => k[0] === 'w').map(([k, e]) => [k.slice(1), { n: e.n, v: e.v, f: e.f, i: e.i }])))};</script>`);
   }
   // Atalhos por orçamento logo abaixo da resposta: as páginas "até R$X" são as que mais convertem (43% em /ate-150).
   const chips = geradas.filter(g => g.tipo === 'faixa').map(g => `<a href="${g.url}" style="flex:1;min-width:130px;background:#18191d;border:1px solid #2e2f35;border-radius:10px;padding:10px 12px;text-decoration:none;"><div style="color:#c8f135;font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:.5px;">Até R$${g.faixa}</div><div style="color:#7a7c84;font-size:11px;line-height:1.35;">${g.exato ? `${esc(g.melhor.marca)} por ${brl(g.melhor.preco)}` : 'Veja o que dá para comprar'}</div></a>`).join('');
@@ -2190,8 +2202,8 @@ const BLOCOS_PT = {
     const comCre = pretreinos.filter(p => p.creatina_mg >= 1000).map(p => ({ p, por3g: p.porDose * (3000 / p.creatina_mg) }));
     if (!c || !comCre.length) return '';
     return `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Produto</th><th>Creatina por dose</th><th>Preço da dose</th><th></th></tr></thead><tbody>
-<tr><td><strong>${esc(nomeCr(c))}</strong><br><small>creatina pura, a mais barata do ranking</small></td><td>3g</td><td class="custo">${brl(c.dose3)}</td><td>${btnCr(c, 'Comprar →', { pos: 1, local: 'artigo-creatina' })}</td></tr>
-${comCre.map(({ p }, i) => `<tr><td><strong>${esc(nomePt(p))}</strong><br><small>pré-treino · ${resumoPt(p)}</small></td><td>${mgTxt(p.creatina_mg)}</td><td>${brl(p.porDose)}</td><td>${btnPt(p, 'Comprar →', { pos: i + 2, local: 'artigo-creatina' })}</td></tr>`).join('\n')}
+<tr><td>${foto('c' + c.id)}<strong>${esc(nomeCr(c))}</strong><br><small>creatina pura, a mais barata do ranking</small></td><td>3g</td><td class="custo">${brl(c.dose3)}</td><td>${btnCr(c, 'Comprar →', { pos: 1, local: 'artigo-creatina' })}</td></tr>
+${comCre.map(({ p }, i) => `<tr><td>${foto('p' + p.id)}<strong>${esc(nomePt(p))}</strong><br><small>pré-treino · ${resumoPt(p)}</small></td><td>${mgTxt(p.creatina_mg)}</td><td>${brl(p.porDose)}</td><td>${btnPt(p, 'Comprar →', { pos: i + 2, local: 'artigo-creatina' })}</td></tr>`).join('\n')}
 </tbody></table></div>
 <p class="nota-tab">Preços do Mercado Livre de ${dataBR(ultimaPt)}. Hoje 3g de creatina pura custam ${brl(c.dose3)}; no pré-treino você paga também pela cafeína e pelos outros ativos.</p>`;
   },
