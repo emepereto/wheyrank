@@ -685,6 +685,68 @@ const puros = frescos.filter(ehWhey);
     }),
   }));
 }
+// "Qual o whey mais barato?": tabela pelo preço do pote (o Profit aparece com ⚠), mas a resposta é o pote
+// mais barato que é whey de verdade (ehWhey), com o aviso de por que o pote mais barato nem sempre compensa.
+{
+  const url = '/whey/mais-barato';
+  const lista = frescos.filter(w => w.perc >= 50).sort((x, y) => x.preco - y.preco);
+  const bons = lista.filter(ehWhey);
+  const a = bons[0], amino = lista.filter(w => w.comp === 'amino'), melhor = puros[0];
+  if (a) {
+    const faqs = [
+      { q: 'Qual o whey mais barato do Mercado Livre?', a: `Entre os wheys de marca conhecida que acompanhamos, o pote mais barato que é só whey hoje é o <strong>${esc(nomeProd(a))} ${a.peso_g}g</strong>, por ${brl(a.preco)} (preço de ${dataBR(ultimaColeta)}).${amino.length ? ` O ${esc(nomeProd(amino[0]))} sai por ${brl(amino[0].preco)}, mas parte da proteína do rótulo vem de aminoácidos adicionados.` : ''}` },
+      { q: 'O whey mais barato vale a pena?', a: `Compare pelo preço por grama de proteína, não pelo preço do pote. O ${esc(nomeProd(a))} custa ${brl(a.custo)} a cada ${META}g de proteína; o de melhor custo-benefício hoje (${esc(nomeProd(melhor))}) sai a ${brl(melhor.custo)}. <a href="/whey/melhor-custo-beneficio">Veja o ranking de custo-benefício</a>.` },
+      { q: 'Por que alguns wheys são bem mais baratos?', a: 'Normalmente por um destes motivos: pote menor, menos proteína por dose (mais carboidrato) ou proteína "inflada" com aminoácidos soltos ou colágeno. <a href="/artigos/whey-com-colageno-ou-aminoacidos">Veja como conferir no rótulo</a>.' },
+    ];
+    geradas.push({ url, curto: 'Whey mais barato', tipo: 'guia' });
+    paginas.push(() => ({
+      url,
+      html: pagina({
+        url, tag: 'Guia rápido',
+        titulo: `Whey mais barato hoje (${MesCurto}): ${a.marca} por ${brl(a.preco)}`,
+        descricao: `O whey mais barato hoje é o ${nomeProd(a)} ${a.peso_g}g por ${brl(a.preco)}. Potes de marcas conhecidas pelo menor preço, com o custo real por grama de proteína.`,
+        h1: `Whey <em>mais barato</em> hoje`,
+        corpo: `  ${respostaRapida(bons, 'Qual o whey mais barato hoje?')}
+  <p>Aqui a ordem é pelo <strong>preço do pote</strong>. Mas olhe também a coluna de custo por ${META}g de proteína: o pote mais barato nem sempre é o que entrega proteína mais barata. Produtos com ⚠ somam aminoácidos à proteína do rótulo e nunca são a nossa indicação.</p>
+  <h2>Os 15 potes de whey mais baratos hoje</h2>
+  ${tabela(lista.slice(0, 15))}
+  ${faqHTML(faqs)}
+  ${linksRelacionados(url)}`,
+        ld: [faqLD(faqs), itemListLD(lista, 'Whey mais barato')],
+      }),
+    }));
+  }
+}
+// "Qual o melhor whey puro?": só wheys conferidos no rótulo como 100% proteína do soro do leite (COMPOSICAO = puro)
+{
+  const url = '/whey/puro';
+  const lista = frescos.filter(w => w.comp === 'puro');
+  const [a, b] = lista;
+  if (a) {
+    const faqs = [
+      { q: 'Qual o melhor whey puro custo-benefício?', a: `Hoje é o <strong>${esc(nomeProd(a))}</strong>: ${brl(a.preco)} o pote, ${brl(a.custo)} a cada ${META}g de proteína.${b ? ` Em seguida vem o ${esc(nomeProd(b))} (${brl(b.custo)}).` : ''}` },
+      { q: 'O que é whey puro?', a: 'É whey em que toda a proteína vem do soro do leite (concentrado, isolado ou hidrolisado), sem colágeno, proteína de soja ou aminoácidos soltos somados à proteína do rótulo. Aroma, adoçante e espessante são normais.' },
+      { q: 'Como saber se o whey é puro?', a: 'Leia a lista de ingredientes: depois da proteína do soro do leite só devem vir aroma, espessante, adoçante e emulsificante (lecitina). Colágeno, glicina, glutamina, taurina ou "amino blend" indicam mistura. <a href="/artigos/whey-com-colageno-ou-aminoacidos">Veja o que encontramos em cada marca</a>.' },
+    ];
+    geradas.push({ url, curto: 'Melhor whey puro', tipo: 'guia' });
+    paginas.push(() => ({
+      url,
+      html: pagina({
+        url, tag: 'Rótulo conferido',
+        titulo: `Melhor whey puro (${MesCurto}): ${a.marca} lidera hoje`,
+        descricao: `O melhor whey puro hoje é o ${nomeProd(a)}: ${brl(a.preco)}, ${brl(a.custo)} por ${META}g de proteína. Só wheys sem colágeno, soja ou aminoácidos adicionados.`,
+        h1: `Melhor whey <em>puro</em>`,
+        corpo: `  ${respostaRapida(lista, 'Qual o melhor whey puro hoje?')}
+  <p>Nesta lista entram só os wheys em que <strong>conferimos a lista de ingredientes</strong> e toda a proteína vem do soro do leite: sem colágeno, sem proteína de soja e sem aminoácidos soltos somados à proteína do rótulo. Ordem pelo custo de ${META}g de proteína.</p>
+  <h2>Wheys puros com melhor custo-benefício hoje</h2>
+  ${tabela(lista.slice(0, 15))}
+  ${faqHTML(faqs)}
+  ${linksRelacionados(url)}`,
+        ld: [faqLD(faqs), itemListLD(lista, 'Melhor whey puro')],
+      }),
+    }));
+  }
+}
 {
   const url = '/whey/para-iniciantes';
   const a = puros[0];
