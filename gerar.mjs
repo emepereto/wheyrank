@@ -60,6 +60,7 @@ function selos(chave, notaDb) {
   if (n) partes.push(`<span style="color:#ffc947;">★ ${notaBR(n)}</span>`);
   if (e.v) partes.push(esc(e.v));
   if (e.f) partes.push('<span style="color:#3bdfb0;">Frete grátis</span>');
+  if (COMP_CHAVE[chave]) partes.push(SELO_COMP[COMP_CHAVE[chave]]);
   return partes.length ? `<span class="selos-ml" style="font-size:12px;color:#9a9ca4;">${partes.join(' · ')}</span>` : '';
 }
 // Foto do produto (id lido do card do ML pelo scraper, campo "i" do extras.json). Flutua à esquerda do nome.
@@ -86,6 +87,25 @@ if (!resp.ok) { console.error('Supabase HTTP', resp.status); process.exit(1); }
 const brutos = await resp.json();
 if (!Array.isArray(brutos) || brutos.length < 5) { console.error('Poucos dados, abortando para não publicar página vazia'); process.exit(1); }
 
+// Composição conferida no rótulo (ficha do ML ou site da marca) em 19/12/2026, por linha "marca|nome".
+// colageno: parte da "proteína" do rótulo é colágeno (conta como proteína, mas rende menos para músculo) → só selo.
+// amino: aminoácidos soltos somados à proteína (glicina, glutamina, taurina...) → ⚠, vai para o fim e nunca é recomendado.
+// puro: só proteína do soro do leite. Linha nova sem entrada aqui = sem selo (conferir o rótulo e incluir).
+const COMPOSICAO = {
+  'Black Skull|Whey 100%': 'colageno', 'Adaptogen|Hit Whey': 'colageno',
+  'FTW|100% Whey Protein': 'amino', 'Profit|100% Premium Whey': 'amino',
+  'Nutrata|W100': 'puro', 'Dark Lab|Whey Concentrado': 'puro', 'Growth Supplements|Whey Concentrado': 'puro',
+  'Integralmedica|Whey 100% Pure': 'puro', 'Max Titanium|100% Whey': 'puro', 'Vitafor|Whey Fort 3W': 'puro',
+  'Soldiers Nutrition|Whey Protein Concentrado': 'puro', 'Probiótica|100% Pure Whey': 'puro',
+  'Dux Nutrition|Whey Protein Concentrado': 'puro', 'Dux Nutrition|Whey Protein Isolado': 'puro',
+  'Optimum Nutrition|Gold Standard 100% Whey': 'puro',
+};
+const COMP_CHAVE = {};
+const SELO_COMP = {
+  colageno: '<span style="color:#ffc83c;" title="Parte da proteína do rótulo é colágeno, que conta como proteína mas ajuda menos a ganhar músculo">whey + colágeno</span>',
+  amino: '<span style="color:#ff5c5c;" title="A proteína do rótulo inclui aminoácidos soltos adicionados (glicina, glutamina etc.), que não são proteína do whey">⚠ proteína inclui aminoácidos adicionados</span>',
+  puro: '<span style="color:#3bdfb0;">✓ só proteína do soro do leite</span>',
+};
 const todos = brutos
   .filter(w => w.preco_atual && w.prot_por_dose && w.num_doses)
   .map(w => {
@@ -93,9 +113,12 @@ const todos = brutos
     const preco = Number(w.preco_atual);
     const custo = (preco / w.num_doses) * (META / w.prot_por_dose);
     const idade = (hoje - new Date(w.preco_atualizado_em)) / 864e5;
-    return { ...w, preco, custo, perc: Math.round((w.prot_por_dose / w.dose_g) * 100), fresco: w.disponivel !== false && idade <= DIAS_FRESCO };
+    const comp = COMPOSICAO[`${w.marca}|${w.nome}`] || '';
+    COMP_CHAVE['w' + w.id] = comp;
+    return { ...w, preco, custo, comp, perc: Math.round((w.prot_por_dose / w.dose_g) * 100), fresco: w.disponivel !== false && idade <= DIAS_FRESCO };
   })
-  .sort((a, b) => a.custo - b.custo);
+  // Com aminoácido solto adicionado vai para depois dos demais: o número do rótulo não é só proteína.
+  .sort((a, b) => (a.comp === 'amino') - (b.comp === 'amino') || a.custo - b.custo);
 const frescos = todos.filter(w => w.fresco);
 const ultimaColeta = todos.map(w => w.preco_atualizado_em).filter(Boolean).sort().pop();
 
@@ -199,7 +222,7 @@ function tabela(lista, { mostrarPos = true } = {}) {
 <tbody>
 ${lista.map((w, i) => `<tr>${mostrarPos ? `<td class="pos">${i + 1}º</td>` : ''}<td>${foto('w' + w.id)}<strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${w.prot_por_dose}g prot/dose de ${w.dose_g}g</small>${selos('w' + w.id, w.nota) ? '<br>' + selos('w' + w.id, w.nota) : ''}<br>${sparkW(w)}</td><td>${brl(w.preco)}</td><td>${w.perc}%${w.perc < 50 ? " ⚠ muito carboidrato" : ""}</td><td class="custo">${brl(w.custo)}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
 </tbody></table></div>`) + `
-<p class="nota-tab">Preços do Mercado Livre coletados em ${dataBR(ultimaColeta)}; podem variar. Custo = preço do pote ÷ nº de doses × (${META}g ÷ proteína por dose).</p>`;
+<p class="nota-tab">Preços do Mercado Livre coletados em ${dataBR(ultimaColeta)}; podem variar. Custo = preço do pote ÷ nº de doses × (${META}g ÷ proteína por dose). <a href="/artigos/whey-com-colageno-ou-aminoacidos">O que significam os selos de composição</a>.</p>`;
 }
 
 function top3Box(lista, titulo = `Top 3 custo-benefício hoje`) {
@@ -237,16 +260,20 @@ const ESTILO_RR_BTN2 = `display:block;white-space:normal;text-align:center;backg
 const NOTA_ML = 'No Mercado Livre o preço pode aparecer menor no Pix, e alguns anúncios dão desconto levando 2 ou mais potes.';
 // Menos de 50% de proteína = muito carboidrato (ex.: Basic Whey). Fica na tabela com aviso, mas não é
 // recomendado como "a resposta" de nenhuma página.
-const ehWhey = w => w.perc >= 50;
+// Aminoácido solto adicionado também nunca é "a resposta" (Profit, FTW): fica só nas tabelas, com ⚠.
+const ehWhey = w => w.perc >= 50 && w.comp !== 'amino';
 function respostaRapida(lista, pergunta) {
   const a = lista.find(ehWhey) || lista[0];
   const b = lista.find(w => w.marca !== a.marca && ehWhey(w));
   // Curto de propósito: quem chega do ChatGPT fica ~12s. Uma frase com a resposta (é o que a IA cita),
   // selos de confiança numa linha e a alternativa numa linha menor.
   const sel = selos('w' + a.id, a.nota);
+  // Se o indicado tem colágeno, o 2º botão é o whey só de soro do leite mais barato (para quem quer whey "puro").
+  const p = a.comp === 'colageno' ? lista.find(w => w.comp === 'puro' && w.link_ml) : null;
   return blocoRR({
+    extra: p ? `<a href="${esc(p.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomeProd(p), p.marca, 2, 'resposta')} style="${ESTILO_RR_BTN2}">Prefere só whey, sem colágeno? ${esc(p.marca)} por ${brl(p.preco)} →</a>` : '',
     data: dataBR(ultimaColeta), link: a.link_ml, nome: nomeProd(a), marca: a.marca, grafico: sparkW(a, { w: 180, h: 40 }),
-    texto: `<strong>${pergunta}</strong><br>Hoje é o <strong>${esc(nomeProd(a))} ${a.peso_g}g</strong>, por <strong>${brl(a.preco)}</strong> (${brl(a.custo)} a cada ${META}g de proteína).${sel ? `<br>${sel}` : ''}${b ? `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(nomeProd(b))}, ${brl(b.preco)}</span>` : ''}`,
+    texto: `<strong>${pergunta}</strong><br>Hoje é o <strong>${esc(nomeProd(a))} ${a.peso_g}g</strong>, por <strong>${brl(a.preco)}</strong> (${brl(a.custo)} a cada ${META}g de proteína).${sel ? `<br>${sel}` : ''}${b && !p ? `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(nomeProd(b))}, ${brl(b.preco)}</span>` : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
     nota: `Preço visto em ${dataBR(ultimaColeta)} às ${horaBR(ultimaColeta)}. Pode mudar no Mercado Livre.`,
   });
@@ -508,7 +535,7 @@ for (const m of marcas) {
   <p>Comparamos ${lista.length === 1 ? 'o whey' : `os ${lista.length} wheys`} da <strong>${esc(m)}</strong> pelo que realmente importa: <strong>quanto você paga por grama de proteína</strong>, e não só o preço do pote.</p>
   <h2>Todos os wheys ${esc(m)} comparados</h2>
   ${tabela(lista)}
-  <p>No ranking geral, o melhor ${esc(m)} está em <strong>${posGeral}º lugar</strong> entre ${frescos.length} wheys. ${posGeral > 1 ? `O líder geral hoje é o ${esc(nomeProd(frescos[0]))}, a ${brl(frescos[0].custo)} por ${META}g de proteína.` : 'Ou seja: é o melhor custo-benefício do site hoje.'}</p>
+  <p>No ranking geral, o melhor ${esc(m)} está em <strong>${posGeral}º lugar</strong> entre ${frescos.length} wheys. ${posGeral > 1 ? `O líder geral hoje é o ${esc(nomeProd(frescos.find(ehWhey) || frescos[0]))}, a ${brl((frescos.find(ehWhey) || frescos[0]).custo)} por ${META}g de proteína.` : 'Ou seja: é o melhor custo-benefício do site hoje.'}</p>
   ${faqHTML(faqs)}
   ${linksRelacionados(url)}`,
       ld: [faqLD(faqs), itemListLD(lista, `Wheys ${m}`)],
@@ -523,7 +550,7 @@ const nomesLista = l => l.map(w => `${esc(nomeProd(w))} (${brl(w.preco)}, ${w.pe
 for (const FAIXA of FAIXAS) {
   const lista = frescos.filter(w => w.preco <= FAIXA);
   const puros = lista.filter(ehWhey);
-  const baixos = lista.filter(w => !ehWhey(w));
+  const baixos = lista.filter(w => w.perc < 50);
   const perto = puros.length < 3 ? frescos.filter(w => ehWhey(w) && w.preco > FAIXA && w.preco <= FAIXA * 1.35).slice(0, 5) : [];
   if (puros.length < 3 && lista.length + perto.length < 3) continue;
   const melhor = puros[0] || perto[0];
@@ -821,7 +848,8 @@ if (creatinas.length) {
   const vistos = new Set();
   const par = k => `${k.w.id}-${k.c.id}`;
   const kits = ORC.map(o => ({ orc: o, k: kit(o) })).filter(x => x.k && !vistos.has(par(x.k)) && vistos.add(par(x.k)));
-  const ideal = { w: frescos[0], c: creatinas[0], total: frescos[0].preco + creatinas[0].preco };
+  const w0 = frescos.find(ehWhey) || frescos[0];
+  const ideal = { w: w0, c: creatinas[0], total: w0.preco + creatinas[0].preco };
   const cards = vistos.has(par(ideal)) ? kits : [...kits, { orc: 0, k: ideal }];
   const k0 = kits[0]?.k || ideal;
   const faqs = [
@@ -914,7 +942,7 @@ ${lista.map((w, i) => `<tr><td class="pos">${i + 1}º</td><td>${foto('w' + w.id)
 {
   const url = '/whey/preco-por-grama-de-proteina';
   const g = w => w.custo / META;
-  const l = frescos[0];
+  const l = frescos.find(ehWhey) || frescos[0];
   const media = frescos.reduce((s, w) => s + g(w), 0) / frescos.length;
   const caro = frescos[frescos.length - 1];
   const faqs = [
@@ -2065,7 +2093,7 @@ ${cards}
       const ant = dias.filter(d => d < hojeISO).map(d => h[d]);
       dados[w.id] = { p: dias.map(d => [diaMes(d), h[d]]), n: p ? +p.normal.toFixed(2) : null, k: p?.dias || 0, m: ant.length ? Math.min(...ant) : null };
     }
-    if (html.includes('<!-- GERADO:HIST -->')) html = substituir(html, 'HIST', `<script>window.WR_HIST=${JSON.stringify(dados)};window.WR_EXTRA=${JSON.stringify(Object.fromEntries(Object.entries(EXTRAS).filter(([k]) => k[0] === 'w').map(([k, e]) => [k.slice(1), { n: e.n, v: e.v, f: e.f, i: e.i }])))};</script>`);
+    if (html.includes('<!-- GERADO:HIST -->')) html = substituir(html, 'HIST', `<script>window.WR_HIST=${JSON.stringify(dados)};window.WR_EXTRA=${JSON.stringify(Object.fromEntries(todos.map(w => { const e = EXTRAS['w' + w.id] || {}; return [w.id, { n: e.n, v: e.v, f: e.f, i: e.i, c: w.comp || undefined }]; })))};</script>`);
   }
   // Atalhos por orçamento logo abaixo da resposta: as páginas "até R$X" são as que mais convertem (43% em /ate-150).
   const chips = geradas.filter(g => g.tipo === 'faixa').map(g => `<a href="${g.url}" style="flex:1;min-width:130px;background:#18191d;border:1px solid #2e2f35;border-radius:10px;padding:10px 12px;text-decoration:none;"><div style="color:#c8f135;font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:.5px;">Até R$${g.faixa}</div><div style="color:#7a7c84;font-size:11px;line-height:1.35;">${g.exato ? `${esc(g.melhor.marca)} por ${brl(g.melhor.preco)}` : 'Veja o que dá para comprar'}</div></a>`).join('');
@@ -2119,6 +2147,7 @@ ${cards}
     ['cuidado-whey-com-muito-carboidrato', 'Whey com muito carboidrato'],
     ['laudo-whey-protein-como-verificar', 'Laudo de whey: como verificar'],
     ['whey-importado-vs-nacional', 'Whey importado vs nacional'],
+    ['whey-com-colageno-ou-aminoacidos', 'Whey com colágeno ou aminoácidos'],
   ].filter(([s]) => fs.existsSync(`artigos/${s}.html`));
   const grupos = [
     ['💰 Por orçamento', [...porTipo('faixa'), ...porTipo('mensal'), ...porTipo('kit')], true],
@@ -2327,7 +2356,7 @@ for (const f of artigos) {
     continue;
   }
   if (!html.includes('<!-- GERADO:TOP3 -->')) html = html.replace('<div class="cta-box">', '<!-- GERADO:TOP3 -->\n<!-- /GERADO:TOP3 -->\n\n  <div class="cta-box">');
-  html = substituir(html, 'TOP3', top3Box(frescos));
+  html = substituir(html, 'TOP3', top3Box(frescos.filter(ehWhey)));
   { const a = frescos.find(ehWhey) || frescos[0]; html = inserirBox(html, boxArtigo(a, { nome: nomeProd(a), preco: a.preco, sub: 'Melhor whey custo-benefício hoje', chave: 'w' + a.id, nota: a.nota })); }
   // data fixa ("abril de 2026") vira a data do preço do dia, mantendo o tempo de leitura
   html = html.replace(/<div class="article-meta">Atualizado em [^<]*?· (\d+) min de leitura<\/div>/, (_, m) => `<div class="article-meta" data-leitura="${m}"><!-- GERADO:DATA -->\n<!-- /GERADO:DATA --></div>`);

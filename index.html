@@ -601,6 +601,13 @@ function haQuanto(d) {
   const h = (Date.now() - dataUTC(d)) / 36e5;
   return h < 1 ? 'há menos de 1h' : h < 24 ? `há ${Math.floor(h)}h` : `há ${Math.floor(h / 24)} dia${h >= 48 ? 's' : ''}`;
 }
+// Composição conferida no rótulo (campo "c" do WR_EXTRA, definido em COMPOSICAO no gerar.mjs)
+const SELO_COMP = {
+  colageno: '<span style="color:#ffc83c" title="Parte da proteína do rótulo é colágeno, que conta como proteína mas ajuda menos a ganhar músculo">whey + colágeno</span>',
+  amino: '<span style="color:#ff5c5c" title="A proteína do rótulo inclui aminoácidos soltos adicionados (glicina, glutamina etc.)">⚠ proteína inclui aminoácidos adicionados</span>',
+  puro: '<span style="color:#3bdfb0">✓ só proteína do soro do leite</span>',
+};
+const ehAmino = w => ((window.WR_EXTRA || {})[w.id] || {}).c === 'amino';
 // Nota, vendidos e frete do card do ML (window.WR_EXTRA, gerado pelo gerar.mjs a partir do scraper)
 function selosML(w) {
   const e = (window.WR_EXTRA || {})[w.id] || {}, n = w.nota ?? e.n;
@@ -608,6 +615,7 @@ function selosML(w) {
   if (n) p.push(`<span style="color:#ffc947">★ ${Number(n).toFixed(1).replace('.', ',')}</span>`);
   if (e.v) p.push(e.v);
   if (e.f) p.push('<span style="color:#3bdfb0">Frete grátis</span>');
+  if (SELO_COMP[e.c]) p.push(SELO_COMP[e.c]);
   if (w.preco_atualizado_em) p.push(`preço visto ${haQuanto(w.preco_atualizado_em)}`);
   return `<div class="selos-ml">${p.join(' · ')}</div>`;
 }
@@ -643,7 +651,8 @@ function renderizar() {
   paginaAtual = 0;
   ordenadosCache = wheys
     .map(w => ({ ...w, ...calcularParaMeta(w, metaProt) }))
-    .sort((a, b) => a.custoParaMeta - b.custoParaMeta);
+    // Com aminoácido adicionado vai para o fim (mesma regra do gerar.mjs)
+    .sort((a, b) => ehAmino(a) - ehAmino(b) || a.custoParaMeta - b.custoParaMeta);
   const container = document.getElementById('ranking-list');
   container.innerHTML = '';
   document.getElementById('btn-mais')?.remove();
