@@ -33,7 +33,7 @@ Site de afiliado (Mercado Livre) que ranqueia whey protein por **custo real por 
 - `dados/extras.json` (escrito pelo scraper): nota, "+X vendidos", frete grátis e foto (`i` = id da imagem, URL `https://http2.mlstatic.com/D_Q_NP_2X_<i>-R.webp`) lidos do card do ML (`review_compacted`/`shipping_v2`), chave `w<id>`/`c<id>`/`p<id>`. O gerar.mjs mostra como selos e embute em `window.WR_EXTRA` no index. A nota também vai para a coluna `nota` do Supabase.
 - Menu lateral (☰ no topo; fixo à esquerda em tela ≥1400px) é gerado no bloco `GERADO:LINKS` do index e `GERADO:MENU` de /creatina e /pre-treino; eventos GA `abrir_menu` e `clique_menu`.
 - Conversão no celular (82% do tráfego vem do app do ChatGPT): barra fixa no rodapé com o produto da Resposta rápida (GA local `barra_fixa`), tabelas de ranking viram cards < 640px com "Ver mais" (`ver_mais_tabela`), caixa de compra no início dos artigos (local `artigo_topo`).
-- Em `/creatina` (desde 16/12/2026), se o 1º for pote > 300g, a Resposta rápida ganha 2º botão com o pote pequeno mais barato de outra marca.
+- Em `/creatina` (desde 16/12/2026), se o 1º for pote > 300g, a Resposta rápida ganha 2º botão com o pote pequeno mais barato de outra marca (senão, 2º botão "Outra marca"); texto em R$/mês (3g/dia). Desde 19/12: atalhos (chips) abaixo da resposta e páginas `/creatina/pote-grande` (500g+, para "creatina 1kg") e `/creatina/pote-pequeno` (até 300g). No pré-treino, "Outra marca" também virou 2º botão.
 - Toda Resposta rápida tem os botões "Mandar no WhatsApp" e "Me lembra em 30 dias" (eventos GA `compartilhar` e `lembrete_30_dias`). `/metodologia` é gerada pelo `gerar.mjs`.
 - Railway/Procfile/nixpacks/runtime.txt são legado (não usados).
 

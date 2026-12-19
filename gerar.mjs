@@ -388,10 +388,14 @@ function respostaRapidaCr(lista, pergunta) {
   // O 1º por preço/grama costuma ser pote de 1kg de marca menos conhecida (/creatina: 26 visitas e 0 cliques
   // em 9–15/12). Botão extra com o pote pequeno (até 300g) mais barato de outra marca.
   const p = a.peso_g > 300 ? lista.filter(c => c.peso_g <= 300 && c.marca !== a.marca && c.link_ml).sort((x, y) => x.preco - y.preco)[0] : null;
+  // Sem pote pequeno, a "outra marca" vira 2º botão (em vez de texto): dá uma saída a quem não confia na 1ª marca.
+  const alt = p || (b?.link_ml ? b : null);
+  // "R$ X por mês" (3g/dia) é mais concreto que "R$0,21 por dose" para quem decide em poucos segundos.
+  const mes = c => brl(c.dose3 * 30);
   return blocoRR({
-    extra: p ? `<a href="${esc(p.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomeCr(p), p.marca, 2, 'resposta')} style="${ESTILO_RR_BTN2}">Prefere pote pequeno? ${esc(p.marca)} ${p.peso_g}g por ${brl(p.preco)} →</a>` : '',
+    extra: alt ? `<a href="${esc(alt.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomeCr(alt), alt.marca, 2, 'resposta')} style="${ESTILO_RR_BTN2}">${p ? 'Prefere pote pequeno?' : 'Outra marca:'} ${esc(alt.marca)} ${alt.peso_g}g por ${brl(alt.preco)} →</a>` : '',
     data: dataBR(ultimaCr), link: a.link_ml, nome: nomeCr(a), marca: a.marca, grafico: sparkC(a, { w: 180, h: 40 }),
-    texto: `<strong>${pergunta}</strong><br>Hoje é a <strong>${esc(nomeCr(a))}</strong>, por <strong>${brl(a.preco)}</strong> (${brl(a.dose3)} por dose de 3g, ~${a.doses} doses).${selos('c' + a.id, a.nota) ? '<br>' + selos('c' + a.id, a.nota) : ''}${b && !p ? `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(nomeCr(b))}, ${brl(b.preco)}</span>` : ''}`,
+    texto: `<strong>${pergunta}</strong><br>Hoje é a <strong>${esc(nomeCr(a))}</strong>, por <strong>${brl(a.preco)}</strong>: <strong>${mes(a)} por mês</strong> tomando 3g por dia (o pote dura ~${a.doses >= 60 ? Math.round(a.doses / 30) + ' meses' : a.doses + ' dias'}).${selos('c' + a.id, a.nota) ? '<br>' + selos('c' + a.id, a.nota) : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
     nota: `Preço visto em ${dataBR(ultimaCr)} às ${horaBR(ultimaCr)}. Pode mudar no Mercado Livre.`,
   });
@@ -955,6 +959,12 @@ for (const p of paginas) {
 
 // Página /creatina no MESMO padrão visual da home do whey (abas, cards, "ver mais")
 const CSS_HOME = fs.readFileSync('index.html', 'utf8').match(/<style>([\s\S]*?)<\/style>/)[1];
+// Atalhos por orçamento/tamanho logo abaixo da Resposta rápida (igual à home, onde as páginas "até R$X"
+// são as que mais convertem). Cada chip já mostra a marca e o preço da resposta daquela página.
+function chipsCr() {
+  const chips = geradas.filter(g => g.tipo === 'creatina-faixa' && g.melhor).map(g => `<a href="${g.url}" data-atalho="${esc(g.chip)}" style="flex:1;min-width:130px;background:#18191d;border:1px solid #2e2f35;border-radius:10px;padding:10px 12px;text-decoration:none;"><div style="color:#c8f135;font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:.5px;">${esc(g.chip)}</div><div style="color:#7a7c84;font-size:11px;line-height:1.35;">${esc(g.melhor.marca)} por ${brl(g.melhor.preco)}</div></a>`).join('');
+  return chips ? `<div style="margin:-12px 0 24px;"><div style="color:#7a7c84;font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Quanto quer gastar? Qual tamanho?</div><div style="display:flex;flex-wrap:wrap;gap:8px;">${chips}</div></div>` : '';
+}
 function paginaRankingCreatina({ faqs, marcasCr }) {
   const POR_PAG = 5;
   const cards = creatinas.map((c, i) => {
@@ -1010,6 +1020,7 @@ ${CAT_TABS('creatina')}
 </section>
 <section class="section" style="padding-bottom:0">
 ${respostaRapidaCr(creatinas, 'Qual a melhor creatina custo-benefício?')}
+${chipsCr()}
 </section>
 <section class="section">
   <div class="section-title">RANKING — melhor preço por dose de 3g</div>
@@ -1118,7 +1129,7 @@ if (creatinas.length >= 3) {
       { q: `Creatina barata funciona?`, a: 'Sim, desde que seja creatina monohidratada pura de marca estabelecida. A substância é a mesma das mais caras; muda o preço, a embalagem e às vezes a matéria-prima (como a Creapure). Todas desta lista são 100% monohidratada.' },
       { q: `Quanto tempo dura um pote de creatina?`, a: ate.slice(0, 5).map(c => `${esc(nomeCr(c))}: ~${c.doses} dias tomando 3g por dia`).join('; ') + '.' },
     ];
-    geradas.push({ url: u, curto: `Creatina até R$${FAIXA_CR}`, tipo: 'creatina-faixa' });
+    geradas.push({ url: u, curto: `Creatina até R$${FAIXA_CR}`, tipo: 'creatina-faixa', chip: `Até R$${FAIXA_CR}`, melhor: ate[0] });
     paginasCr.push(() => ({
       url: u, arquivo: `creatina/ate-${FAIXA_CR}-reais.html`,
       html: pagina({
@@ -1136,6 +1147,55 @@ if (creatinas.length >= 3) {
       }),
     }));
   }
+  }
+
+  // Por tamanho do pote: "creatina 1kg" e "creatina 300g" são buscas de quem já decidiu comprar.
+  // Mesmo formato das páginas que mais convertem (/whey/ate-120-reais, /whey/1kg): pergunta no título,
+  // Resposta rápida com produto e preço, tabela curta.
+  const TAMANHOS_CR = [
+    // Só 2 potes de 1kg no catálogo (dez/2026): a página junta 500g+ e atende quem busca "creatina 1kg".
+    { slug: 'pote-grande', chip: 'Pote grande', curto: 'Creatina 1kg e pote grande', titulo: 'Melhor creatina 1kg e pote grande', filtro: c => c.peso_g >= 500, h1: 'Melhor creatina <em>1kg</em> e pote grande',
+      pergunta: 'Qual a melhor creatina de 1kg ou pote grande?', tag: 'Creatina · pote grande',
+      intro: 'Potes de <strong>500g a 1kg</strong> de creatina monohidratada pura, de marcas conhecidas, ordenados pelo preço por dose de 3g. Pote grande quase sempre sai mais barato por dose, e a creatina dura bem: é para tomar todo dia.',
+      fq: (l, outros) => [
+        { q: 'Creatina de 1kg compensa?', a: outros.length ? `Hoje a melhor em pote grande (${esc(nomeCr(l[0]))}) sai a ${brl(l[0].dose3)} por dose de 3g, contra ${brl(outros[0].dose3)} da melhor em pote de até 300g (${esc(nomeCr(outros[0]))}). ${l[0].dose3 < outros[0].dose3 ? `São ${Math.round((1 - l[0].dose3 / outros[0].dose3) * 100)}% a menos por dose.` : 'Hoje o pote menor está mais em conta por dose.'}` : 'Compare pelo preço por dose de 3g, não pelo preço do pote.' },
+        { q: 'Quanto tempo dura 1kg de creatina?', a: 'Tomando 3g por dia, cerca de 333 dias (uns 11 meses). Com 5g por dia, uns 200 dias. Creatina em pó, bem fechada e longe de umidade, aguenta esse tempo sem problema (confira a validade no pote).' },
+      ] },
+    { slug: 'pote-pequeno', chip: 'Pote pequeno', curto: 'Creatina pote pequeno (até 300g)', titulo: 'Melhor creatina 300g', filtro: c => c.peso_g <= 300, h1: 'Melhor creatina em <em>pote pequeno</em> (até 300g)',
+      pergunta: 'Qual a melhor creatina de 300g?', tag: 'Creatina · pote pequeno',
+      intro: 'Potes de <strong>até 300g</strong> de creatina monohidratada pura, de marcas conhecidas, ordenados pelo preço por dose de 3g. Bom para gastar menos agora ou para testar antes de comprar um pote grande.',
+      fq: (l, outros) => [
+        { q: 'Qual a creatina de 300g mais barata?', a: (() => { const c = [...l].sort((x, y) => x.preco - y.preco)[0]; return `O pote mais barato hoje é a <strong>${esc(nomeCr(c))}</strong>, por ${brl(c.preco)} (${brl(c.dose3)} por dose de 3g).`; })() },
+        { q: 'Quanto tempo dura uma creatina de 300g?', a: 'Tomando 3g por dia, 100 dias (pouco mais de 3 meses). Com 5g por dia, 60 dias.' },
+        { q: 'Vale mais comprar pote pequeno ou grande?', a: outros.length ? `Por dose, o grande costuma ganhar: a melhor creatina de 500g ou mais sai a ${brl(outros[0].dose3)} por dose, contra ${brl(l[0].dose3)} da melhor de até 300g. O pequeno vale para gastar menos agora.` : 'Por dose, potes maiores costumam sair mais baratos.' },
+      ] },
+  ];
+  for (const T of TAMANHOS_CR) {
+    const lista = creatinas.filter(T.filtro);
+    if (lista.length < 3) continue;
+    const outros = creatinas.filter(c => !T.filtro(c));
+    const u = `/creatina/${T.slug}`;
+    const fq = [
+      { q: T.pergunta, a: `Pelo preço por dose, hoje é a <strong>${esc(nomeCr(lista[0]))}</strong>: ${brl(lista[0].preco)}, ou ${brl(lista[0].dose3 * 30)} por mês tomando 3g por dia.` },
+      ...T.fq(lista, outros),
+    ];
+    geradas.push({ url: u, curto: T.curto, tipo: 'creatina-faixa', chip: T.chip, melhor: lista[0] });
+    paginasCr.push(() => ({
+      url: u, arquivo: `creatina/${T.slug}.html`,
+      html: pagina({
+        url: u, tag: T.tag, dataMod: ultimaCr,
+        titulo: `${T.titulo} (${MesCurto}): ${lista[0].marca} por ${brl(lista[0].preco)}`,
+        descricao: `${T.pergunta} Hoje é a ${nomeCr(lista[0])} (${brl(lista[0].preco)}). ${lista.length} creatinas monohidratadas puras pelo preço por dose.`,
+        h1: T.h1,
+        corpo: `  ${respostaRapidaCr(lista, T.pergunta)}
+  <p>${T.intro}</p>
+  ${tabelaCr(lista)}
+  ${faqHTML(fq)}
+  <p><a href="/creatina">Ver o ranking completo de creatina →</a></p>
+  ${linksRelacionados(u)}`,
+        ld: [faqLD(fq), itemListCr(lista, T.curto)],
+      }),
+    }));
   }
 }
 fs.rmSync('creatina', { recursive: true, force: true });
@@ -1206,18 +1266,21 @@ function respostaRapidaPt(lista, pergunta) {
   const a = lista.find(p => p.eficazes >= 2) || lista[0];
   const b = lista.find(p => p.marca !== a.marca && p.eficazes >= 2);
   return blocoRR({
-    data: dataBR(ultimaPt), link: a.link_ml, nome: nomePt(a), marca: a.marca,
-    texto: `<strong>${pergunta}</strong><br>Hoje é o <strong>${esc(nomePt(a))}</strong>, por <strong>${brl(a.preco)}</strong> (<strong>${brl(a.porDose)} por dose</strong>).<br><span style="font-size:13px;">Por dose: ${resumoPt(a)}.</span>${selos('p' + a.id, a.nota) ? '<br>' + selos('p' + a.id, a.nota) : ''}${b ? `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(nomePt(b))}, ${brl(b.porDose)} por dose</span>` : ''}`,
+    data: dataBR(ultimaPt), link: a.link_ml, nome: nomePt(a), marca: a.marca, extra: btnOutraPt(b),
+    texto: `<strong>${pergunta}</strong><br>Hoje é o <strong>${esc(nomePt(a))}</strong>, por <strong>${brl(a.preco)}</strong> (<strong>${brl(a.porDose)} por dose</strong>).<br><span style="font-size:13px;">Por dose: ${resumoPt(a)}.</span>${selos('p' + a.id, a.nota) ? '<br>' + selos('p' + a.id, a.nota) : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
     nota: `Preço visto em ${dataBR(ultimaPt)} às ${horaBR(ultimaPt)}. Indicado = mais barato por dose entre os que têm 2+ ativos na dose dos estudos.`,
   });
 }
 
 // Respostas rápidas dos outros modos de ordenação da página /pre-treino
+// "Outra marca" como 2º botão (antes era só texto): /pre-treino teve 29 visitas e 0 cliques em 12–18/12
+// com um único botão de marca pouco conhecida.
+const btnOutraPt = b => b?.link_ml ? `<a href="${esc(b.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomePt(b), b.marca, 2, 'resposta')} style="${ESTILO_RR_BTN2}">Outra marca: ${esc(b.nome)} ${esc(b.marca)}, ${brl(b.porDose)} por dose →</a>` : '';
 function rrPtModo(a, b, pergunta, extra, nota) {
   return blocoRR({
-    data: dataBR(ultimaPt), link: a.link_ml, nome: nomePt(a), marca: a.marca,
-    texto: `<strong>${pergunta}</strong><br>Hoje é o <strong>${esc(nomePt(a))}</strong>, por <strong>${brl(a.preco)}</strong> (<strong>${brl(a.porDose)} por dose</strong>).<br><span style="font-size:13px;">Por dose: ${resumoPt(a)}. ${extra}</span>${selos('p' + a.id, a.nota) ? '<br>' + selos('p' + a.id, a.nota) : ''}${b ? `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(nomePt(b))}, ${brl(b.porDose)} por dose</span>` : ''}`,
+    data: dataBR(ultimaPt), link: a.link_ml, nome: nomePt(a), marca: a.marca, extra: btnOutraPt(b),
+    texto: `<strong>${pergunta}</strong><br>Hoje é o <strong>${esc(nomePt(a))}</strong>, por <strong>${brl(a.preco)}</strong> (<strong>${brl(a.porDose)} por dose</strong>).<br><span style="font-size:13px;">Por dose: ${resumoPt(a)}. ${extra}</span>${selos('p' + a.id, a.nota) ? '<br>' + selos('p' + a.id, a.nota) : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
     nota: `Preço visto em ${dataBR(ultimaPt)} às ${horaBR(ultimaPt)}. ${nota}`,
   });
