@@ -17,7 +17,11 @@ jobs:
       group: wheyrank-scraper
       cancel-in-progress: false
     steps:
+      # ref: main = pega a ponta do main quando o job COMEÇA (não o commit da hora do disparo). Execução que
+      # esperou na fila senão começa com extras.json velho e o "git pull" abaixo falha (aconteceu em 19/12).
       - uses: actions/checkout@v5
+        with:
+          ref: main
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
