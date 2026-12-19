@@ -326,8 +326,8 @@ function respostaRapida(lista, pergunta) {
   // selos de confiança numa linha e a alternativa numa linha menor.
   const sel = selos('w' + a.id, a.nota);
   // Se o indicado tem colágeno, o 2º botão é o whey só de soro do leite mais barato (para quem quer whey "puro").
-  // Com colágeno ou aminoácido: 2º botão com o whey puro de melhor custo do site (na página da marca a lista só tem a marca)
-  const p = a.comp === 'colageno' || a.comp === 'amino' ? frescos.find(w => w.comp === 'puro' && w.link_ml) : null;
+  // Com aminoácido (Profit/FTW): 2º botão com o whey puro de melhor custo do site. Colágeno só leva o selo (botão extra poluía junto com o kit)
+  const p = a.comp === 'amino' ? frescos.find(w => w.comp === 'puro' && w.link_ml) : null;
   return blocoRR({
     extra: p ? `<a href="${esc(p.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomeProd(p), p.marca, 2, 'resposta')} style="${ESTILO_RR_BTN2}">${a.comp === 'amino' ? 'Prefere whey sem aminoácido adicionado?' : 'Prefere só whey, sem colágeno?'} ${esc(p.marca)} por ${brl(p.preco)} →</a>` : '',
     data: dataBR(ultimaColeta), link: a.link_ml, nome: nomeProd(a), marca: a.marca, grafico: sparkW(a, { w: 180, h: 40 }),
