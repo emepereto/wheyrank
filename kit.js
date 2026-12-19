@@ -25,11 +25,19 @@ r.appendChild(a);painel.appendChild(r);});
 var tot=el('div','display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #2e2f35;padding-top:10px;margin-top:2px');
 tot.appendChild(el('span','color:#e8e9ec;font-size:13px;font-weight:600','Os 3 juntos'));tot.appendChild(el('span',"color:#c8f135;font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:.5px",K.total));painel.appendChild(tot);
 painel.appendChild(el('div','color:#7a7c84;font-size:11px;line-height:1.4;margin-top:4px','Abra cada um e adicione ao carrinho do Mercado Livre para pagar tudo de uma vez. Links de afiliado: você paga o mesmo e apoia o site.'));
-if(cel){fundo=el('div','position:fixed;inset:0;z-index:305;background:rgba(0,0,0,.55)');fundo.onclick=fechar;document.body.appendChild(fundo);}
+fundo=el('div','display:none;position:fixed;inset:0;z-index:305;background:rgba(0,0,0,.55)');fundo.onclick=fechar;document.body.appendChild(fundo);
 document.body.appendChild(painel);}
 function abrir(origem){if(!painel)montarPainel();if(painel.dataset.ab){fechar();return;}
-painel.style.display='block';painel.dataset.ab='1';if(fundo)fundo.style.display='block';ga('abrir_kit',{origem:origem});}
+var meio=!cel&&origem==='topo';if(!cel){painel.style.top=meio?'50%':'auto';painel.style.left=meio?'50%':'auto';painel.style.right=meio?'auto':'20px';painel.style.bottom=meio?'auto':'76px';painel.style.transform=meio?'translate(-50%,-50%)':'none';}
+painel.style.display='block';painel.dataset.ab=origem;if(cel||meio)fundo.style.display='block';ga('abrir_kit',{origem:origem});}
 var rotulo='Kit whey + creatina + pré-treino: ';
+// Topo: atalho compacto dentro da Resposta rápida, logo abaixo dos botões (quem chega do ChatGPT clica sem rolar)
+var rr0=document.querySelector('.resposta-rapida');
+if(rr0&&!rr0.querySelector('.wr-kit-topo')){var bts=rr0.querySelectorAll('.btn-ml'),ult=bts[bts.length-1];
+var ch=el('button','display:flex;align-items:center;gap:8px;width:100%;background:rgba(200,241,53,.06);border:1px dashed rgba(200,241,53,.45);border-radius:8px;padding:8px 12px;margin:0 0 8px;color:#e8e9ec;font:500 13px DM Sans,sans-serif;text-align:left;cursor:pointer');
+ch.type='button';ch.className='wr-kit-topo';if(cel)ch.style.fontSize='12px';ch.appendChild(el('span','','🎒'));var cs=el('span','flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis',cel?'Whey + creatina + pré: ':'Kit whey + creatina + pré-treino: ');cs.appendChild(el('strong','color:#c8f135',K.total));ch.appendChild(cs);ch.appendChild(el('span','color:#c8f135;font-weight:700;white-space:nowrap','Ver kit ▸'));
+ch.onclick=function(){abrir('topo');};
+if(ult&&ult.parentNode===rr0)rr0.insertBefore(ch,ult.nextSibling);else rr0.appendChild(ch);}
 // Celular: uma linha fina em cima do botão da barra fixa (não ocupa espaço novo na página)
 window.wrKitBarra=function(bar){if(bar.querySelector('.wr-kit'))return;bar.style.flexWrap='wrap';bar.style.rowGap='6px';
 var b=el('button','flex:0 0 100%;order:-1;display:flex;align-items:center;gap:6px;background:none;border:none;padding:0 2px;color:#e8e9ec;font:500 12px DM Sans,sans-serif;text-align:left;cursor:pointer');
@@ -44,6 +52,6 @@ pb.onclick=function(){abrir('pilula');};
 var px=el('button','background:none;border:none;color:#7a7c84;font-size:14px;padding:10px 14px 10px 6px;cursor:pointer','✕');px.type='button';px.setAttribute('aria-label','Esconder kit');
 px.onclick=function(){pil.remove();fechar();try{sessionStorage.setItem('wrKitOff','1');}catch(e){}};
 pil.appendChild(pb);pil.appendChild(px);document.body.appendChild(pil);
-function ver(){var rr=document.querySelector('.resposta-rapida'),lim=rr?rr.getBoundingClientRect().bottom<0:window.scrollY>600;pil.style.transform=lim?'none':'translateY(160%)';if(!lim)fechar();}
+function ver(){var rr=document.querySelector('.resposta-rapida'),lim=rr?rr.getBoundingClientRect().bottom<0:window.scrollY>600;pil.style.transform=lim?'none':'translateY(160%)';if(!lim&&painel&&painel.dataset.ab==='pilula')fechar();}
 window.addEventListener('scroll',ver,{passive:true});ver();
 })();
