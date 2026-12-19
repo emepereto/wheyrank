@@ -158,26 +158,75 @@ if(!window.__wrBarra){window.__wrBarra=1;(function(){
 if(window.innerWidth>760)return;try{if(sessionStorage.getItem('wrBarraOff'))return;}catch(e){}
 var bar,alvo;function rr(){var l=document.querySelectorAll('.resposta-rapida .btn-ml');for(var i=0;i<l.length;i++)if(l[i].offsetParent)return l[i];return null;}
 function montar(a){var t=a.textContent.replace(/ no Mercado Livre/,'').replace(/→/,'').trim();
-bar=document.createElement('div');bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:250;background:#18191d;border-top:1px solid rgba(200,241,53,.45);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;box-shadow:0 -6px 20px rgba(0,0,0,.5);transform:translateY(110%);transition:transform .2s';
+bar=document.createElement('div');bar.id='wr-barra';bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:250;background:#18191d;border-top:1px solid rgba(200,241,53,.45);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;box-shadow:0 -6px 20px rgba(0,0,0,.5);transform:translateY(110%);transition:transform .2s';
 var b=document.createElement('a');b.href=a.href;b.target='_blank';b.rel='sponsored noopener';b.className='btn-ml';
 ['produto','marca','pos'].forEach(function(k){b.dataset[k]=a.dataset[k]||'';});b.dataset.local='barra_fixa';
 b.style.cssText='flex:1;display:block;text-align:center;background:#ffe600;color:#111;font:700 14px DM Sans,sans-serif;padding:11px 10px;border-radius:8px;text-decoration:none;white-space:normal';
 b.textContent='🥇 '+t+' →';var x=document.createElement('button');x.type='button';x.setAttribute('aria-label','Fechar');x.textContent='✕';
 x.style.cssText='background:none;border:none;color:#7a7c84;font-size:18px;padding:4px 6px;cursor:pointer';
 x.onclick=function(){bar.remove();bar=null;try{sessionStorage.setItem('wrBarraOff','1');}catch(e){}};
-bar.appendChild(b);bar.appendChild(x);document.body.appendChild(bar);}
+bar.appendChild(b);bar.appendChild(x);document.body.appendChild(bar);if(window.wrKitBarra)window.wrKitBarra(bar);}
 function ver(){var a=rr();if(!a)return;if(!bar){if(bar===null)return;montar(a);}
 var fim=window.innerHeight+window.scrollY>document.documentElement.scrollHeight-220;
 bar.style.transform=(a.getBoundingClientRect().bottom<0&&!fim)?'none':'translateY(110%)';}
 window.addEventListener('scroll',ver,{passive:true});})();}
 </script>`;
+// Lógica do kit academia (vai no kit.js, gerado perto do fim do arquivo com os produtos do dia)
+const KIT_UI = `(function(){if(window.__wrKit)return;window.__wrKit=1;
+var K=window.WR_KIT;if(!K||['','whey','creatina','pre-treino'].indexOf(location.pathname.split('/')[1])<0)return;
+try{if(sessionStorage.getItem('wrKitOff'))return;}catch(e){}
+var cel=window.innerWidth<=760,painel,fundo,pil;
+function el(t,css,txt){var e=document.createElement(t);if(css)e.style.cssText=css;if(txt!=null)e.textContent=txt;return e;}
+function ga(n,p){if(typeof gtag==='function')gtag('event',n,Object.assign({pagina:location.pathname},p||{}));}
+function fechar(){if(painel){painel.style.display='none';delete painel.dataset.ab;}if(fundo)fundo.style.display='none';}
+function montarPainel(){
+painel=el('div',cel?'position:fixed;left:0;right:0;bottom:0;z-index:310;background:#18191d;border-top:1px solid rgba(200,241,53,.5);border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));max-height:82vh;overflow:auto;box-shadow:0 -10px 30px rgba(0,0,0,.6);font-family:DM Sans,sans-serif':'position:fixed;right:20px;bottom:76px;z-index:310;width:360px;background:#18191d;border:1px solid rgba(200,241,53,.5);border-radius:14px;padding:14px;box-shadow:0 12px 40px rgba(0,0,0,.6);font-family:DM Sans,sans-serif');
+painel.setAttribute('role','dialog');painel.setAttribute('aria-label','Kit para começar na academia');
+var topo=el('div','display:flex;align-items:center;gap:8px;margin-bottom:2px');
+topo.appendChild(el('div',"flex:1;font-family:'Bebas Neue',sans-serif;font-size:21px;letter-spacing:.5px;color:#c8f135",'🎒 Kit para começar na academia'));
+var x=el('button','background:none;border:none;color:#7a7c84;font-size:18px;cursor:pointer;padding:2px 6px','✕');x.type='button';x.setAttribute('aria-label','Fechar');x.onclick=fechar;topo.appendChild(x);painel.appendChild(topo);
+painel.appendChild(el('div','color:#7a7c84;font-size:12px;line-height:1.4;margin-bottom:8px','O whey com melhor custo-benefício + a creatina e o pré-treino com o pote mais barato de hoje ('+K.data+').'));
+K.itens.forEach(function(it,i){
+var r=el('div','display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #2e2f35');
+if(it.img){var im=el('img','width:44px;height:44px;object-fit:contain;background:#fff;border-radius:8px;padding:2px;flex:none');im.src=it.img;im.alt='';im.loading='lazy';r.appendChild(im);}
+var tx=el('div','flex:1;min-width:0');tx.appendChild(el('div','color:#7a7c84;font-size:10px;text-transform:uppercase;letter-spacing:.5px;font-weight:600',it.cat));
+tx.appendChild(el('div','color:#e8e9ec;font-size:13px;font-weight:600;line-height:1.3',it.nome));
+tx.appendChild(el('div','color:#7a7c84;font-size:11px;line-height:1.3',it.info));r.appendChild(tx);
+var a=el('a','flex:none;background:#ffe600;color:#111;font:700 12px DM Sans,sans-serif;padding:8px 10px;border-radius:7px;text-decoration:none;white-space:nowrap',it.preco+' →');
+a.href=it.link;a.target='_blank';a.rel='sponsored noopener';a.className='btn-ml';a.dataset.produto=it.nome;a.dataset.marca=it.marca;a.dataset.pos=String(i+1);a.dataset.local='kit';
+r.appendChild(a);painel.appendChild(r);});
+var tot=el('div','display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #2e2f35;padding-top:10px;margin-top:2px');
+tot.appendChild(el('span','color:#e8e9ec;font-size:13px;font-weight:600','Os 3 juntos'));tot.appendChild(el('span',"color:#c8f135;font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:.5px",K.total));painel.appendChild(tot);
+painel.appendChild(el('div','color:#7a7c84;font-size:11px;line-height:1.4;margin-top:4px','Abra cada um e adicione ao carrinho do Mercado Livre para pagar tudo de uma vez. Links de afiliado: você paga o mesmo e apoia o site.'));
+if(cel){fundo=el('div','position:fixed;inset:0;z-index:305;background:rgba(0,0,0,.55)');fundo.onclick=fechar;document.body.appendChild(fundo);}
+document.body.appendChild(painel);}
+function abrir(origem){if(!painel)montarPainel();if(painel.dataset.ab){fechar();return;}
+painel.style.display='block';painel.dataset.ab='1';if(fundo)fundo.style.display='block';ga('abrir_kit',{origem:origem});}
+var rotulo='Kit whey + creatina + pré-treino: ';
+// Celular: uma linha fina em cima do botão da barra fixa (não ocupa espaço novo na página)
+window.wrKitBarra=function(bar){if(bar.querySelector('.wr-kit'))return;bar.style.flexWrap='wrap';bar.style.rowGap='6px';
+var b=el('button','flex:0 0 100%;order:-1;display:flex;align-items:center;gap:6px;background:none;border:none;padding:0 2px;color:#e8e9ec;font:500 12px DM Sans,sans-serif;text-align:left;cursor:pointer');
+b.type='button';b.className='wr-kit';b.appendChild(el('span','','🎒'));var s=el('span','flex:1',rotulo);s.appendChild(el('strong','color:#c8f135',K.total));b.appendChild(s);b.appendChild(el('span','color:#c8f135;font-weight:700','Ver ▴'));
+b.onclick=function(){abrir('barra');};bar.insertBefore(b,bar.firstChild);};
+if(cel){var bb=document.getElementById('wr-barra');if(bb)window.wrKitBarra(bb);return;}
+// Computador: pílula no canto direito, aparece depois que a pessoa passa da Resposta rápida
+pil=el('div','position:fixed;right:20px;bottom:20px;z-index:300;display:flex;align-items:center;background:#18191d;border:1px solid rgba(200,241,53,.55);border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.5);font-family:DM Sans,sans-serif;transform:translateY(160%);transition:transform .25s');
+var pb=el('button','background:none;border:none;color:#e8e9ec;font:500 13px DM Sans,sans-serif;padding:10px 6px 10px 16px;cursor:pointer');pb.type='button';
+pb.appendChild(el('span','','🎒 Kit academia · '));pb.appendChild(el('strong','color:#c8f135',K.total));pb.appendChild(el('span','color:#7a7c84;font-size:11px;margin-left:6px','whey + creatina + pré ▴'));
+pb.onclick=function(){abrir('pilula');};
+var px=el('button','background:none;border:none;color:#7a7c84;font-size:14px;padding:10px 14px 10px 6px;cursor:pointer','✕');px.type='button';px.setAttribute('aria-label','Esconder kit');
+px.onclick=function(){pil.remove();fechar();try{sessionStorage.setItem('wrKitOff','1');}catch(e){}};
+pil.appendChild(pb);pil.appendChild(px);document.body.appendChild(pil);
+function ver(){var rr=document.querySelector('.resposta-rapida'),lim=rr?rr.getBoundingClientRect().bottom<0:window.scrollY>600;pil.style.transform=lim?'none':'translateY(160%)';if(!lim)fechar();}
+window.addEventListener('scroll',ver,{passive:true});ver();
+})();`;
 const ESTILO_ACAO = 'display:inline-block;font:600 11px DM Sans,sans-serif;padding:5px 9px;border-radius:20px;text-decoration:none;border:1px solid #2e2f35;background:#111214;';
 // Compacto (1 linha): só 5 usos/semana, não pode competir com o botão do ML
 const barraAcoes = txt => `<div class="acoes-wr" style="display:flex;gap:6px;flex-wrap:nowrap;align-items:center;margin:8px 0 2px;white-space:nowrap;">
   <a href="#" class="js-zap" data-txt="${esc(txt)}" style="${ESTILO_ACAO}color:#25d366;border-color:rgba(37,211,102,.4);">📲 Mandar no Zap</a>
   <a href="#" class="js-lembrete" style="${ESTILO_ACAO}color:#e8e9ec;" title="O mais barato muda toda semana">⏰ Lembrar em 30 dias</a>
 </div>
-${SCRIPT_ACOES}${SCRIPT_BARRA}`;
+${SCRIPT_ACOES}${SCRIPT_BARRA}<script src="/kit.js" defer></script>`;
 
 // Tabelas de ranking: no celular cada linha vira um card (o botão "Comprar" ficava escondido à direita,
 // só aparecia arrastando a tabela). Mostra ${MAX_LINHAS} linhas; o resto fica no HTML (Google lê) atrás do "ver mais".
@@ -2399,6 +2448,29 @@ for (const f of artigos) {
   <div class="links-rel"><a href="/">Ranking de whey</a><a href="/creatina">Ranking de creatina</a><a href="/pre-treino">Ranking de pré-treino</a><a href="/omega-3">Ranking de ômega 3</a><a href="/vitamina-d">Ranking de vitamina D</a><a href="/whey/custo-mensal">Custo do whey por mês</a></div>`,
   });
   fs.writeFileSync('metodologia.html', html);
+}
+
+// ── Kit academia (kit.js) ──────────────────────────────
+// Whey da Resposta rápida + creatina e pré-treino com o pote mais barato. Aparece em /, /whey, /creatina e /pre-treino:
+// no celular como uma linha em cima do botão da barra fixa; no computador como pílula no canto. GA: abrir_kit e local=kit.
+{
+  const fotoK = ch => EXTRAS[ch]?.i ? URL_FOTO(EXTRAS[ch].i) : '';
+  const porPreco = l => [...l].sort((a, b) => a.preco - b.preco);
+  const kw = frescos.find(w => ehWhey(w) && w.link_ml);
+  const kc = porPreco(creatinas.filter(c => c.link_ml && c.peso_g >= 250))[0];
+  // pré-treino: o pote mais barato com cafeína na dose que funciona (150mg+); se não houver, o mais barato
+  const kp = porPreco(pretreinos).find(p => p.cafeina_mg >= 150) || porPreco(pretreinos)[0];
+  if (kw && kc && kp) {
+    const meses = Math.max(1, Math.round(kc.doses / 30));
+    const itens = [
+      { cat: 'Whey · melhor custo-benefício', nome: `${nomeProd(kw)} ${kw.peso_g}g`, marca: kw.marca, preco: brl(kw.preco), link: kw.link_ml, img: fotoK('w' + kw.id), info: `${kw.num_doses} doses · ${brl(kw.custo)} por ${META}g de proteína` },
+      { cat: 'Creatina · pote mais barato', nome: nomeCr(kc), marca: kc.marca, preco: brl(kc.preco), link: kc.link_ml, img: fotoK('c' + kc.id), info: `dura ~${meses} ${meses > 1 ? 'meses' : 'mês'} com 3g por dia` },
+      { cat: 'Pré-treino · pote mais barato', nome: nomePt(kp), marca: kp.marca, preco: brl(kp.preco), link: kp.link_ml, img: fotoK('p' + kp.id), info: `${kp.doses} doses${kp.cafeina_mg ? ` · ${kp.cafeina_mg}mg de cafeína por dose` : ''}` },
+    ];
+    const total = kw.preco + kc.preco + kp.preco;
+    fs.writeFileSync('kit.js', `window.WR_KIT=${JSON.stringify({ data: dataBR(ultimaColeta), total: brl(total), itens })};\n${KIT_UI}\n`);
+    console.log(`Kit: ${itens.map(i => i.nome + ' ' + i.preco).join(' + ')} = ${brl(total)}`);
+  }
 }
 
 // ── Sitemap ────────────────────────────────────────────────
