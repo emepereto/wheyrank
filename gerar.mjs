@@ -331,7 +331,7 @@ function respostaRapida(lista, pergunta) {
   return blocoRR({
     extra: p ? `<a href="${esc(p.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomeProd(p), p.marca, 2, 'resposta')} style="${ESTILO_RR_BTN2}">${a.comp === 'amino' ? 'Prefere whey sem aminoácido adicionado?' : 'Prefere só whey, sem colágeno?'} ${esc(p.marca)} por ${brl(p.preco)} →</a>` : '',
     data: dataBR(ultimaColeta), link: a.link_ml, nome: nomeProd(a), marca: a.marca, grafico: sparkW(a, { w: 180, h: 40 }),
-    texto: `<strong>${pergunta}</strong><br>Hoje é o <strong>${esc(nomeProd(a))} ${a.peso_g}g</strong>, por <strong>${brl(a.preco)}</strong> (${brl(a.custo)} a cada ${META}g de proteína).${sel ? `<br>${sel}` : ''}${b && !p ? `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(nomeProd(b))}, ${brl(b.preco)}</span>` : ''}`,
+    texto: `<strong>${pergunta}</strong><br>Em ${dataBR(ultimaColeta)}, é o <strong>${esc(nomeProd(a))} ${a.peso_g}g</strong>, por <strong>${brl(a.preco)}</strong> no Mercado Livre (${brl(a.custo)} a cada ${META}g de proteína, ${brl(a.custo / META * 100)} por 100g).${sel ? `<br>${sel}` : ''}${b && !p ? `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(nomeProd(b))}, ${brl(b.preco)}</span>` : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
     nota: `Preço visto em ${dataBR(ultimaColeta)} às ${horaBR(ultimaColeta)}. Pode mudar no Mercado Livre.`,
   });
@@ -435,7 +435,7 @@ ${ldScript([webPageLD(url, titulo, dataMod), ...ld])}
 <div class="article-wrap">
   <div class="article-tag">${esc(tag)}</div>
   <h1>${h1}</h1>
-  <div class="article-meta">Atualizado em ${dataBR(dataMod)} com preços do Mercado Livre</div>
+  <div class="article-meta">Atualizado em <time datetime="${webPageLD(url, '', dataMod).dateModified}">${dataBR(dataMod)} às ${horaBR(dataMod)}</time> com preços do Mercado Livre (conferidos de hora em hora)</div>
 ${corpo}
   <div class="cta-box">
     <h3>Compare com todas as marcas</h3>
@@ -577,7 +577,7 @@ for (const m of marcas) {
   const posGeral = frescos.indexOf(melhor) + 1;
   const url = `/whey/${slug(m)}`;
   const faqs = [
-    { q: `Qual o whey ${m} com melhor custo-benefício?`, a: `Hoje é o <strong>${esc(nomeProd(melhor))}</strong>: ${brl(melhor.preco)} o pote, o que dá ${brl(melhor.custo)} para cada ${META}g de proteína. Ele está em ${posGeral}º lugar no ranking geral do WheyRank.` },
+    { q: `Qual o whey ${m} com melhor custo-benefício?`, a: `Em ${dataBR(ultimaColeta)}, é o <strong>${esc(nomeProd(melhor))}</strong>: ${brl(melhor.preco)} o pote, o que dá ${brl(melhor.custo)} para cada ${META}g de proteína. Ele está em ${posGeral}º lugar no ranking geral do WheyRank.` },
     { q: `Qual o whey ${m} mais barato?`, a: `O pote mais barato da ${esc(m)} no Mercado Livre é o <strong>${esc(nomeProd(barato))}</strong>, por ${brl(barato.preco)} (${barato.peso_g}g), preço de ${dataBR(barato.preco_atualizado_em)}.` },
     { q: `Quanto de proteína tem o whey ${m}?`, a: lista.map(w => `${esc(nomeProd(w))}: ${w.prot_por_dose}g por dose de ${w.dose_g}g (${w.perc}%)`).join('; ') + '. Dados do rótulo.' },
   ];
@@ -662,7 +662,7 @@ const puros = frescos.filter(ehWhey);
   const [a, b, c] = puros;
   const nacional = puros.find(w => !['Optimum Nutrition', 'Dymatize', 'MuscleTech'].includes(w.marca));
   const faqs = [
-    { q: 'Qual o melhor whey custo-benefício?', a: `Hoje é o <strong>${esc(nomeProd(a))}</strong>: ${brl(a.preco)} o pote de ${a.peso_g}g, ou ${brl(a.custo)} para cada ${META}g de proteína. Em seguida vêm ${esc(nomeProd(b))} (${brl(b.custo)}) e ${esc(nomeProd(c))} (${brl(c.custo)}).` },
+    { q: 'Qual o melhor whey custo-benefício?', a: `Em ${dataBR(ultimaColeta)}, é o <strong>${esc(nomeProd(a))}</strong>: ${brl(a.preco)} o pote de ${a.peso_g}g, ou ${brl(a.custo)} para cada ${META}g de proteína. Em seguida vêm ${esc(nomeProd(b))} (${brl(b.custo)}) e ${esc(nomeProd(c))} (${brl(c.custo)}).` },
     { q: 'Como saber se um whey tem bom custo-benefício?', a: `Divida o preço pelo total de proteína do pote (proteína por dose × número de doses). Hoje um bom whey sai por menos de ${brl(puros[Math.min(9, puros.length - 1)].custo)} para cada ${META}g de proteína; a média dos ${puros.length} wheys que acompanhamos é ${brl(puros.reduce((s, w) => s + w.custo, 0) / puros.length)}.` },
     { q: 'Whey nacional ou importado tem melhor custo-benefício?', a: `Nacional. O melhor nacional hoje (${esc(nomeProd(nacional))}) sai a ${brl(nacional.custo)} por ${META}g de proteína; os importados custam várias vezes mais pela mesma proteína. <a href="/artigos/whey-importado-vs-nacional">Veja a comparação</a>.` },
     { q: 'Vale comprar o whey mais barato?', a: 'Só se ele tiver bastante proteína por dose. Wheys com menos de 50% de proteína são baratos no pote, mas boa parte do pó é carboidrato. No ranking eles aparecem com ⚠.' },
@@ -724,7 +724,7 @@ const puros = frescos.filter(ehWhey);
   const [a, b] = lista;
   if (a) {
     const faqs = [
-      { q: 'Qual o melhor whey puro custo-benefício?', a: `Hoje é o <strong>${esc(nomeProd(a))}</strong>: ${brl(a.preco)} o pote, ${brl(a.custo)} a cada ${META}g de proteína.${b ? ` Em seguida vem o ${esc(nomeProd(b))} (${brl(b.custo)}).` : ''}` },
+      { q: 'Qual o melhor whey puro custo-benefício?', a: `Em ${dataBR(ultimaColeta)}, é o <strong>${esc(nomeProd(a))}</strong>: ${brl(a.preco)} o pote, ${brl(a.custo)} a cada ${META}g de proteína.${b ? ` Em seguida vem o ${esc(nomeProd(b))} (${brl(b.custo)}).` : ''}` },
       { q: 'O que é whey puro?', a: 'É whey em que toda a proteína vem do soro do leite (concentrado, isolado ou hidrolisado), sem colágeno, proteína de soja ou aminoácidos soltos somados à proteína do rótulo. Aroma, adoçante e espessante são normais.' },
       { q: 'Como saber se o whey é puro?', a: 'Leia a lista de ingredientes: depois da proteína do soro do leite só devem vir aroma, espessante, adoçante e emulsificante (lecitina). Colágeno, glicina, glutamina, taurina ou "amino blend" indicam mistura. <a href="/artigos/whey-com-colageno-ou-aminoacidos">Veja o que encontramos em cada marca</a>.' },
     ];
@@ -1068,7 +1068,7 @@ ${lista.map((w, i) => `<tr><td class="pos">${i + 1}º</td><td>${foto('w' + w.id)
   const faqs = [
     { q: 'Quanto custa 1g de proteína no whey?', a: `Hoje vai de <strong>${brl(g(l))}</strong> (${esc(nomeProd(l))}) a ${brl(g(caro))} (${esc(nomeProd(caro))}) por grama de proteína. A média dos ${frescos.length} wheys que acompanhamos é ${brl(media)}.` },
     { q: 'Como calcular o preço por grama de proteína do whey?', a: `Divida o preço do pote pela proteína total do pote. Proteína total = proteína por dose × número de doses. Exemplo: ${esc(nomeProd(l))} custa ${brl(l.preco)} e tem ${l.prot_por_dose}g × ${l.num_doses} doses = ${Math.round(l.prot_por_dose * l.num_doses)}g de proteína, ou seja, ${brl(g(l))} por grama.` },
-    { q: 'Qual o whey mais barato por grama de proteína?', a: `Hoje é o <strong>${esc(nomeProd(l))}</strong>, a ${brl(g(l))} por grama de proteína (${brl(l.preco)} o pote).` },
+    { q: 'Qual o whey mais barato por grama de proteína?', a: `Em ${dataBR(ultimaColeta)}, é o <strong>${esc(nomeProd(l))}</strong>, a ${brl(g(l))} por grama de proteína (${brl(l.preco)} o pote).` },
     { q: 'Por que não comparar só o preço do pote?', a: 'Porque cada whey tem uma quantidade diferente de proteína por dose e de doses por pote. Um pote mais barato pode entregar menos proteína e sair mais caro por grama.' },
   ];
   const tabG = `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>#</th><th>Whey</th><th>Pote</th><th>Proteína no pote</th><th>R$ por g de proteína</th><th></th></tr></thead><tbody>
@@ -1095,6 +1095,86 @@ ${frescos.slice(0, 15).map((w, i) => `<tr><td class="pos">${i + 1}º</td><td>${f
       ld: [faqLD(faqs), itemListLD(frescos, 'Whey por preço por grama de proteína')],
     }),
   }));
+}
+
+// Páginas-pergunta de dado próprio (GEO): o ChatGPT responde "melhor whey no ML" direto com anúncios,
+// mas cita o site quando a pergunta exige dado que o anúncio não traz (concentração, proteína por dose, custo por grama).
+// p100 = custo de 100g de proteína (frase citável, igual ao formato que o ChatGPT usa).
+const p100 = w => w.custo / META * 100;
+{
+  const url = '/whey/porcentagem-de-proteina';
+  const lista = frescos.filter(w => w.comp !== 'amino').sort((x, y) => y.perc - x.perc || x.custo - y.custo);
+  const a = lista[0];
+  const conc80 = lista.filter(w => w.perc >= 80).sort((x, y) => x.custo - y.custo)[0];
+  const bom = lista.filter(w => w.perc >= 70 && ehWhey(w)).sort((x, y) => x.custo - y.custo)[0];
+  const baixo = frescos.filter(w => w.perc < 60).sort((x, y) => x.perc - y.perc);
+  if (a) {
+    const faqs = [
+      { q: 'Qual whey tem a maior porcentagem de proteína?', a: `Entre os ${lista.length} wheys que acompanhamos, o <strong>${esc(nomeProd(a))}</strong> tem a maior concentração: ${a.prot_por_dose}g de proteína em ${a.dose_g}g de pó (${a.perc}%).` },
+      ...(conc80 ? [{ q: 'Qual o whey com 80% de proteína mais barato?', a: `Em ${dataBR(ultimaColeta)}, o mais barato com 80% ou mais de proteína é o <strong>${esc(nomeProd(conc80))}</strong> (${conc80.perc}%), por ${brl(conc80.preco)}: ${brl(p100(conc80))} a cada 100g de proteína.` }] : []),
+      { q: 'Qual a porcentagem de proteína de um whey bom?', a: 'Whey concentrado de boa qualidade fica entre 70% e 80% de proteína; isolado passa de 85%. Abaixo de 60% boa parte do pó é carboidrato (maltodextrina), e abaixo de 50% já não compensa como fonte de proteína.' },
+      { q: 'Como calcular a porcentagem de proteína do whey?', a: 'Divida a proteína da dose pelo peso da dose e multiplique por 100. Exemplo: 24g de proteína em 30g de pó = 80%. Os dois números estão na tabela nutricional do rótulo.' },
+      ...(baixo.length ? [{ q: 'Qual whey tem pouca proteína?', a: `Na nossa lista, os de menor concentração hoje são ${baixo.slice(0, 3).map(w => `${esc(nomeProd(w))} (${w.perc}%)`).join(', ')}. São baratos no pote, mas caros por grama de proteína.` }] : []),
+    ];
+    geradas.push({ url, curto: '% de proteína de cada whey', tipo: 'conceito' });
+    paginas.push(() => ({
+      url,
+      html: pagina({
+        url, tag: 'Dado do rótulo',
+        titulo: `Porcentagem de proteína de cada whey: ${a.marca} tem ${a.perc}% (${MesCurto})`,
+        descricao: `Concentração real de proteína de ${lista.length} wheys (proteína por dose ÷ peso da dose), com o preço de 100g de proteína no Mercado Livre em ${dataBR(ultimaColeta)}.`,
+        h1: `Qual whey tem <em>mais proteína</em> no pó?`,
+        corpo: `  ${blocoRR({ data: dataBR(ultimaColeta), link: (bom || a).link_ml, nome: nomeProd(bom || a), marca: (bom || a).marca,
+          texto: `<strong>Qual whey tem a maior porcentagem de proteína?</strong> Em ${dataBR(ultimaColeta)}, entre ${lista.length} wheys de marcas conhecidas, o <strong>${esc(nomeProd(a))}</strong> tem a maior concentração: <strong>${a.perc}%</strong> (${a.prot_por_dose}g em ${a.dose_g}g de pó).${bom && bom.id !== a.id ? `<br>Melhor custo com 70%+ (padrão de whey concentrado bom): <strong>${esc(nomeProd(bom))}</strong> (${bom.perc}%), ${brl(bom.preco)}, só ${brl(p100(bom))} por 100g de proteína.` : ''}`,
+          btnTxt: `Ver ${esc((bom || a).marca)} por ${brl((bom || a).preco)} no Mercado Livre →`, nota: `Proteína e dose conferidas no rótulo; preço de ${dataBR(ultimaColeta)} às ${horaBR(ultimaColeta)}. ${NOTA_ML}` })}
+  <p>A porcentagem de proteína diz <strong>quanto do pó é proteína de verdade</strong>. Whey concentrado bom fica entre 70% e 80%; isolado passa de 85%; abaixo de 60% sobra muito carboidrato. A conta é simples: proteína da dose ÷ peso da dose × 100.</p>
+  <h2>Concentração de proteína dos ${lista.length} wheys</h2>
+  <div class="tabela-wrap"><table class="tabela"><thead><tr><th>#</th><th>Whey</th><th>% proteína</th><th>Dose</th><th>R$ por 100g de proteína</th><th></th></tr></thead><tbody>
+${lista.map((w, i) => `<tr><td class="pos">${i + 1}º</td><td>${foto('w' + w.id)}<strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${brl(w.preco)}</small></td><td class="custo">${w.perc}%${w.perc < 50 ? ' ⚠' : ''}</td><td>${w.prot_por_dose}g em ${w.dose_g}g</td><td>${brl(p100(w))}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
+</tbody></table></div>
+  <p class="nota-tab">Wheys com aminoácidos adicionados (Profit, FTW) ficam fora: a proteína do rótulo soma aminoácidos soltos. <a href="/artigos/whey-com-colageno-ou-aminoacidos">Entenda</a>.</p>
+  ${faqHTML(faqs)}
+  ${linksRelacionados(url)}`,
+        ld: [faqLD(faqs), itemListLD(lista, 'Whey por porcentagem de proteína')],
+      }),
+    }));
+  }
+}
+{
+  const url = '/whey/mais-proteina-por-dose';
+  const lista = frescos.filter(w => w.comp !== 'amino' && w.perc >= 50).sort((x, y) => y.prot_por_dose - x.prot_por_dose || x.custo - y.custo);
+  const a = lista[0];
+  const de25 = lista.filter(w => w.prot_por_dose >= 25).sort((x, y) => x.custo - y.custo)[0];
+  if (a) {
+    const faqs = [
+      { q: 'Qual whey tem mais proteína por dose?', a: `Em ${dataBR(ultimaColeta)}, é o <strong>${esc(nomeProd(a))}</strong>: ${a.prot_por_dose}g de proteína por dose de ${a.dose_g}g.` },
+      ...(de25 ? [{ q: 'Qual o whey mais barato com 25g de proteína por dose?', a: `Em ${dataBR(ultimaColeta)}, é o <strong>${esc(nomeProd(de25))}</strong>: ${de25.prot_por_dose}g por dose, ${brl(de25.preco)} o pote (${brl(p100(de25))} a cada 100g de proteína).` }] : []),
+      { q: 'Mais proteína por dose é melhor?', a: 'Não sozinho. Uma dose maior de pó também entrega mais proteína. Compare a porcentagem de proteína (proteína ÷ peso da dose) e o preço por grama de proteína.' },
+      { q: 'Quanto de proteína deve ter uma dose de whey?', a: 'Entre 20g e 30g de proteína por dose é o normal para whey concentrado. Abaixo de 20g em dose de 30g indica muito carboidrato.' },
+    ];
+    geradas.push({ url, curto: 'Mais proteína por dose', tipo: 'conceito' });
+    paginas.push(() => ({
+      url,
+      html: pagina({
+        url, tag: 'Dado do rótulo',
+        titulo: `Whey com mais proteína por dose: ${a.marca} com ${a.prot_por_dose}g (${MesCurto})`,
+        descricao: `Ranking de ${lista.length} wheys pela proteína por dose (rótulo), com % de proteína e preço de 100g de proteína no Mercado Livre em ${dataBR(ultimaColeta)}.`,
+        h1: `Whey com <em>mais proteína</em> por dose`,
+        corpo: `  ${blocoRR({ data: dataBR(ultimaColeta), link: (de25 || a).link_ml, nome: nomeProd(de25 || a), marca: (de25 || a).marca,
+          texto: `<strong>Qual whey tem mais proteína por dose?</strong> Em ${dataBR(ultimaColeta)}, o <strong>${esc(nomeProd(a))}</strong>, com <strong>${a.prot_por_dose}g</strong> em ${a.dose_g}g de pó (${a.perc}%).${de25 && de25.id !== a.id ? ` O mais barato com 25g+ por dose é o <strong>${esc(nomeProd(de25))}</strong>, a ${brl(p100(de25))} por 100g de proteína.` : ''}`,
+          btnTxt: `Ver ${esc((de25 || a).marca)} por ${brl((de25 || a).preco)} no Mercado Livre →`, nota: `Dados do rótulo; preço de ${dataBR(ultimaColeta)} às ${horaBR(ultimaColeta)}. ${NOTA_ML}` })}
+  <p>Proteína por dose é o número que aparece no rótulo, mas cada marca usa um tamanho de dose. Por isso a tabela mostra também a <strong>% de proteína</strong> e o <strong>preço de 100g de proteína</strong>, que é o que pesa no bolso.</p>
+  <h2>Proteína por dose de ${lista.length} wheys</h2>
+  <div class="tabela-wrap"><table class="tabela"><thead><tr><th>#</th><th>Whey</th><th>Proteína/dose</th><th>% proteína</th><th>R$ por 100g de proteína</th><th></th></tr></thead><tbody>
+${lista.map((w, i) => `<tr><td class="pos">${i + 1}º</td><td>${foto('w' + w.id)}<strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${brl(w.preco)}</small></td><td class="custo">${w.prot_por_dose}g <small>em ${w.dose_g}g</small></td><td>${w.perc}%</td><td>${brl(p100(w))}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
+</tbody></table></div>
+  <p class="nota-tab">Veja também a <a href="/whey/porcentagem-de-proteina">porcentagem de proteína de cada whey</a> e o <a href="/whey/preco-por-grama-de-proteina">preço por grama de proteína</a>.</p>
+  ${faqHTML(faqs)}
+  ${linksRelacionados(url)}`,
+        ld: [faqLD(faqs), itemListLD(lista, 'Whey com mais proteína por dose')],
+      }),
+    }));
+  }
 }
 
 // Escreve páginas (limpa as antigas geradas)
@@ -1415,7 +1495,7 @@ function respostaRapidaPt(lista, pergunta) {
   const b = lista.find(p => p.marca !== a.marca && p.eficazes >= 2);
   return blocoRR({
     data: dataBR(ultimaPt), link: a.link_ml, nome: nomePt(a), marca: a.marca, extra: btnOutraPt(b),
-    texto: `<strong>${pergunta}</strong><br>Hoje é o <strong>${esc(nomePt(a))}</strong>, por <strong>${brl(a.preco)}</strong> (<strong>${brl(a.porDose)} por dose</strong>).<br><span style="font-size:13px;">Por dose: ${resumoPt(a)}.</span>${selos('p' + a.id, a.nota) ? '<br>' + selos('p' + a.id, a.nota) : ''}`,
+    texto: `<strong>${pergunta}</strong><br>Em ${dataBR(ultimaColeta)}, é o <strong>${esc(nomePt(a))}</strong>, por <strong>${brl(a.preco)}</strong> (<strong>${brl(a.porDose)} por dose</strong>).<br><span style="font-size:13px;">Por dose: ${resumoPt(a)}.</span>${selos('p' + a.id, a.nota) ? '<br>' + selos('p' + a.id, a.nota) : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
     nota: `Preço visto em ${dataBR(ultimaPt)} às ${horaBR(ultimaPt)}. Indicado = mais barato por dose entre os que têm 2+ ativos na dose dos estudos.`,
   });
@@ -1428,7 +1508,7 @@ const btnOutraPt = b => b?.link_ml ? `<a href="${esc(b.link_ml)}" target="_blank
 function rrPtModo(a, b, pergunta, extra, nota) {
   return blocoRR({
     data: dataBR(ultimaPt), link: a.link_ml, nome: nomePt(a), marca: a.marca, extra: btnOutraPt(b),
-    texto: `<strong>${pergunta}</strong><br>Hoje é o <strong>${esc(nomePt(a))}</strong>, por <strong>${brl(a.preco)}</strong> (<strong>${brl(a.porDose)} por dose</strong>).<br><span style="font-size:13px;">Por dose: ${resumoPt(a)}. ${extra}</span>${selos('p' + a.id, a.nota) ? '<br>' + selos('p' + a.id, a.nota) : ''}`,
+    texto: `<strong>${pergunta}</strong><br>Em ${dataBR(ultimaColeta)}, é o <strong>${esc(nomePt(a))}</strong>, por <strong>${brl(a.preco)}</strong> (<strong>${brl(a.porDose)} por dose</strong>).<br><span style="font-size:13px;">Por dose: ${resumoPt(a)}. ${extra}</span>${selos('p' + a.id, a.nota) ? '<br>' + selos('p' + a.id, a.nota) : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
     nota: `Preço visto em ${dataBR(ultimaPt)} às ${horaBR(ultimaPt)}. ${nota}`,
   });
@@ -1711,7 +1791,7 @@ if (pretreinos.length >= 5) {
   const simbolicos = pretreinos.filter(p => p.citrulina_mg > 0 && p.citrulina_mg < 1000);
   const recomendado = pretreinos.find(p => p.eficazes >= 2) || pretreinos[0];
   const faqs = [
-    { q: 'Qual o melhor pré-treino custo-benefício?', a: `Hoje é o <strong>${esc(nomePt(recomendado))}</strong>: ${brl(recomendado.porDose)} por dose, com ${resumoPt(recomendado)}. ${maisBaratoPt !== recomendado ? `O mais barato por dose de todos é o ${esc(nomePt(maisBaratoPt))} (${brl(maisBaratoPt.porDose)}), mas só ${maisBaratoPt.eficazes} dos 4 ativos principais vêm na dose dos estudos (${resumoPt(maisBaratoPt)}).` : ''}` },
+    { q: 'Qual o melhor pré-treino custo-benefício?', a: `Em ${dataBR(ultimaColeta)}, é o <strong>${esc(nomePt(recomendado))}</strong>: ${brl(recomendado.porDose)} por dose, com ${resumoPt(recomendado)}. ${maisBaratoPt !== recomendado ? `O mais barato por dose de todos é o ${esc(nomePt(maisBaratoPt))} (${brl(maisBaratoPt.porDose)}), mas só ${maisBaratoPt.eficazes} dos 4 ativos principais vêm na dose dos estudos (${resumoPt(maisBaratoPt)}).` : ''}` },
     { q: 'Como o ranking é calculado?', a: 'Dividimos o preço do pote no Mercado Livre pelo número de doses do rótulo e comparamos o que vem em cada dose com a dose usada nos estudos: cafeína (150mg+), beta-alanina (2g+), creatina (3g+) e citrulina (6g+). No topo ficam os que têm pelo menos 2 desses ativos na dose dos estudos, do menor para o maior preço por dose; abaixo, os que têm menos, também por preço.' },
     { q: 'Pré-treino tem citrulina de verdade?', a: simbolicos.length ? `Quase nenhum dos nacionais. ${simbolicos.map(p => esc(p.nome)).join(', ')} citam citrulina, mas com ${simbolicos.map(p => p.citrulina_mg + 'mg').join(', ')} por dose. Os estudos usam 6.000mg de L-citrulina.` : 'Entre os pré-treinos da lista, nenhum traz citrulina na dose dos estudos (6g de L-citrulina ou 8g de citrulina malato).' },
     { q: 'Qual pré-treino tem creatina?', a: comCre.length ? `Com 3g ou mais por dose: ${comCre.map(p => esc(nomePt(p))).join(', ')}. Para tomar creatina todo dia, a creatina pura costuma sair bem mais barata por dose.` : 'Nenhum da lista tem 3g de creatina por dose; vale tomar creatina separada.' },
@@ -1846,7 +1926,7 @@ function rrSup(C, lista, pergunta) {
   const conta = C === OM ? `<strong>${brl(a.mes)} por mês</strong> com 1g de EPA+DHA por dia` : `<strong>${brl(a.mes)} por mês</strong> tomando 2.000 UI por dia`;
   return blocoRR({
     data: dataBR(C.ultima), link: a.link_ml, nome: C.nome(a), marca: a.marca,
-    texto: `<strong>${pergunta}</strong><br>Hoje é o <strong>${esc(C.nome(a))}</strong>, por <strong>${brl(a.preco)}</strong> (${conta}).<br><span style="font-size:13px;">${C.resumo(a)}.</span>${selos(C.chave + a.id, a.nota) ? '<br>' + selos(C.chave + a.id, a.nota) : ''}${linhaB}`,
+    texto: `<strong>${pergunta}</strong><br>Em ${dataBR(ultimaColeta)}, é o <strong>${esc(C.nome(a))}</strong>, por <strong>${brl(a.preco)}</strong> (${conta}).<br><span style="font-size:13px;">${C.resumo(a)}.</span>${selos(C.chave + a.id, a.nota) ? '<br>' + selos(C.chave + a.id, a.nota) : ''}${linhaB}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
     nota: `Preço visto em ${dataBR(C.ultima)} às ${horaBR(C.ultima)}. Pode mudar no Mercado Livre.`,
   });
@@ -2139,7 +2219,7 @@ if (omegas.length >= 5) {
     hero: 'Comparamos o custo do que importa, EPA + DHA, e não o "1000mg" do rótulo. Preços do Mercado Livre, atualizados automaticamente.',
         notaPrecos: 'coletados do Mercado Livre várias vezes por dia e podem variar. Custo por mês = preço ÷ gramas de EPA+DHA do pote × 30.',
     faqs: [
-      { q: 'Qual o melhor ômega 3 custo-benefício?', a: `Hoje é o <strong>${esc(OM.nome(o1))}</strong>: ${brl(o1.preco)}, ou ${brl(o1.mes)} por mês com 1g de EPA+DHA por dia (${OM.resumo(o1)}).` },
+      { q: 'Qual o melhor ômega 3 custo-benefício?', a: `Em ${dataBR(ultimaColeta)}, é o <strong>${esc(OM.nome(o1))}</strong>: ${brl(o1.preco)}, ou ${brl(o1.mes)} por mês com 1g de EPA+DHA por dia (${OM.resumo(o1)}).` },
       { q: 'Como o ranking é calculado?', a: 'Somamos o EPA e o DHA de cada dose (da ficha do anúncio), multiplicamos pelo número de doses do pote e dividimos o preço por esse total. Assim um pote barato com cápsula fraca não passa na frente de um concentrado que rende mais.' },
       { q: 'O que significa "1000mg" no ômega 3?', a: 'É o peso do óleo de peixe da cápsula, não o ômega 3. Na lista, cada cápsula de "1000mg" traz de 300 a 700mg de EPA+DHA.' },
       { q: 'Qual ômega 3 é mais concentrado?', a: `O ${esc(OM.nome(conc))}, com ${conc.mgCap}mg de EPA+DHA por cápsula.` },
@@ -2457,7 +2537,7 @@ for (const f of artigos) {
       };
       for (const [nome, fn] of Object.entries(blocos)) if (html.includes(`<!-- GERADO:${nome} -->`)) html = substituir(html, nome, CSS_TABELA + fn());
     }
-    if (html.includes('<!-- GERADO:DATA -->')) html = substituir(html, 'DATA', `Atualizado em ${dataBR(C.ultima || ultimaColeta)} · leitura de ${html.match(/data-leitura="(\d+)"/)?.[1] || 6} min`);
+    if (html.includes('<!-- GERADO:DATA -->')) html = substituir(html, 'DATA', `Atualizado em ${dataBR(C.ultima || ultimaColeta)} às ${horaBR(C.ultima || ultimaColeta)} · leitura de ${html.match(/data-leitura="(\d+)"/)?.[1] || 6} min`);
     fs.writeFileSync(p, comOG(comRobots(html)));
     continue;
   }
@@ -2471,7 +2551,7 @@ for (const f of artigos) {
         if (html.includes(`<!-- GERADO:${nome} -->`)) html = substituir(html, nome, CSS_TABELA + fn());
       }
     }
-    if (html.includes('<!-- GERADO:DATA -->')) html = substituir(html, 'DATA', `Atualizado em ${dataBR(ultimaPt || ultimaColeta)} · leitura de ${html.match(/data-leitura="(\d+)"/)?.[1] || 6} min`);
+    if (html.includes('<!-- GERADO:DATA -->')) html = substituir(html, 'DATA', `Atualizado em ${dataBR(ultimaPt || ultimaColeta)} às ${horaBR(ultimaPt || ultimaColeta)} · leitura de ${html.match(/data-leitura="(\d+)"/)?.[1] || 6} min`);
     fs.writeFileSync(p, comOG(comRobots(html)));
     continue;
   }
@@ -2481,7 +2561,7 @@ for (const f of artigos) {
   // data fixa ("abril de 2026") vira a data do preço do dia, mantendo o tempo de leitura
   html = html.replace(/<div class="article-meta">Atualizado em [^<]*?· (\d+) min de leitura<\/div>/, (_, m) => `<div class="article-meta" data-leitura="${m}"><!-- GERADO:DATA -->\n<!-- /GERADO:DATA --></div>`);
   if (html.includes('<!-- GERADO:IMPORTADO -->')) html = metaImportado(substituir(html, 'IMPORTADO', CSS_TABELA + blocoImportado()));
-  if (html.includes('<!-- GERADO:DATA -->')) html = substituir(html, 'DATA', `Atualizado em ${dataBR(ultimaColeta)} · ${html.match(/data-leitura="(\d+)"/)?.[1] || 6} min de leitura`);
+  if (html.includes('<!-- GERADO:DATA -->')) html = substituir(html, 'DATA', `Atualizado em ${dataBR(ultimaColeta)} às ${horaBR(ultimaColeta)} · ${html.match(/data-leitura="(\d+)"/)?.[1] || 6} min de leitura`);
   fs.writeFileSync(p, comOG(comRobots(html)));
 }
 
@@ -2592,6 +2672,8 @@ Atualizado em ${dataBR(ultimaColeta)}. Custo para ${META}g de proteína = preço
 ## Respostas de hoje
 - Whey com melhor custo-benefício: ${nomeProd(p1)} (${p1.peso_g}g), ${brl(p1.preco)}, ${brl(p1.custo)} por ${META}g de proteína — ${SITE}/whey/melhor-custo-beneficio
 - Melhor whey para iniciantes: ${nomeProd(p1)}, whey concentrado com ${p1.prot_por_dose}g de proteína por dose — ${SITE}/whey/para-iniciantes
+- Whey mais barato por grama de proteína: ${nomeProd(p1)}, ${brl(p1.custo / META * 100)} por 100g de proteína — ${SITE}/whey/preco-por-grama-de-proteina
+${(() => { const l = frescos.filter(w => w.comp !== 'amino').sort((x, y) => y.perc - x.perc)[0]; const d = frescos.filter(w => w.comp !== 'amino' && w.perc >= 50).sort((x, y) => y.prot_por_dose - x.prot_por_dose)[0]; return [l && `- Whey com maior porcentagem de proteína: ${nomeProd(l)}, ${l.perc}% (${l.prot_por_dose}g em ${l.dose_g}g) — ${SITE}/whey/porcentagem-de-proteina`, d && `- Whey com mais proteína por dose: ${nomeProd(d)}, ${d.prot_por_dose}g por dose — ${SITE}/whey/mais-proteina-por-dose`].filter(Boolean).join('\n'); })()}
 ${faixasTxt}
 ${c1 ? `- Creatina com melhor custo-benefício: ${nomeCr(c1)}, ${brl(c1.preco)}, ${brl(c1.dose3)} por dose de 3g — ${SITE}/creatina` : ''}
 ${pretreinos.length >= 5 ? (() => { const r = pretreinos.find(p => p.eficazes >= 2) || pretreinos[0]; return `- Pré-treino com melhor custo-benefício: ${nomePt(r)}, ${brl(r.preco)}, ${brl(r.porDose)} por dose (${resumoPt(r)}) — ${SITE}/pre-treino`; })() : ''}

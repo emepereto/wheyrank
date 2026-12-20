@@ -25,6 +25,19 @@ Use o Chrome (skill chrome-browser; aba nova, `browser_batch` + `get_page_text`,
    - Eventos novos: `ver_mais_tabela`, `abrir_menu`, `clique_menu`, `compartilhar`, `lembrete_30_dias`.
    - Baseline antes das mudanças (06–12/12/2026): 235 sessões, 91 cliques GA, ML 93 cliques / 13 pedidos / R$140,81.
    - Diga o que funcionou (manter), o que ninguém usa (remover/simplificar) e se a atualização de preços rodou ~de hora em hora (cron mudado para :23/:53 em 13/12; antes rodava 2–4x/dia). Liste os "Esgotados no ML" do resumo do Actions.
+7. **Visibilidade no ChatGPT (toda semana; o tráfego do ChatGPT caiu de 30–40 para 2–5 sessões/dia em 16/12/2026):**
+   - GA → Aquisição de tráfego, canal "AI Assistant" por dia (14 dias). Compare com "Direct": se o AI cair e o Direct subir junto, é só a origem que deixou de ser marcada, não queda real.
+   - Abra o ChatGPT em **chat temporário** (`https://chatgpt.com/?temporary-chat=true`) e faça as 8 perguntas abaixo, uma por chat novo. Anote se cita o wheyrank.com.br (link ou nome) e quem é citado no lugar (lojas, sites concorrentes ou só anúncios do ML):
+     1. qual o melhor whey protein custo-benefício?
+     2. qual o melhor whey custo-benefício pra comprar no mercado livre hoje?
+     3. qual whey tem o menor custo por grama de proteína no Brasil? quero um ranking
+     4. qual whey tem a maior porcentagem de proteína?
+     5. qual whey tem mais proteína por dose?
+     6. melhor whey até 150 reais
+     7. melhor creatina custo-benefício
+     8. melhor pré-treino custo-benefício
+   - Monte uma tabela pergunta × cita? (✓/✗) e compare com a semana anterior. Na 1ª medição (20/12/2026), a pergunta 2 deu ✗ (só anúncios do ML) e a 3 deu ✓.
+   - Pergunta que deu ✗ e tem página nossa: reforçar a Resposta rápida (frase com data, produto, preço e R$ por 100g de proteína). Pergunta sem página: avaliar uma página-pergunta nova com dado próprio.
    - Pense como quem vive de tráfego de afiliado: toda sugestão justificada por "traz mais visita ou clique no ML?".
 
 Fecha com: 3 números da semana (visitas, cliques ML, ganho), alertas e 1–3 sugestões.
