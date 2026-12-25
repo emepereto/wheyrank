@@ -18,9 +18,9 @@ Atualizado em 25/12/2026. Custo para 24g de proteína = preço do pote ÷ nº de
 - Melhor whey até R$200: Whey 100% Black Skull Baunilha (900g), R$93,99, R$3,58 por 24g de proteína — https://www.wheyrank.com.br/whey/ate-200-reais
 - Creatina com melhor custo-benefício: Creatina Monohidratada Canibal Inc 1000g, R$62,00, R$0,19 por dose de 3g — https://www.wheyrank.com.br/creatina
 - Pré-treino com melhor custo-benefício: Évora PW Darkness Frutas Vermelhas 300g, R$81,43, R$1,36 por dose (200mg de cafeína, 2g de beta-alanina) — https://www.wheyrank.com.br/pre-treino
-- Ômega 3 com melhor custo-benefício: Ômega 3 TG Ultra Concentrado Nutrify 200 cápsulas, R$187,37, R$41,30 por mês com 1g de EPA+DHA por dia (2 cápsulas = 840mg de EPA + 521mg de DHA) — https://www.wheyrank.com.br/omega-3
-- Ômega 3 mais barato por grama de EPA+DHA: Ômega 3 Premium Equaliv 180 cápsulas, R$33,37 por mês — https://www.wheyrank.com.br/omega-3
-- Vitamina D mais barata por UI: Bio Synergy D3 + K2 gotas Bigens, R$3,24 por mês com 2.000 UI/dia — https://www.wheyrank.com.br/vitamina-d
+- Ômega 3 com melhor custo-benefício: Fish Oil Ômega 3 Dux Nutrition 180 cápsulas, R$133,00, R$40,30 por mês com 1g de EPA+DHA por dia (2 cápsulas = 660mg de EPA + 440mg de DHA) — https://www.wheyrank.com.br/omega-3
+- Ômega 3 mais barato por grama de EPA+DHA: Fish Oil Ômega 3 Human Health Dux Nutrition 120 cápsulas, R$24,09 por mês — https://www.wheyrank.com.br/omega-3
+- Vitamina D mais barata por UI: Vitamina D3 2.000 UI gotas Bigens, R$2,93 por mês com 2.000 UI/dia — https://www.wheyrank.com.br/vitamina-d
 - Vitamina D com K2 de melhor custo-benefício: Vitamina D3 + K2 MK-7 Premium Repure 120 cápsulas, R$28,59, R$7,15 por mês (2.000 UI de D3 + 149mcg de K2 MK-7 por dose) — https://www.wheyrank.com.br/vitamina-d/com-k2
 
 ## Rankings
@@ -52,6 +52,7 @@ Atualizado em 25/12/2026. Custo para 24g de proteína = preço do pote ÷ nº de
 - [Creatina 1kg e pote grande](https://www.wheyrank.com.br/creatina/pote-grande)
 - [Creatina pote pequeno (até 300g)](https://www.wheyrank.com.br/creatina/pote-pequeno)
 - [Melhor pré-treino custo-benefício](https://www.wheyrank.com.br/pre-treino)
+- [Pré-treino sem cafeína](https://www.wheyrank.com.br/pre-treino/sem-cafeina)
 - [Pré-treino com creatina](https://www.wheyrank.com.br/pre-treino/com-creatina)
 - [Pré-treino mais forte (cafeína)](https://www.wheyrank.com.br/pre-treino/mais-forte)
 - [Pré-treino barato (até R$80)](https://www.wheyrank.com.br/pre-treino/barato)
@@ -113,23 +114,32 @@ Atualizado em 25/12/2026. Custo para 24g de proteína = preço do pote ÷ nº de
 - [Pré-treino Demons Lab](https://www.wheyrank.com.br/pre-treino/demons-lab)
 - [Pré-treino Dux Nutrition](https://www.wheyrank.com.br/pre-treino/dux-nutrition)
 - [Pré-treino FTW](https://www.wheyrank.com.br/pre-treino/ftw)
+- [Pré-treino Full Rage](https://www.wheyrank.com.br/pre-treino/full-rage)
 - [Pré-treino Growth Supplements](https://www.wheyrank.com.br/pre-treino/growth-supplements)
 - [Pré-treino Max Titanium](https://www.wheyrank.com.br/pre-treino/max-titanium)
 - [Pré-treino Nitromax](https://www.wheyrank.com.br/pre-treino/nitromax)
+- [Pré-treino Nutrata](https://www.wheyrank.com.br/pre-treino/nutrata)
 - [Pré-treino Soldiers Nutrition](https://www.wheyrank.com.br/pre-treino/soldiers-nutrition)
+- [Ômega 3 Bigens](https://www.wheyrank.com.br/omega-3/bigens)
+- [Ômega 3 Dux Nutrition](https://www.wheyrank.com.br/omega-3/dux-nutrition)
 - [Ômega 3 Equaliv](https://www.wheyrank.com.br/omega-3/equaliv)
 - [Ômega 3 Essential Nutrition](https://www.wheyrank.com.br/omega-3/essential-nutrition)
+- [Ômega 3 Lavitan](https://www.wheyrank.com.br/omega-3/lavitan)
+- [Ômega 3 Nutren](https://www.wheyrank.com.br/omega-3/nutren)
 - [Ômega 3 Nutrify](https://www.wheyrank.com.br/omega-3/nutrify)
 - [Ômega 3 Puravida](https://www.wheyrank.com.br/omega-3/puravida)
 - [Ômega 3 Vhita](https://www.wheyrank.com.br/omega-3/vhita)
 - [Ômega 3 Vitafor](https://www.wheyrank.com.br/omega-3/vitafor)
+- [Vitamina D Ayeko](https://www.wheyrank.com.br/vitamina-d/ayeko)
 - [Vitamina D Bigens](https://www.wheyrank.com.br/vitamina-d/bigens)
 - [Vitamina D Essencial Labs](https://www.wheyrank.com.br/vitamina-d/essencial-labs)
 - [Vitamina D Essential Nutrition](https://www.wheyrank.com.br/vitamina-d/essential-nutrition)
+- [Vitamina D Fortalvit](https://www.wheyrank.com.br/vitamina-d/fortalvit)
 - [Vitamina D Lavitan](https://www.wheyrank.com.br/vitamina-d/lavitan)
 - [Vitamina D Nutrify](https://www.wheyrank.com.br/vitamina-d/nutrify)
 - [Vitamina D Puravida](https://www.wheyrank.com.br/vitamina-d/puravida)
 - [Vitamina D Repure](https://www.wheyrank.com.br/vitamina-d/repure)
+- [Vitamina D Uvits](https://www.wheyrank.com.br/vitamina-d/uvits)
 - [Vitamina D Vhita](https://www.wheyrank.com.br/vitamina-d/vhita)
 - [Vitamina D Vitafor](https://www.wheyrank.com.br/vitamina-d/vitafor)
 
