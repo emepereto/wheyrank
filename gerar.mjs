@@ -335,7 +335,7 @@ const NOTA_ML = 'No Mercado Livre o preço pode aparecer menor no Pix, e alguns 
 // recomendado como "a resposta" de nenhuma página.
 // Aminoácido solto adicionado também nunca é "a resposta" (Profit, FTW): fica só nas tabelas, com ⚠.
 const ehWhey = w => w.perc >= 50 && w.comp !== 'amino';
-function respostaRapida(lista, pergunta) {
+function respostaRapida(lista, pergunta, { geral = false } = {}) {
   const a = lista.find(ehWhey) || lista[0];
   const b = lista.find(w => w.marca !== a.marca && ehWhey(w));
   // Curto de propósito: quem chega do ChatGPT fica ~12s. Uma frase com a resposta (é o que a IA cita),
@@ -347,11 +347,15 @@ function respostaRapida(lista, pergunta) {
   return blocoRR({
     extra: p ? `<a href="${esc(p.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomeProd(p), p.marca, 2, 'resposta')} style="${ESTILO_RR_BTN2}">${a.comp === 'amino' ? 'Prefere whey sem aminoácido adicionado?' : 'Prefere só whey, sem colágeno?'} ${esc(p.marca)} por ${brl(p.preco)} →</a>` : '',
     data: dataBR(ultimaColeta), link: a.link_ml, nome: nomeProd(a), marca: a.marca, grafico: sparkW(a, { w: 180, h: 40 }),
-    texto: `<strong>${pergunta}</strong><br>Em ${dataBR(ultimaColeta)}, é o <strong>${esc(nomeProd(a))} ${a.peso_g}g</strong>, por <strong>${brl(a.preco)}</strong> no Mercado Livre (<strong>${brlG(a.custo / META)} por grama de proteína</strong>, ${brl(a.custo)} a cada ${META}g).${sel ? `<br>${sel}` : ''}${b && !p ? `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(nomeProd(b))}, ${brl(b.preco)}</span>` : ''}`,
+    texto: `<strong>${pergunta}</strong><br>Em ${dataBR(ultimaColeta)}, ${geral ? 'entre as marcas confiáveis (sem proteína de soja, ficha técnica conferida), ' : ''}é o <strong>${esc(nomeProd(a))} ${a.peso_g}g</strong>, por <strong>${brl(a.preco)}</strong> no Mercado Livre (<strong>${brlG(a.custo / META)} por grama de proteína</strong>, ${brl(a.custo)} a cada ${META}g).${sel ? `<br>${sel}` : ''}${b && !p ? `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(nomeProd(b))}, ${brl(b.preco)}</span>` : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
     nota: `Preço visto em ${dataBR(ultimaColeta)} às ${horaBR(ultimaColeta)}. Pode mudar no Mercado Livre.`,
-  });
+  }).replace('</p><div style="clear:both;"></div>', geral ? linhaGeral(a) + '</p><div style="clear:both;"></div>' : '</p><div style="clear:both;"></div>');
 }
+// Na home: cita o mais barato sem filtro (lista geral) e explica por que ele não é a recomendação. O ChatGPT copia rankings
+// "mais barato por grama" que põem marca sem laudo em 1º; aqui a mesma página traz o dado e a ressalva.
+const linhaGeral = a => { const g = geralResumo?.a; if (!g || g.origem !== 'geral' || g.g >= a.custo / META) return '';
+  return `<br><span style="color:#9a9ca4;font-size:13px;">O mais barato por grama no Mercado Livre, sem filtro nenhum, é o ${esc(geralResumo.nomeA)} (${brlG(g.g)} por grama de proteína)${g.semLaudo ? ', mas a marca não tem laudo de proteína conhecido' : g.soja ? ', mas tem proteína de soja' : ''}. Por isso o melhor custo-benefício que indicamos é o ${esc(a.marca)}. <a href="${geralResumo.url}" style="color:#c8f135;">Ver ranking geral</a></span>`; };
 
 const faqHTML = faqs => `<h2>Perguntas frequentes</h2>\n${faqs.map(f => `<h3>${esc(f.q)}</h3>\n<p>${f.a}</p>`).join('\n')}`;
 const faqLD = faqs => ({
@@ -588,6 +592,15 @@ const marcas = Object.keys(porMarca).sort();
 const linksRelacionados = atual => `<h2>Veja também</h2><div class="links-rel">${geradas.filter(g => g.url !== atual).map(g => `<a href="${g.url}">${esc(g.curto)}</a>`).join('')}<a href="/artigos/como-escolher-whey-proteina-custo-beneficio">Como escolher whey</a></div>`;
 
 const paginas = [];
+const COMP_TXT = { puro: 'só proteína do soro do leite', colageno: 'com colágeno somado à proteína', amino: 'com aminoácidos soltos somados à proteína do rótulo (a proteína do whey é menor que o número do rótulo)' };
+// Comparativos "Black Skull ou X": o ChatGPT cita muito comparação pronta entre marcas (o Black Skull é o que mais vende aqui)
+const MARCA_FOCO = 'Black Skull';
+// Par já coberto pelos COMPARATIVOS ("a-vs-b") usa a página que existe; os outros ganham página "black-skull-ou-x"
+const vsExistente = m => { const p = COMPARATIVOS.find(([a, b]) => (a === MARCA_FOCO && b === m) || (b === MARCA_FOCO && a === m)); return p && porMarca[p[0]] && porMarca[p[1]] ? `/whey/${slug(p[0])}-vs-${slug(p[1])}` : null; };
+const comparaTodas = porMarca[MARCA_FOCO] ? marcas.filter(m => m !== MARCA_FOCO) : [];
+const comparaMarcas = comparaTodas.filter(m => !vsExistente(m));
+const urlCompara = m => vsExistente(m) || `/whey/${slug(MARCA_FOCO)}-ou-${slug(m)}`;
+const comparaLinks = m => { const l = m === MARCA_FOCO ? comparaTodas : comparaTodas.includes(m) ? [m] : []; return l.length ? `<h2>Comparar</h2><div class="links-rel">${l.map(x => `<a href="${urlCompara(x)}">${esc(MARCA_FOCO)} ou ${esc(x)}?</a>`).join('')}</div>` : ''; };
 
 // Por marca
 for (const m of marcas) {
@@ -600,6 +613,7 @@ for (const m of marcas) {
     { q: `Qual o whey ${m} com melhor custo-benefício?`, a: `Em ${dataBR(ultimaColeta)}, é o <strong>${esc(nomeProd(melhor))}</strong>: ${brl(melhor.preco)} o pote, o que dá ${brl(melhor.custo)} para cada ${META}g de proteína. Ele está em ${posGeral}º lugar no ranking geral do WheyRank.` },
     { q: `Qual o whey ${m} mais barato?`, a: `O pote mais barato da ${esc(m)} no Mercado Livre é o <strong>${esc(nomeProd(barato))}</strong>, por ${brl(barato.preco)} (${barato.peso_g}g), preço de ${dataBR(barato.preco_atualizado_em)}.` },
     { q: `Quanto de proteína tem o whey ${m}?`, a: lista.map(w => `${esc(nomeProd(w))}: ${w.prot_por_dose}g por dose de ${w.dose_g}g (${w.perc}%)`).join('; ') + '. Dados do rótulo.' },
+    { q: `O whey ${m} é bom? Vale a pena?`, a: `O ${esc(nomeProd(melhor))} tem ${melhor.perc}% de proteína (${melhor.prot_por_dose}g em ${melhor.dose_g}g), ${COMP_TXT[melhor.comp] || 'proteína do soro do leite'}, e sai a ${brlG(melhor.custo / META)} por grama de proteína: ${posGeral}º lugar entre ${frescos.length} wheys de marcas conhecidas. ${posGeral <= 3 ? 'Hoje é um dos melhores custo-benefício do Mercado Livre. ' : ''}Ele entra no ranking do WheyRank, que só aceita whey sem proteína de soja, de marca conhecida e com ficha técnica conferida.` },
   ];
   geradas.push({ url, curto: `Whey ${m}`, tipo: 'marca' });
   paginas.push(() => ({
@@ -614,9 +628,51 @@ for (const m of marcas) {
   <h2>Todos os wheys ${esc(m)} comparados</h2>
   ${tabela(lista)}
   <p>No ranking geral, o melhor ${esc(m)} está em <strong>${posGeral}º lugar</strong> entre ${frescos.length} wheys. ${posGeral > 1 ? `O líder geral hoje é o ${esc(nomeProd(frescos.find(ehWhey) || frescos[0]))}, a ${brl((frescos.find(ehWhey) || frescos[0]).custo)} por ${META}g de proteína.` : 'Ou seja: é o melhor custo-benefício do site hoje.'}</p>
+  ${comparaLinks(m)}
   ${faqHTML(faqs)}
   ${linksRelacionados(url)}`,
       ld: [faqLD(faqs), itemListLD(lista, `Wheys ${m}`)],
+    }),
+  }));
+}
+
+// Comparativos: ${MARCA_FOCO} ou X
+for (const m of comparaMarcas) {
+  const l1 = porMarca[MARCA_FOCO], l2 = porMarca[m];
+  const b1 = l1.find(ehWhey) || l1[0], b2 = l2.find(ehWhey) || l2[0];
+  const vence = (ehWhey(b1) && !ehWhey(b2)) || (ehWhey(b1) === ehWhey(b2) && b1.custo <= b2.custo) ? b1 : b2;
+  const perde = vence === b1 ? b2 : b1;
+  const dif = Math.round((perde.custo / vence.custo - 1) * 100);
+  const url = urlCompara(m);
+  const dt = dataBR(ultimaColeta);
+  const pergunta = `${MARCA_FOCO} ou ${m}: qual whey vale mais a pena?`;
+  const lin = w => `${esc(nomeProd(w))} ${w.peso_g}g: ${brlG(w.custo / META)} por grama de proteína, ${w.perc}% de proteína, ${brl(w.preco)} o pote${w.comp === 'amino' ? ' (⚠ aminoácidos somados à proteína)' : w.comp === 'colageno' ? ' (com colágeno)' : ''}`;
+  const maisProt = b1.perc === b2.perc ? null : b1.perc > b2.perc ? b1 : b2;
+  const maisBarato = b1.preco <= b2.preco ? b1 : b2;
+  const faqs = [
+    { q: pergunta, a: `Em ${dt}, pelo custo real de proteína, o <strong>${esc(nomeProd(vence))}</strong> ganha: ${brlG(vence.custo / META)} por grama de proteína, contra ${brlG(perde.custo / META)} do ${esc(nomeProd(perde))}${dif > 0 ? ` (${dif}% mais caro por grama)` : ''}.${!ehWhey(perde) ? ' O outro tem aminoácidos somados à proteína do rótulo, por isso não é recomendado.' : ''}` },
+    { q: `Qual tem mais proteína, ${MARCA_FOCO} ou ${m}?`, a: maisProt ? `O ${esc(nomeProd(maisProt))}: ${maisProt.perc}% de proteína (${maisProt.prot_por_dose}g em ${maisProt.dose_g}g), contra ${(maisProt === b1 ? b2 : b1).perc}% do outro.` : `Os dois têm ${b1.perc}% de proteína no pó.` },
+    { q: `Qual é mais barato, ${MARCA_FOCO} ou ${m}?`, a: `O pote mais barato é o ${esc(nomeProd(maisBarato))} (${brl(maisBarato.preco)}, ${maisBarato.peso_g}g). Mas o que vale é o preço por grama de proteína: nesse critério ganha o ${esc(nomeProd(vence))}.` },
+  ];
+  geradas.push({ url, curto: `${MARCA_FOCO} ou ${m}`, tipo: 'vs' });
+  paginas.push(() => ({
+    url,
+    html: pagina({
+      url, tag: 'Comparativo',
+      titulo: `${MARCA_FOCO} ou ${m}: qual whey vale mais? (${MesCurto})`,
+      descricao: `${MARCA_FOCO} ou ${m}? Em ${dt}, o ${nomeProd(vence)} sai a ${brlG(vence.custo / META)} por grama de proteína, contra ${brlG(perde.custo / META)}. Comparação com preço do dia.`,
+      h1: `<em>${esc(MARCA_FOCO)}</em> ou <em>${esc(m)}</em>?`,
+      corpo: `  ${blocoRR({ data: dt, link: vence.link_ml, nome: nomeProd(vence), marca: vence.marca, grafico: sparkW(vence, { w: 180, h: 40 }),
+        texto: `<strong>${pergunta}</strong><br>Em ${dt}, pelo custo real de proteína, ganha o <strong>${esc(nomeProd(vence))} ${vence.peso_g}g</strong>: <strong>${brlG(vence.custo / META)} por grama de proteína</strong>${dif > 0 ? ` (o outro sai ${dif}% mais caro por grama)` : ''}.<br>${esc(MARCA_FOCO)}: ${lin(b1)}.<br>${esc(m)}: ${lin(b2)}.`,
+        extra: perde.link_ml ? `<a href="${esc(perde.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomeProd(perde), perde.marca, 2, 'resposta')} style="${ESTILO_RR_BTN2}">Prefere ${esc(perde.marca)}? ${brl(perde.preco)} →</a>` : '',
+        btnTxt: `Ver ${esc(vence.marca)} por ${brl(vence.preco)} no Mercado Livre →`,
+        nota: `Preços vistos em ${dt} às ${horaBR(ultimaColeta)}. Podem mudar no Mercado Livre.` })}
+  <p>Comparamos todos os wheys da <strong>${esc(MARCA_FOCO)}</strong> e da <strong>${esc(m)}</strong> pelo que importa: <strong>quanto você paga por grama de proteína</strong>. Os dois são de marcas conhecidas e passam no critério do WheyRank (sem proteína de soja, ficha conferida).</p>
+  <h2>${esc(MARCA_FOCO)} x ${esc(m)}: todos os potes</h2>
+  ${tabela([...l1, ...l2].sort((x, y) => x.custo - y.custo))}
+  ${faqHTML(faqs)}
+  <div class="links-rel"><a href="/whey/${slug(MARCA_FOCO)}">Whey ${esc(MARCA_FOCO)}</a><a href="/whey/${slug(m)}">Whey ${esc(m)}</a><a href="/">Ranking completo</a></div>`,
+      ld: [faqLD(faqs), itemListLD([...l1, ...l2].sort((x, y) => x.custo - y.custo), pergunta)],
     }),
   }));
 }
@@ -695,7 +751,7 @@ const puros = frescos.filter(ehWhey);
       titulo: `Melhor whey custo-benefício (${MesCurto}): ${a.marca} lidera hoje`,
       descricao: `O melhor whey custo-benefício hoje é o ${nomeProd(a)}: ${brl(a.preco)}, ${brl(a.custo)} por ${META}g de proteína. Top 15 pelo custo real de proteína, preços do Mercado Livre de ${dataBR(ultimaColeta)}.`,
       h1: `Melhor whey <em>custo-benefício</em>`,
-      corpo: `  ${respostaRapida(puros, 'Qual o melhor whey custo-benefício?')}
+      corpo: `  ${respostaRapida(puros, 'Qual o melhor whey custo-benefício?', { geral: true })}
   <p>Custo-benefício de whey é <strong>quanto você paga por grama de proteína</strong>, não o preço do pote. Por isso ordenamos ${puros.length} wheys de marcas conhecidas pelo custo de ${META}g de proteína (uma dose típica), com preços do Mercado Livre atualizados várias vezes por dia.</p>
   <h2>Os 15 wheys com melhor custo-benefício hoje</h2>
   ${tabela(puros.slice(0, 15))}
@@ -1158,7 +1214,7 @@ let geralResumo = null;
       w.semLaudo ? `<span style="color:#ff5c5c;">⚠ marca sem laudo de proteína conhecido</span> (${analise(w)})` : '',
     ].filter(Boolean).join(' · ');
     const dt = dataBR(ultimaColeta);
-    geralResumo = { a, semSoja, de70, iso, total: lista.length, url };
+    geralResumo = { a, semSoja, de70, iso, total: lista.length, url, nomeA: nomeG(a) };
     const faqs = [
       { q: 'Qual o whey mais barato por grama de proteína no Mercado Livre?', a: `Em ${dt}, sem nenhum filtro, é o <strong>${esc(nomeG(a))}</strong>: ${brlG(a.g)} por grama de proteína (${a.perc}% de proteína no pó, ${brl(a.preco)}).${a.semLaudo ? ' A marca não tem laudo de proteína conhecido.' : ''}${criterio && criterio !== a ? ` O mais barato que passa no critério WheyRank é o ${esc(nomeG(criterio))}, a ${brlG(criterio.g)} por grama.` : ''}` },
       ...(de70 && de70 !== a ? [{ q: 'Qual o whey mais barato com 70% ou mais de proteína?', a: `Em ${dt}, é o <strong>${esc(nomeG(de70))}</strong> (${de70.perc}%): ${brlG(de70.g)} por grama de proteína.` }] : []),
@@ -2453,7 +2509,7 @@ ${cards}
   // Atalhos por orçamento logo abaixo da resposta: as páginas "até R$X" são as que mais convertem (43% em /ate-150).
   const chips = geradas.filter(g => g.tipo === 'faixa').map(g => `<a href="${g.url}" style="flex:1;min-width:130px;background:#18191d;border:1px solid #2e2f35;border-radius:10px;padding:10px 12px;text-decoration:none;"><div style="color:#c8f135;font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:.5px;">Até R$${g.faixa}</div><div style="color:#7a7c84;font-size:11px;line-height:1.35;">${g.exato ? `${esc(g.melhor.marca)} por ${brl(g.melhor.preco)}` : 'Veja o que dá para comprar'}</div></a>`).join('');
   const orcamento = chips ? `<div style="margin:-12px 0 24px;"><div style="color:#7a7c84;font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Qual o seu orçamento?</div><div style="display:flex;flex-wrap:wrap;gap:8px;">${chips}</div></div>` : '';
-  if (html.includes('<!-- GERADO:RESPOSTA -->')) html = substituir(html, 'RESPOSTA', respostaRapida(frescos, 'Qual o whey com melhor custo-benefício hoje?') + '\n' + orcamento);
+  if (html.includes('<!-- GERADO:RESPOSTA -->')) html = substituir(html, 'RESPOSTA', respostaRapida(frescos, 'Qual o whey com melhor custo-benefício hoje?', { geral: true }) + '\n' + orcamento);
 
   const barato = [...frescos].sort((a, b) => a.preco - b.preco)[0];
   const faqs = [
@@ -2871,7 +2927,7 @@ ${urls.map(u => `  <url><loc>${SITE}${u.loc}</loc><lastmod>${hojeISO}</lastmod><
 Atualizado em ${dataBR(ultimaColeta)}. Custo para ${META}g de proteína = preço do pote ÷ nº de doses × (${META}g ÷ proteína por dose).
 
 ## Respostas de hoje
-- Whey com melhor custo-benefício: ${nomeProd(p1)} (${p1.peso_g}g), ${brl(p1.preco)}, ${brl(p1.custo)} por ${META}g de proteína — ${SITE}/whey/melhor-custo-beneficio
+- Whey com melhor custo-benefício de marca confiável (sem proteína de soja, ficha técnica conferida): ${nomeProd(p1)} (${p1.peso_g}g), ${brl(p1.preco)}, ${brlG(p1.custo / META)} por grama de proteína${geralResumo?.a?.semLaudo ? ` (o mais barato sem filtro, ${geralResumo.nomeA}, é de marca sem laudo de proteína conhecido)` : ''} — ${SITE}/whey/melhor-custo-beneficio
 - Melhor whey para iniciantes: ${nomeProd(p1)}, whey concentrado com ${p1.prot_por_dose}g de proteína por dose — ${SITE}/whey/para-iniciantes
 ${geralResumo ? `- Whey mais barato por grama de proteína no Mercado Livre, sem filtro (qualquer marca, com soja ou açúcar): ${nomeProd(geralResumo.a)} ${geralResumo.a.peso_g}g, ${brlG(geralResumo.a.g)} por grama de proteína (${geralResumo.a.perc}% de proteína). Sem soja: ${nomeProd(geralResumo.semSoja)}, ${brlG(geralResumo.semSoja.g)}/g. Ranking de ${geralResumo.total} wheys — ${SITE}${geralResumo.url}
 ` : ''}- Whey mais barato por grama de proteína: ${nomeProd(p1)}, ${brlG(p1.custo / META)} por grama de proteína (${brl(p1.custo / META * 100)} por 100g) — ${SITE}/whey/preco-por-grama-de-proteina
