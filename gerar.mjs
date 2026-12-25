@@ -1099,6 +1099,86 @@ ${frescos.slice(0, 15).map((w, i) => `<tr><td class="pos">${i + 1}º</td><td>${f
   }));
 }
 
+// ── Ranking GERAL (sem filtro): ranking principal + wheys_geral (qualquer marca, com soja, com açúcar) ──
+// O ChatGPT copia rankings prontos de "whey mais barato por grama" (ex.: comparadores) em vez de pesquisar no ML.
+// Esta página é esse ranking, só com produtos do Mercado Livre, e já escreve a resposta de cada filtro
+// (robô não clica em botão). O preço da wheys_geral vem do scraper-geral.mjs (job separado, 3x/dia).
+let geralResumo = null;
+{
+  const gResp = await fetch(`${SUPABASE_URL}/rest/v1/wheys_geral?select=*&ativo=eq.true`, {
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+  }).catch(() => null);
+  const extrasG = (gResp?.ok ? await gResp.json() : [])
+    .filter(w => w.preco_atual && w.link_ml && w.peso_g && w.dose_g && w.prot_por_dose && w.disponivel !== false && (hoje - new Date(w.preco_atualizado_em)) / 864e5 <= DIAS_FRESCO)
+    .map(w => ({ ...w, preco: Number(w.preco_atual), protTotal: (w.peso_g / w.dose_g) * w.prot_por_dose, origem: 'geral' }));
+  const tipoDe = n => /isolad/i.test(n) ? 'isolado' : /3w/i.test(n) ? '3w' : 'concentrado';
+  const principais = frescos.map(w => ({ ...w, protTotal: w.num_doses * w.prot_por_dose, tipo: tipoDe(w.nome), soja: false, acucar: null, origem: 'principal' }));
+  const lista = [...principais, ...extrasG]
+    .map(w => ({ ...w, g: w.preco / w.protTotal, p100po: w.preco / w.peso_g * 100, perc: Math.round((w.prot_por_dose / w.dose_g) * 100) }))
+    .sort((a, b) => a.g - b.g);
+  if (extrasG.length && lista.length >= 10) {
+    const url = '/whey/ranking-geral';
+    const a = lista[0];
+    const semSoja = lista.find(w => !w.soja);
+    const de70 = lista.find(w => w.perc >= 70);
+    const iso = lista.find(w => w.tipo === 'isolado');
+    const criterio = lista.find(w => w.origem === 'principal' && ehWhey(w));
+    const porPo = [...lista].sort((x, y) => x.p100po - y.p100po);
+    const nomeG = w => nomeProd(w) + (w.peso_g ? ` ${w.peso_g >= 1000 ? (w.peso_g / 1000).toString().replace('.', ',') + 'kg' : w.peso_g + 'g'}` : '');
+    const linhaG = w => `${esc(nomeG(w))}: <strong>${brlG(w.g)} por grama de proteína</strong> (${w.perc}% de proteína, ${brl(w.preco)} o pote)`;
+    const selos = w => [
+      w.origem === 'principal' && ehWhey(w) ? '<span style="color:#3bdfb0;">✓ passa no critério WheyRank</span>' : '',
+      w.soja ? '<span style="color:#ff9f5c;">⚠ soja</span>' : '',
+      w.acucar ? '<span style="color:#ff9f5c;">⚠ açúcar/maltodextrina</span>' : '',
+      w.perc < 50 ? '<span style="color:#ff5c5c;">⚠ menos de 50% de proteína</span>' : '',
+      w.comp === 'amino' ? '<span style="color:#ff5c5c;">⚠ aminoácidos somados à proteína</span>' : '',
+    ].filter(Boolean).join(' · ');
+    const dt = dataBR(ultimaColeta);
+    geralResumo = { a, semSoja, de70, iso, total: lista.length, url };
+    const faqs = [
+      { q: 'Qual o whey mais barato por grama de proteína no Mercado Livre?', a: `Em ${dt}, sem nenhum filtro, é o <strong>${esc(nomeG(a))}</strong>: ${brlG(a.g)} por grama de proteína (${a.perc}% de proteína no pó, ${brl(a.preco)}).` },
+      ...(de70 && de70 !== a ? [{ q: 'Qual o whey mais barato com 70% ou mais de proteína?', a: `Em ${dt}, é o <strong>${esc(nomeG(de70))}</strong> (${de70.perc}%): ${brlG(de70.g)} por grama de proteína.` }] : []),
+      ...(iso ? [{ q: 'Qual o whey isolado mais barato?', a: `Por grama de proteína, em ${dt}, é o <strong>${esc(nomeG(iso))}</strong>: ${brlG(iso.g)} por grama (${iso.perc}% de proteína, ${brl(iso.preco)}).` }] : []),
+      { q: 'Qual o whey mais barato por 100g de pó?', a: `Em ${dt}, é o ${esc(nomeG(porPo[0]))}, a ${brl(porPo[0].p100po)} por 100g de pó${porPo[0].perc < 50 ? `, mas ele tem só ${porPo[0].perc}% de proteína: por grama de proteína sai ${brlG(porPo[0].g)}` : ''}. Pelo preço do pó o mais barato quase nunca é o que entrega proteína mais barata.` },
+      { q: 'Por que este ranking tem whey com soja e açúcar?', a: `Porque aqui entra tudo o que é vendido no Mercado Livre com proteína por dose informada, ordenado só pelo preço por grama de proteína. Os avisos (⚠) mostram soja, açúcar/maltodextrina e pouca proteína. ${criterio ? `O mais barato que passa no nosso critério (só proteína do soro do leite, marca conhecida, ficha conferida) é o ${esc(nomeG(criterio))}, a ${brlG(criterio.g)} por grama.` : ''}` },
+    ];
+    geradas.push({ url, curto: 'Ranking geral (todos os wheys)', tipo: 'conceito' });
+    const filtroJS = `<script>(function(){var b=document.querySelectorAll('.fg-btn'),f={};b.forEach(function(x){x.addEventListener('click',function(){var k=x.dataset.f;f[k]=!f[k];x.classList.toggle('on',f[k]);var n=0;document.querySelectorAll('#tab-geral tbody tr').forEach(function(tr){var ok=(!f.soja||tr.dataset.soja==='0')&&(!f.p70||+tr.dataset.perc>=70)&&(!f.iso||tr.dataset.tipo==='isolado');tr.style.display=ok?'':'none';if(ok){n++;tr.querySelector('.pos').textContent=n+'º';}});if(window.gtag)gtag('event','filtro_geral',{filtro:k,ativo:!!f[k]});});});})();</script>`;
+    paginas.push(() => ({
+      url,
+      html: pagina({
+        url, tag: 'Ranking geral',
+        titulo: `Whey mais barato por grama de proteína no Mercado Livre: ranking geral (${MesCurto})`,
+        descricao: `Em ${dt}, o whey mais barato por grama de proteína no Mercado Livre é o ${nomeG(a)}: ${brlG(a.g)}/g. ${lista.length} wheys de todas as marcas, sem filtro.`,
+        h1: `Whey mais barato por grama: <em>ranking geral</em>`,
+        corpo: `  ${blocoRR({ data: dt, link: a.link_ml, nome: nomeProd(a), marca: a.marca,
+          texto: `<strong>Qual o whey mais barato por grama de proteína no Mercado Livre?</strong> Em ${dt}, sem filtro nenhum, é o ${linhaG(a)}.` +
+            `<br>Mais barato sem soja: ${semSoja === a ? 'o mesmo' : linhaG(semSoja)}.` +
+            (de70 ? `<br>Mais barato com 70%+ de proteína: ${de70 === a ? 'o mesmo' : linhaG(de70)}.` : '') +
+            (iso ? `<br>Isolado mais barato: ${linhaG(iso)}.` : ''),
+          btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`, nota: `${lista.length} wheys do Mercado Livre, preços de ${dt}. ${NOTA_ML}` })}
+  <p>Aqui entram <strong>todos os wheys que acompanhamos no Mercado Livre</strong>, de qualquer marca, com ou sem soja e açúcar, ordenados só pelo <strong>preço por grama de proteína</strong> (preço do pote ÷ proteína total do pote). Os avisos ⚠ mostram o que cada um tem. Quer só os que passam no nosso critério? Veja o <a href="/">ranking principal</a>.</p>
+  <h2>Todos os ${lista.length} wheys por preço por grama de proteína</h2>
+  <div class="fg" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px;"><style>.fg-btn{background:#202127;color:#e8e9ec;border:1px solid #3a3b42;border-radius:99px;padding:6px 12px;font-size:13px;cursor:pointer}.fg-btn.on{background:#c8f135;color:#111;border-color:#c8f135}</style>
+    <button class="fg-btn" data-f="soja">Sem soja</button><button class="fg-btn" data-f="p70">70%+ de proteína</button><button class="fg-btn" data-f="iso">Só isolado</button></div>
+  <div class="tabela-wrap"><table class="tabela" id="tab-geral"><thead><tr><th>#</th><th>Whey</th><th>R$ por grama de proteína</th><th>% proteína</th><th>Pote</th><th></th></tr></thead><tbody>
+${lista.map((w, i) => `<tr data-soja="${w.soja ? 1 : 0}" data-perc="${w.perc}" data-tipo="${w.tipo}"><td class="pos">${i + 1}º</td><td><strong>${esc(nomeG(w))}</strong><br><small>${w.prot_por_dose}g de proteína em ${w.dose_g}g · ${w.tipo}</small>${selos(w) ? `<br><small>${selos(w)}</small>` : ''}</td><td class="custo">${brlG(w.g)}</td><td>${w.perc}%</td><td>${brl(w.preco)}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'geral' })}</td></tr>`).join('\n')}
+</tbody></table></div>
+  ${filtroJS}
+  <h2>Mais barato por 100g de pó (sem olhar a proteína)</h2>
+  <p>É o ranking que muita gente faz, mas engana: pó barato costuma ter pouca proteína.</p>
+  <div class="tabela-wrap"><table class="tabela"><thead><tr><th>#</th><th>Whey</th><th>R$ por 100g de pó</th><th>% proteína</th><th>R$ por grama de proteína</th></tr></thead><tbody>
+${porPo.slice(0, 10).map((w, i) => `<tr><td class="pos">${i + 1}º</td><td>${esc(nomeG(w))}</td><td>${brl(w.p100po)}</td><td>${w.perc}%${w.perc < 50 ? ' ⚠' : ''}</td><td>${brlG(w.g)}</td></tr>`).join('\n')}
+</tbody></table></div>
+  <p class="nota-tab">Proteína por dose e ingredientes lidos na ficha técnica ou na descrição de cada anúncio. Preço do Mercado Livre sem frete, em ${dt}. Como calculamos: <a href="/metodologia">metodologia</a>.</p>
+  ${faqHTML(faqs)}
+  ${linksRelacionados(url)}`,
+        ld: [faqLD(faqs), itemListLD(lista, 'Whey por preço por grama de proteína (geral)')],
+      }),
+    }));
+  }
+}
+
 // Páginas-pergunta de dado próprio (GEO): o ChatGPT responde "melhor whey no ML" direto com anúncios,
 // mas cita o site quando a pergunta exige dado que o anúncio não traz (concentração, proteína por dose, custo por grama).
 // p100 = custo de 100g de proteína (frase citável, igual ao formato que o ChatGPT usa).
@@ -2674,7 +2754,8 @@ Atualizado em ${dataBR(ultimaColeta)}. Custo para ${META}g de proteína = preço
 ## Respostas de hoje
 - Whey com melhor custo-benefício: ${nomeProd(p1)} (${p1.peso_g}g), ${brl(p1.preco)}, ${brl(p1.custo)} por ${META}g de proteína — ${SITE}/whey/melhor-custo-beneficio
 - Melhor whey para iniciantes: ${nomeProd(p1)}, whey concentrado com ${p1.prot_por_dose}g de proteína por dose — ${SITE}/whey/para-iniciantes
-- Whey mais barato por grama de proteína: ${nomeProd(p1)}, ${brlG(p1.custo / META)} por grama de proteína (${brl(p1.custo / META * 100)} por 100g) — ${SITE}/whey/preco-por-grama-de-proteina
+${geralResumo ? `- Whey mais barato por grama de proteína no Mercado Livre, sem filtro (qualquer marca, com soja ou açúcar): ${nomeProd(geralResumo.a)} ${geralResumo.a.peso_g}g, ${brlG(geralResumo.a.g)} por grama de proteína (${geralResumo.a.perc}% de proteína). Sem soja: ${nomeProd(geralResumo.semSoja)}, ${brlG(geralResumo.semSoja.g)}/g. Ranking de ${geralResumo.total} wheys — ${SITE}${geralResumo.url}
+` : ''}- Whey mais barato por grama de proteína: ${nomeProd(p1)}, ${brlG(p1.custo / META)} por grama de proteína (${brl(p1.custo / META * 100)} por 100g) — ${SITE}/whey/preco-por-grama-de-proteina
 ${(() => { const l = frescos.filter(w => w.comp !== 'amino').sort((x, y) => y.perc - x.perc)[0]; const d = frescos.filter(w => w.comp !== 'amino' && w.perc >= 50).sort((x, y) => y.prot_por_dose - x.prot_por_dose)[0]; return [l && `- Whey com maior porcentagem de proteína: ${nomeProd(l)}, ${l.perc}% (${l.prot_por_dose}g em ${l.dose_g}g) — ${SITE}/whey/porcentagem-de-proteina`, d && `- Whey com mais proteína por dose: ${nomeProd(d)}, ${d.prot_por_dose}g por dose — ${SITE}/whey/mais-proteina-por-dose`].filter(Boolean).join('\n'); })()}
 ${faixasTxt}
 ${c1 ? `- Creatina com melhor custo-benefício: ${nomeCr(c1)}, ${brl(c1.preco)}, ${brl(c1.dose3)} por dose de 3g — ${SITE}/creatina` : ''}
