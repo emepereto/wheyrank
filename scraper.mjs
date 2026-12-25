@@ -100,7 +100,8 @@ for (const w of wheys) {
 const creatinas = (await supa('creatinas?select=id,nome,marca,peso_g,ml_item_id,link_ml,preco_atual,preco_atualizado_em&ativo=eq.true&order=id'))
   .filter(c => c.link_ml);
 let okCr = 0;
-for (const c of creatinas) {
+// 3 leituras ao mesmo tempo (como o scraper-geral): a lista de creatinas cresceu e não pode alongar a rodada
+async function lerCr(c) {
   const label = `${c.marca} ${c.nome} ${c.peso_g}g`;
   let r;
   try { r = await precoPelaPagina(c.link_ml, c.ml_item_id); }
@@ -124,7 +125,10 @@ for (const c of creatinas) {
     if (r.status === ESGOTADO) await tirarDoSite('creatinas', c.id, label);
     console.log(`XX ${label}: ${r.status}`);
   }
-  await dormir(1500);
+}
+{
+  const filaCr = [...creatinas];
+  await Promise.all(Array.from({ length: 3 }, async () => { for (let c; (c = filaCr.shift());) { await lerCr(c); await dormir(1000); } }));
 }
 
 // ── Pré-treinos (mesmo esquema das creatinas: preço gravado direto na linha) ──

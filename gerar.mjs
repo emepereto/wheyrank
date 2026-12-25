@@ -71,6 +71,14 @@ const imgFoto = (i, t = 52) => i ? `<img src="${URL_FOTO(i)}" width="${t}" heigh
 const foto = (chave, t) => imgFoto(EXTRAS[chave]?.i, t);
 // Resposta rápida acha a foto pelo link de afiliado (registrado quando cada tabela é lida)
 const FOTO_LINK = {};
+// Marcas estabelecidas (laudos/análises públicas conhecidas). Marca fora daqui = "⚠ marca sem laudo conhecido" + link para
+// análises em vídeo (canal do Caio Maca). Vale para a lista geral de whey e para as creatinas.
+const MARCAS_CONHECIDAS = new Set(['Black Skull', 'Dark Lab', 'Dux Nutrition', 'Growth Supplements', 'Integralmedica', 'Max Titanium', 'Optimum Nutrition',
+  'Probiótica', 'Soldiers Nutrition', 'Vitafor', '3VS Nutrition', 'Atlhetica Nutrition', 'FTW', 'Profit', 'Adaptogen', 'Nutrata', 'Puravida',
+  'Essential Nutrition', 'Dymatize', 'True Source', 'Universal Nutrition', 'Nutrify', 'Yoha', 'Mais Mu', 'New Millen', 'Bulk Nutrition', 'Darkness',
+  'Canibal Inc', 'Equaliv', 'Nutrex', 'Under Labz', 'Absolut Nutrition']);
+const linkAnalise = (marca, prod, txt = 'ver análise em vídeo') => `<a href="https://www.youtube.com/@caiomaca/search?query=${encodeURIComponent(prod + ' ' + marca)}" target="_blank" rel="nofollow noopener" class="wr-analise" data-marca="${esc(marca)}" style="color:#c8f135;">${txt}</a>`;
+const SCRIPT_ANALISE = `<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.wr-analise');if(a&&window.gtag)gtag('event','ver_analise',{marca:a.dataset.marca});});</script>`;
 // Links usados no botão principal de alguma Resposta rápida: o kit da página troca o item da mesma categoria por esse produto
 const RR_LINKS = new Set();
 const GERAL_EXTRAS = []; // wheys da lista geral (preenchido no bloco do ranking geral; o kit usa)
@@ -464,15 +472,17 @@ ${SCRIPT_GA}
 const crResp = await fetch(`${SUPABASE_URL}/rest/v1/creatinas?select=*&ativo=eq.true`, {
   headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
 });
-const creatinas = (crResp.ok ? await crResp.json() : [])
+const creatinasTodas = (crResp.ok ? await crResp.json() : [])
   .filter(c => c.preco_atual && c.disponivel !== false && (hoje - new Date(c.preco_atualizado_em)) / 864e5 <= DIAS_FRESCO)
   .map(c => {
     regFoto(c.link_ml, 'c' + c.id);
     const preco = Number(c.preco_atual);
-    return { ...c, preco, porGrama: preco / c.peso_g, dose3: (preco / c.peso_g) * 3, doses: Math.round(c.peso_g / 3) };
+    return { ...c, preco, porGrama: preco / c.peso_g, dose3: (preco / c.peso_g) * 3, doses: Math.round(c.peso_g / 3), semLaudo: !MARCAS_CONHECIDAS.has(c.marca) };
   })
   .sort((a, b) => a.porGrama - b.porGrama);
-const nomeCr = c => `${c.nome} ${c.marca} ${c.peso_g}g${c.creapure ? ' (Creapure)' : ''}`;
+// Ranking principal de creatina: só marcas conhecidas. As outras aparecem em /creatina/ranking-geral, com aviso.
+const creatinas = creatinasTodas.filter(c => !c.semLaudo);
+const nomeCr = c => `${c.nome} ${c.marca} ${c.peso_g}g${c.creapure && !/creapure/i.test(c.nome) ? ' (Creapure)' : ''}`;
 const btnCr = (c, txt = 'Comprar →', { pos = 0, local = '' } = {}) => c.link_ml ? `<a href="${esc(c.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomeCr(c), c.marca, pos, local)}>${txt}</a>` : '';
 const ultimaCr = creatinas.map(c => c.preco_atualizado_em).filter(Boolean).sort().pop();
 function respostaRapidaCr(lista, pergunta) {
@@ -482,13 +492,15 @@ function respostaRapidaCr(lista, pergunta) {
   // em 9–15/12). Botão extra com o pote pequeno (até 300g) mais barato de outra marca.
   const p = a.peso_g > 300 ? lista.filter(c => c.peso_g <= 300 && c.marca !== a.marca && c.link_ml).sort((x, y) => x.preco - y.preco)[0] : null;
   // Sem pote pequeno, a "outra marca" vira 2º botão (em vez de texto): dá uma saída a quem não confia na 1ª marca.
-  const alt = p || (b?.link_ml ? b : null);
+  const conhecida = a.semLaudo ? lista.find(c => !c.semLaudo && c.link_ml) : null;
+  const alt = conhecida || p || (b?.link_ml ? b : null);
   // "R$ X por mês" (3g/dia) é mais concreto que "R$0,21 por dose" para quem decide em poucos segundos.
   const mes = c => brl(c.dose3 * 30);
   return blocoRR({
-    extra: alt ? `<a href="${esc(alt.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomeCr(alt), alt.marca, 2, 'resposta')} style="${ESTILO_RR_BTN2}">${p ? 'Prefere pote pequeno?' : 'Outra marca:'} ${esc(alt.marca)} ${alt.peso_g}g por ${brl(alt.preco)} →</a>` : '',
+    extra: alt ? `<a href="${esc(alt.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomeCr(alt), alt.marca, 2, 'resposta')} style="${ESTILO_RR_BTN2}">${conhecida ? 'Prefere marca conhecida?' : p ? 'Prefere pote pequeno?' : 'Outra marca:'} ${esc(alt.marca)} ${alt.peso_g}g por ${brl(alt.preco)} →</a>` : '',
     data: dataBR(ultimaCr), link: a.link_ml, nome: nomeCr(a), marca: a.marca, grafico: sparkC(a, { w: 180, h: 40 }),
-    texto: `<strong>${pergunta}</strong><br>Hoje é a <strong>${esc(nomeCr(a))}</strong>, por <strong>${brl(a.preco)}</strong>: <strong>${mes(a)} por mês</strong> tomando 3g por dia (o pote dura ~${a.doses >= 60 ? Math.round(a.doses / 30) + ' meses' : a.doses + ' dias'}).${selos('c' + a.id, a.nota) ? '<br>' + selos('c' + a.id, a.nota) : ''}`,
+    texto: `<strong>${pergunta}</strong><br>Em ${dataBR(ultimaCr)}, é a <strong>${esc(nomeCr(a))}</strong>: <strong>${brl(a.porGrama * 100)} por 100g</strong>, ou <strong>${brl(a.dose3)} por dose de 3g</strong> (${brl(a.preco)} o pote, ${mes(a)} por mês tomando 3g por dia; dura ~${a.doses >= 60 ? Math.round(a.doses / 30) + ' meses' : a.doses + ' dias'}).` +
+      (a.semLaudo ? `<br><span style="color:#ff9f5c;">⚠ ${esc(a.marca)} não tem laudo conhecido: antes de comprar, ${linkAnalise(a.marca, 'creatina', 'veja análises em vídeo')}.</span>${conhecida ? ` Mais barata de marca conhecida: ${esc(nomeCr(conhecida))}, ${brl(conhecida.porGrama * 100)} por 100g.` : ''}` : '') + `${selos('c' + a.id, a.nota) ? '<br>' + selos('c' + a.id, a.nota) : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
     nota: `Preço visto em ${dataBR(ultimaCr)} às ${horaBR(ultimaCr)}. Pode mudar no Mercado Livre.`,
   });
@@ -498,7 +510,7 @@ function tabelaCr(lista) {
   return rk(`<div class="tabela-wrap"><table class="tabela">
 <thead><tr><th>#</th><th>Creatina</th><th>Pote</th><th>Por dose de 3g</th><th>R$/100g</th><th></th></tr></thead>
 <tbody>
-${lista.map((c, i) => `<tr><td class="pos">${i + 1}º</td><td>${foto('c' + c.id)}<strong>${esc(nomeCr(c))}</strong><br><small>~${c.doses} doses de 3g · monohidratada pura</small><br>${sparkC(c)}</td><td>${brl(c.preco)}</td><td class="custo">${brl(c.dose3)}</td><td>${brl(c.porGrama * 100)}</td><td>${btnCr(c, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
+${lista.map((c, i) => `<tr data-laudo="${c.semLaudo ? 0 : 1}" data-cp="${c.creapure ? 1 : 0}" data-peso="${c.peso_g}"><td class="pos">${i + 1}º</td><td>${foto('c' + c.id)}<strong>${esc(nomeCr(c))}</strong><br><small>~${c.doses} doses de 3g · monohidratada pura</small>${c.semLaudo ? `<br><small><span style="color:#ff5c5c;">⚠ marca sem laudo conhecido</span> (${linkAnalise(c.marca, 'creatina')})</small>` : ''}<br>${sparkC(c)}</td><td>${brl(c.preco)}</td><td class="custo">${brl(c.dose3)}</td><td>${brl(c.porGrama * 100)}</td><td>${btnCr(c, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
 </tbody></table></div>`) + `
 <p class="nota-tab">Preços do Mercado Livre coletados em ${dataBR(ultimaCr)}; podem variar. Todas as creatinas da lista são 100% monohidratada, então comparamos o preço por grama.</p>`;
 }
@@ -516,7 +528,7 @@ const historico = fs.existsSync(ARQ_HIST) ? JSON.parse(fs.readFileSync(ARQ_HIST,
 {
   const registrar = (chave, preco) => { const h = (historico[chave] ||= {}); h[hojeISO] = Math.min(h[hojeISO] ?? Infinity, preco); };
   frescos.forEach(w => registrar('w' + w.id, w.preco));
-  creatinas.forEach(c => registrar('c' + c.id, c.preco));
+  creatinasTodas.forEach(c => registrar('c' + c.id, c.preco));
   const limite = new Date(hoje - 120 * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
   const linhas = Object.keys(historico).sort().map(k => {
     const dias = Object.fromEntries(Object.entries(historico[k]).filter(([d]) => d >= limite).sort());
@@ -1119,8 +1131,7 @@ let geralResumo = null;
     .map(w => ({ ...w, preco: Number(w.preco_atual), protTotal: (w.peso_g / w.dose_g) * w.prot_por_dose, origem: 'geral' }));
   // Marcas estabelecidas (com laudos/análises públicas conhecidas). Marca nova da lista geral fica "sem laudo" por padrão:
   // aviso ⚠ + link para análises em vídeo (canal do Caio Maca). O produto continua no ranking: quem quiser compra mesmo assim.
-  const MARCAS_LAUDO = new Set([...frescos.map(w => w.marca), 'Puravida', 'Essential Nutrition', 'Dymatize', 'True Source', 'Universal Nutrition',
-    'Nutrify', 'Yoha', 'Mais Mu', 'Atlhetica Nutrition', 'New Millen', 'Bulk Nutrition', 'Darkness', 'Integralmedica', 'Probiótica', 'Vitafor', 'Growth Supplements', 'Dux Nutrition', 'Max Titanium', 'Black Skull']);
+  const MARCAS_LAUDO = new Set([...frescos.map(w => w.marca), ...MARCAS_CONHECIDAS]);
   for (const w of extrasG) { w.semLaudo = !MARCAS_LAUDO.has(w.marca); if (w.imagem) FOTO_LINK[w.link_ml] = w.imagem; GERAL_EXTRAS.push(w); }
   const tipoDe = n => /isolad/i.test(n) ? 'isolado' : /3w/i.test(n) ? '3w' : 'concentrado';
   const principais = frescos.map(w => ({ ...w, protTotal: w.num_doses * w.prot_por_dose, tipo: tipoDe(w.nome), soja: false, acucar: null, origem: 'principal' }));
@@ -1156,7 +1167,7 @@ let geralResumo = null;
       { q: 'Por que este ranking tem whey com soja e açúcar?', a: `Porque aqui entra tudo o que é vendido no Mercado Livre com proteína por dose informada, ordenado só pelo preço por grama de proteína. Os avisos (⚠) mostram soja, açúcar/maltodextrina e pouca proteína. ${criterio ? `O mais barato que passa no nosso critério (só proteína do soro do leite, marca conhecida, ficha conferida) é o ${esc(nomeG(criterio))}, a ${brlG(criterio.g)} por grama.` : ''}` },
     ];
     geradas.push({ url, curto: 'Ranking geral (todos os wheys)', tipo: 'conceito' });
-    const filtroJS = `<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.wr-analise');if(a&&window.gtag)gtag('event','ver_analise',{marca:a.dataset.marca});});</script><script>(function(){var b=document.querySelectorAll('.fg-btn'),f={};b.forEach(function(x){x.addEventListener('click',function(){document.querySelectorAll('#tab-geral .rk-mais').forEach(function(r){r.classList.remove('rk-mais')});var vm=document.getElementById('tab-geral').parentNode.nextElementSibling;if(vm&&vm.classList.contains('rk-ver-mais'))vm.remove();var k=x.dataset.f;f[k]=!f[k];x.classList.toggle('on',f[k]);var n=0;document.querySelectorAll('#tab-geral tbody tr').forEach(function(tr){var ok=(!f.soja||tr.dataset.soja==='0')&&(!f.p70||+tr.dataset.perc>=70)&&(!f.iso||tr.dataset.tipo==='isolado');tr.style.display=ok?'':'none';if(ok){n++;tr.querySelector('.pos').textContent=n+'º';}});if(window.gtag)gtag('event','filtro_geral',{filtro:k,ativo:!!f[k]});});});})();</script>`;
+    const filtroJS = `<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.wr-analise');if(a&&window.gtag)gtag('event','ver_analise',{marca:a.dataset.marca});});</script><script>(function(){var b=document.querySelectorAll('.fg-btn'),f={};b.forEach(function(x){x.addEventListener('click',function(){document.querySelectorAll('#tab-geral .rk-mais').forEach(function(r){r.classList.remove('rk-mais')});var vm=document.getElementById('tab-geral').parentNode.nextElementSibling;if(vm&&vm.classList.contains('rk-ver-mais'))vm.remove();var k=x.dataset.f;f[k]=!f[k];x.classList.toggle('on',f[k]);var n=0;document.querySelectorAll('#tab-geral tbody tr').forEach(function(tr){var ok=(!f.soja||tr.dataset.soja==='0')&&(!f.p70||+tr.dataset.perc>=70)&&(!f.iso||tr.dataset.tipo==='isolado')&&(!f.laudo||tr.dataset.laudo==='1');tr.style.display=ok?'':'none';if(ok){n++;tr.querySelector('.pos').textContent=n+'º';}});if(window.gtag)gtag('event','filtro_geral',{filtro:k,ativo:!!f[k]});});});})();</script>`;
     paginas.push(() => ({
       url,
       html: pagina({
@@ -1176,9 +1187,9 @@ let geralResumo = null;
   <p>Aqui entram <strong>todos os wheys que acompanhamos no Mercado Livre</strong>, de qualquer marca, com ou sem soja e açúcar, ordenados só pelo <strong>preço por grama de proteína</strong> (preço do pote ÷ proteína total do pote). Os avisos ⚠ mostram o que cada um tem. Quer só os que passam no nosso critério? Veja o <a href="/">ranking principal</a>.</p>
   <h2>Todos os ${lista.length} wheys por preço por grama de proteína</h2>
   <div class="fg" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px;"><style>.fg-btn{background:#202127;color:#e8e9ec;border:1px solid #3a3b42;border-radius:99px;padding:6px 12px;font-size:13px;cursor:pointer}.fg-btn.on{background:#c8f135;color:#111;border-color:#c8f135}</style>
-    <button class="fg-btn" data-f="soja">Sem soja</button><button class="fg-btn" data-f="p70">70%+ de proteína</button><button class="fg-btn" data-f="iso">Só isolado</button></div>
+    <button class="fg-btn" data-f="soja">Sem soja</button><button class="fg-btn" data-f="p70">70%+ de proteína</button><button class="fg-btn" data-f="iso">Só isolado</button><button class="fg-btn" data-f="laudo">Com laudo (marca conhecida)</button></div>
   ${rk(`<div class="tabela-wrap"><table class="tabela" id="tab-geral"><thead><tr><th>#</th><th>Whey</th><th>R$ por grama de proteína</th><th>% proteína</th><th>Pote</th><th></th></tr></thead><tbody>
-${lista.map((w, i) => `<tr data-soja="${w.soja ? 1 : 0}" data-perc="${w.perc}" data-tipo="${w.tipo}"><td class="pos">${i + 1}º</td><td>${w.origem === 'geral' ? imgFoto(w.imagem, 40) : foto('w' + w.id, 40)}<strong>${esc(nomeG(w))}</strong><br><small>${w.prot_por_dose}g de proteína em ${w.dose_g}g · ${w.tipo}</small>${selos(w) ? `<br><small>${selos(w)}</small>` : ''}</td><td class="custo">${brlG(w.g)}</td><td>${w.perc}%</td><td>${brl(w.preco)}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'geral' })}</td></tr>`).join('\n')}
+${lista.map((w, i) => `<tr data-soja="${w.soja ? 1 : 0}" data-perc="${w.perc}" data-tipo="${w.tipo}" data-laudo="${w.semLaudo ? 0 : 1}"><td class="pos">${i + 1}º</td><td>${w.origem === 'geral' ? imgFoto(w.imagem, 40) : foto('w' + w.id, 40)}<strong>${esc(nomeG(w))}</strong><br><small>${w.prot_por_dose}g de proteína em ${w.dose_g}g · ${w.tipo}</small>${selos(w) ? `<br><small>${selos(w)}</small>` : ''}</td><td class="custo">${brlG(w.g)}</td><td>${w.perc}%</td><td>${brl(w.preco)}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'geral' })}</td></tr>`).join('\n')}
 </tbody></table></div>`)}
   ${filtroJS}
   <h2>Mais barato por 100g de pó (sem olhar a proteína)</h2>
@@ -1361,6 +1372,12 @@ ${cards}
   </div>
   ${restantes ? `<button id="btn-mais" style="width:100%;padding:12px;background:transparent;border:1px solid #2e2f35;border-radius:12px;color:#7a7c84;font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;margin-top:4px;">Ver mais ${Math.min(POR_PAG, restantes)} creatinas</button>` : ''}
 </section>
+${(() => { const cps = creatinas.filter(c => c.creapure); return cps.length >= 2 ? `<section class="section">
+  <div class="section-title">MELHOR CREAPURE CUSTO-BENEFÍCIO</div>
+  <p style="color:#e8e9ec;margin:0 0 10px;">Creapure é a creatina monohidratada alemã com controle de pureza próprio. Em ${dataBR(ultimaCr)}, a Creapure mais barata por 100g no Mercado Livre é a <strong>${esc(nomeCr(cps[0]))}</strong>: ${brl(cps[0].porGrama * 100)} por 100g, ou ${brl(cps[0].dose3)} por dose de 3g.</p>
+  ${tabelaCr(cps.slice(0, 5))}
+</section>` : ''; })()}
+<p style="text-align:center;margin:8px 0 20px;"><a href="/creatina/ranking-geral" style="color:#c8f135;">Ver o ranking geral com todas as marcas (${creatinasTodas.length} creatinas) →</a></p>
 <div class="nota-precos"><div class="nota-precos-inner"><div class="nota-icon">ℹ️</div><div class="nota-texto"><strong>Sobre os preços:</strong> coletados do Mercado Livre várias vezes por dia e podem variar. Como todas são creatina monohidratada pura, comparamos o preço por grama.</div></div></div>
 <!-- GERADO:MENU -->
 <!-- /GERADO:MENU -->
@@ -1496,6 +1513,46 @@ if (creatinas.length >= 3) {
         { q: 'Vale mais comprar pote pequeno ou grande?', a: outros.length ? `Por dose, o grande costuma ganhar: a melhor creatina de 500g ou mais sai a ${brl(outros[0].dose3)} por dose, contra ${brl(l[0].dose3)} da melhor de até 300g. O pequeno vale para gastar menos agora.` : 'Por dose, potes maiores costumam sair mais baratos.' },
       ] },
   ];
+  // Ranking geral de creatina: todas as monohidratadas puras que acompanhamos, inclusive marca sem laudo (com aviso e link de análise)
+  if (creatinasTodas.length > creatinas.length) {
+    const lista = creatinasTodas;
+    const u = '/creatina/ranking-geral';
+    const a = lista[0], conhecida = lista.find(c => !c.semLaudo), cp = lista.find(c => c.creapure), kg = lista.find(c => c.peso_g >= 1000);
+    const dt = dataBR(ultimaCr);
+    const lin = c => `${esc(nomeCr(c))}: <strong>${brl(c.porGrama * 100)} por 100g</strong> (${brl(c.dose3)} por dose de 3g, ${brl(c.preco)} o pote)${c.semLaudo ? ' ⚠ sem laudo' : ''}`;
+    const fq = [
+      { q: 'Qual a creatina mais barata por 100g no Mercado Livre?', a: `Em ${dt}, sem filtro de marca, é a <strong>${esc(nomeCr(a))}</strong>: ${brl(a.porGrama * 100)} por 100g (${brl(a.dose3)} por dose de 3g).${a.semLaudo ? ' A marca não tem laudo conhecido.' : ''}${conhecida && conhecida !== a ? ` A mais barata de marca conhecida é a ${esc(nomeCr(conhecida))}, a ${brl(conhecida.porGrama * 100)} por 100g.` : ''}` },
+      ...(cp ? [{ q: 'Qual a creatina Creapure mais barata?', a: `Em ${dt}, é a <strong>${esc(nomeCr(cp))}</strong>: ${brl(cp.porGrama * 100)} por 100g (${brl(cp.dose3)} por dose de 3g).` }] : []),
+      ...(kg ? [{ q: 'Qual a creatina de 1kg mais barata?', a: `Em ${dt}, é a <strong>${esc(nomeCr(kg))}</strong>, por ${brl(kg.preco)} (${brl(kg.porGrama * 100)} por 100g).${kg.semLaudo ? ' A marca não tem laudo conhecido.' : ''}` }] : []),
+      { q: 'O que é "marca sem laudo"?', a: 'É uma marca que não está entre as que têm laudos ou análises de pureza conhecidas. A creatina pode ser boa, mas o teor real pode ser menor que o do rótulo. Antes de comprar, vale ver uma análise independente (o link ao lado de cada uma abre análises em vídeo).' },
+    ];
+    geradas.push({ url: u, curto: 'Ranking geral de creatina (todas as marcas)', tipo: 'creatina-faixa', chip: 'Todas as marcas', melhor: a });
+    paginasCr.push(() => ({
+      url: u, arquivo: 'creatina/ranking-geral.html',
+      html: pagina({
+        url: u, tag: 'Creatina · ranking geral', dataMod: ultimaCr,
+        ld: [itemListCr(lista, 'Creatina mais barata por 100g no Mercado Livre'), faqLD(fq)],
+        titulo: `Creatina mais barata por 100g no Mercado Livre: ranking geral (${MesCurto})`,
+        descricao: `Em ${dt}, a creatina mais barata por 100g no Mercado Livre é a ${nomeCr(a)}: ${brl(a.porGrama * 100)}/100g. ${lista.length} creatinas monohidratadas puras de todas as marcas.`,
+        h1: 'Creatina mais barata por 100g: <em>ranking geral</em>',
+        corpo: `  ${blocoRR({ data: dt, link: a.link_ml, nome: nomeCr(a), marca: a.marca,
+          texto: `<strong>Qual a creatina mais barata por 100g no Mercado Livre?</strong> Em ${dt}, de qualquer marca, é a ${lin(a)}.` +
+            (a.semLaudo ? `<br><span style="color:#ff9f5c;">⚠ ${esc(a.marca)} não tem laudo conhecido: o teor real pode ser menor que o do rótulo. Antes de comprar, ${linkAnalise(a.marca, 'creatina', 'veja análises em vídeo')}.</span>` : '') +
+            (conhecida && conhecida !== a ? `<br>Mais barata de marca conhecida: ${lin(conhecida)}.` : '') +
+            (cp ? `<br>Creapure mais barata: ${lin(cp)}.` : ''),
+          extra: a.semLaudo && conhecida ? `<a href="${esc(conhecida.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomeCr(conhecida), conhecida.marca, 2, 'resposta')} style="${ESTILO_RR_BTN2}">Prefere marca conhecida? ${esc(conhecida.marca)} ${conhecida.peso_g}g por ${brl(conhecida.preco)} →</a>` : '',
+          btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`, nota: `${lista.length} creatinas do Mercado Livre, preços de ${dt}. ${NOTA_ML}` })}
+  <p>Aqui entram <strong>todas as creatinas monohidratadas puras em pó</strong> que acompanhamos no Mercado Livre, de qualquer marca, ordenadas pelo <strong>preço por 100g</strong>. Marca sem laudo conhecido leva o aviso ⚠ e um link para análises em vídeo. Quer só marcas conhecidas? Veja o <a href="/creatina">ranking principal</a>.</p>
+  <div class="fg" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px;"><style>.fg-btn{background:#202127;color:#e8e9ec;border:1px solid #3a3b42;border-radius:99px;padding:6px 12px;font-size:13px;cursor:pointer}.fg-btn.on{background:#c8f135;color:#111;border-color:#c8f135}</style>
+    <button class="fg-btn" data-f="laudo">Com laudo (marca conhecida)</button><button class="fg-btn" data-f="cp">Só Creapure</button><button class="fg-btn" data-f="kg">Pote de 1kg</button></div>
+  <div id="tab-crg">${tabelaCr(lista)}</div>
+  <script>(function(){var f={};document.querySelectorAll('.fg-btn').forEach(function(x){x.addEventListener('click',function(){var t=document.getElementById('tab-crg');t.querySelectorAll('.rk-mais').forEach(function(r){r.classList.remove('rk-mais')});var vm=t.querySelector('.rk-ver-mais');if(vm)vm.remove();var k=x.dataset.f;f[k]=!f[k];x.classList.toggle('on',f[k]);var n=0;t.querySelectorAll('tbody tr').forEach(function(tr){var ok=(!f.laudo||tr.dataset.laudo==='1')&&(!f.cp||tr.dataset.cp==='1')&&(!f.kg||+tr.dataset.peso>=1000);tr.style.display=ok?'':'none';if(ok){n++;tr.querySelector('.pos').textContent=n+'º';}});if(window.gtag)gtag('event','filtro_geral',{filtro:'cr_'+k,ativo:!!f[k]});});});})();</script>
+  ${SCRIPT_ANALISE}
+  ${faqHTML(fq)}
+  <p><a href="/creatina">Ver o ranking principal de creatina →</a></p>`,
+      }),
+    }));
+  }
   for (const T of TAMANHOS_CR) {
     const lista = creatinas.filter(T.filtro);
     if (lista.length < 3) continue;
