@@ -260,7 +260,7 @@ const CSS_RK = `
 function rk(html) {
   const ths = [...html.match(/<thead>[\s\S]*?<\/thead>/)[0].matchAll(/<th>(.*?)<\/th>/g)].map(m => m[1]);
   let n = 0;
-  html = html.replace('class="tabela"', 'class="tabela rk"').replace(/<tbody>([\s\S]*?)<\/tbody>/, (_, corpo) => '<tbody>' + corpo.replace(/<tr>([\s\S]*?)<\/tr>/g, (__, linha) => {
+  html = html.replace('class="tabela"', 'class="tabela rk"').replace(/<tbody>([\s\S]*?)<\/tbody>/, (_, corpo) => '<tbody>' + corpo.replace(/<tr([^>]*)>([\s\S]*?)<\/tr>/g, (__, attrs, linha) => {
     let i = 0;
     const cel = linha.replace(/<td( class="[^"]*")?>/g, (m, cls) => {
       const th = ths[i++] ?? '', classe = (cls || '').match(/class="([^"]*)"/)?.[1] || '';
@@ -268,7 +268,7 @@ function rk(html) {
       const c = [classe, tipo].filter(Boolean).join(' ');
       return `<td${c ? ` class="${c}"` : ''} data-l="${tipo ? '' : th}">`;
     });
-    return `<tr${n++ >= MAX_LINHAS ? ' class="rk-mais"' : ''}>${cel}</tr>`;
+    return `<tr${attrs}${n++ >= MAX_LINHAS ? ' class="rk-mais"' : ''}>${cel}</tr>`;
   }) + '</tbody>');
   const extra = n - MAX_LINHAS;
   if (extra > 0) html = html.replace('</table></div>', `</table></div>\n<button type="button" class="rk-ver-mais" onclick="var w=this.previousElementSibling;[].forEach.call(w.querySelectorAll('.rk-mais'),function(r){r.classList.remove('rk-mais')});if(typeof gtag==='function')gtag('event','ver_mais_tabela',{pagina:location.pathname});this.remove()">Ver mais ${extra} ${extra === 1 ? 'opção' : 'opções'}</button>`);
@@ -1143,7 +1143,7 @@ let geralResumo = null;
       { q: 'Por que este ranking tem whey com soja e açúcar?', a: `Porque aqui entra tudo o que é vendido no Mercado Livre com proteína por dose informada, ordenado só pelo preço por grama de proteína. Os avisos (⚠) mostram soja, açúcar/maltodextrina e pouca proteína. ${criterio ? `O mais barato que passa no nosso critério (só proteína do soro do leite, marca conhecida, ficha conferida) é o ${esc(nomeG(criterio))}, a ${brlG(criterio.g)} por grama.` : ''}` },
     ];
     geradas.push({ url, curto: 'Ranking geral (todos os wheys)', tipo: 'conceito' });
-    const filtroJS = `<script>(function(){var b=document.querySelectorAll('.fg-btn'),f={};b.forEach(function(x){x.addEventListener('click',function(){var k=x.dataset.f;f[k]=!f[k];x.classList.toggle('on',f[k]);var n=0;document.querySelectorAll('#tab-geral tbody tr').forEach(function(tr){var ok=(!f.soja||tr.dataset.soja==='0')&&(!f.p70||+tr.dataset.perc>=70)&&(!f.iso||tr.dataset.tipo==='isolado');tr.style.display=ok?'':'none';if(ok){n++;tr.querySelector('.pos').textContent=n+'º';}});if(window.gtag)gtag('event','filtro_geral',{filtro:k,ativo:!!f[k]});});});})();</script>`;
+    const filtroJS = `<script>(function(){var b=document.querySelectorAll('.fg-btn'),f={};b.forEach(function(x){x.addEventListener('click',function(){document.querySelectorAll('#tab-geral .rk-mais').forEach(function(r){r.classList.remove('rk-mais')});var vm=document.getElementById('tab-geral').parentNode.nextElementSibling;if(vm&&vm.classList.contains('rk-ver-mais'))vm.remove();var k=x.dataset.f;f[k]=!f[k];x.classList.toggle('on',f[k]);var n=0;document.querySelectorAll('#tab-geral tbody tr').forEach(function(tr){var ok=(!f.soja||tr.dataset.soja==='0')&&(!f.p70||+tr.dataset.perc>=70)&&(!f.iso||tr.dataset.tipo==='isolado');tr.style.display=ok?'':'none';if(ok){n++;tr.querySelector('.pos').textContent=n+'º';}});if(window.gtag)gtag('event','filtro_geral',{filtro:k,ativo:!!f[k]});});});})();</script>`;
     paginas.push(() => ({
       url,
       html: pagina({
@@ -1161,9 +1161,9 @@ let geralResumo = null;
   <h2>Todos os ${lista.length} wheys por preço por grama de proteína</h2>
   <div class="fg" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px;"><style>.fg-btn{background:#202127;color:#e8e9ec;border:1px solid #3a3b42;border-radius:99px;padding:6px 12px;font-size:13px;cursor:pointer}.fg-btn.on{background:#c8f135;color:#111;border-color:#c8f135}</style>
     <button class="fg-btn" data-f="soja">Sem soja</button><button class="fg-btn" data-f="p70">70%+ de proteína</button><button class="fg-btn" data-f="iso">Só isolado</button></div>
-  <div class="tabela-wrap"><table class="tabela" id="tab-geral"><thead><tr><th>#</th><th>Whey</th><th>R$ por grama de proteína</th><th>% proteína</th><th>Pote</th><th></th></tr></thead><tbody>
+  ${rk(`<div class="tabela-wrap"><table class="tabela" id="tab-geral"><thead><tr><th>#</th><th>Whey</th><th>R$ por grama de proteína</th><th>% proteína</th><th>Pote</th><th></th></tr></thead><tbody>
 ${lista.map((w, i) => `<tr data-soja="${w.soja ? 1 : 0}" data-perc="${w.perc}" data-tipo="${w.tipo}"><td class="pos">${i + 1}º</td><td><strong>${esc(nomeG(w))}</strong><br><small>${w.prot_por_dose}g de proteína em ${w.dose_g}g · ${w.tipo}</small>${selos(w) ? `<br><small>${selos(w)}</small>` : ''}</td><td class="custo">${brlG(w.g)}</td><td>${w.perc}%</td><td>${brl(w.preco)}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'geral' })}</td></tr>`).join('\n')}
-</tbody></table></div>
+</tbody></table></div>`)}
   ${filtroJS}
   <h2>Mais barato por 100g de pó (sem olhar a proteína)</h2>
   <p>É o ranking que muita gente faz, mas engana: pó barato costuma ter pouca proteína.</p>
