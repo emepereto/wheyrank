@@ -71,6 +71,9 @@ const imgFoto = (i, t = 52) => i ? `<img src="${URL_FOTO(i)}" width="${t}" heigh
 const foto = (chave, t) => imgFoto(EXTRAS[chave]?.i, t);
 // Resposta rápida acha a foto pelo link de afiliado (registrado quando cada tabela é lida)
 const FOTO_LINK = {};
+// Links usados no botão principal de alguma Resposta rápida: o kit da página troca o item da mesma categoria por esse produto
+const RR_LINKS = new Set();
+const GERAL_EXTRAS = []; // wheys da lista geral (preenchido no bloco do ranking geral; o kit usa)
 const regFoto = (link, chave) => { if (link && EXTRAS[chave]?.i) FOTO_LINK[link] = EXTRAS[chave].i; };
 const selosCard = (chave, notaDb) => { const x = selos(chave, notaDb); return x ? `<div style="line-height:1.3;margin:1px 0 3px;font-size:11px;">${x.replace('font-size:12px;', 'font-size:11px;')}</div>` : ''; };
 
@@ -176,6 +179,8 @@ window.addEventListener('scroll',ver,{passive:true});})();}
 // Lógica do kit academia (vai no kit.js, gerado perto do fim do arquivo com os produtos do dia)
 const KIT_UI = `(function(){if(window.__wrKit)return;window.__wrKit=1;
 var K=window.WR_KIT;if(!K||['','whey','creatina','pre-treino'].indexOf(location.pathname.split('/')[1])<0)return;
+var rb=document.querySelector('.resposta-rapida .btn-ml'),rm=rb&&K.mapa&&K.mapa[rb.getAttribute('href')];
+if(rm){K.itens[rm.c]=rm;var tt=0;K.itens.forEach(function(i){tt+=i.n;});K.total='R$'+tt.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
 try{if(sessionStorage.getItem('wrKitOff'))return;}catch(e){}
 var cel=window.innerWidth<=760,painel,fundo,pil;
 function el(t,css,txt){var e=document.createElement(t);if(css)e.style.cssText=css;if(txt!=null)e.textContent=txt;return e;}
@@ -304,6 +309,7 @@ ${SCRIPT_GA}`;
 const ESTILO_RR = `background:#18191d;border:1px solid rgba(200,241,53,.45);border-radius:12px;padding:16px 18px;margin:20px 0 28px;`;
 const ESTILO_RR_BTN = `display:block;white-space:normal;text-align:center;background:#ffe600;color:#111;font-weight:700;font-size:15px;padding:13px 16px;border-radius:8px;text-decoration:none;margin:12px 0 8px;`;
 function blocoRR({ data, texto, link, btnTxt, nome, marca, nota, grafico = '', extra = '' }) {
+  if (link) RR_LINKS.add(link);
   return `<div class="resposta-rapida" style="${ESTILO_RR}">
   <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:#c8f135;letter-spacing:.5px;margin-bottom:6px;">Resposta rápida · ${data}</div>
   <p style="margin:0;color:#e8e9ec;">${imgFoto(FOTO_LINK[link], 64)}${texto}</p><div style="clear:both;"></div>
@@ -1111,6 +1117,7 @@ let geralResumo = null;
   const extrasG = (gResp?.ok ? await gResp.json() : [])
     .filter(w => w.preco_atual && w.link_ml && w.peso_g && w.dose_g && w.prot_por_dose && w.disponivel !== false && (hoje - new Date(w.preco_atualizado_em)) / 864e5 <= DIAS_FRESCO)
     .map(w => ({ ...w, preco: Number(w.preco_atual), protTotal: (w.peso_g / w.dose_g) * w.prot_por_dose, origem: 'geral' }));
+  for (const w of extrasG) { if (w.imagem) FOTO_LINK[w.link_ml] = w.imagem; GERAL_EXTRAS.push(w); }
   const tipoDe = n => /isolad/i.test(n) ? 'isolado' : /3w/i.test(n) ? '3w' : 'concentrado';
   const principais = frescos.map(w => ({ ...w, protTotal: w.num_doses * w.prot_por_dose, tipo: tipoDe(w.nome), soja: false, acucar: null, origem: 'principal' }));
   const lista = [...principais, ...extrasG]
@@ -2730,14 +2737,23 @@ for (const f of artigos) {
   // pré-treino: o pote mais barato com cafeína na dose que funciona (150mg+); se não houver, o mais barato
   const kp = porPreco(pretreinos).find(p => p.cafeina_mg >= 150) || porPreco(pretreinos)[0];
   if (kw && kc && kp) {
-    const meses = Math.max(1, Math.round(kc.doses / 30));
+    const itW = w => ({ c: 0, n: w.preco, cat: 'Whey · melhor custo-benefício', nome: `${nomeProd(w)} ${w.peso_g}g`, marca: w.marca, preco: brl(w.preco), link: w.link_ml, img: fotoK('w' + w.id), info: `${w.num_doses} doses · ${brl(w.custo)} por ${META}g de proteína` });
+    const itG = w => ({ c: 0, n: w.preco, cat: 'Whey · mais barato por grama', nome: `${nomeProd(w).replace(/s*(refils*)?d+([,.]d+)?s*(kg|g)/gi, (m, r) => r ? ' Refil' : '').replace(/s+/g, ' ').trim()} ${w.peso_g >= 1000 ? (w.peso_g / 1000).toString().replace('.', ',') + 'kg' : w.peso_g + 'g'}`, marca: w.marca, preco: brl(w.preco), link: w.link_ml, img: w.imagem ? URL_FOTO(w.imagem) : '', info: `${Math.round(w.prot_por_dose / w.dose_g * 100)}% de proteína · ${brlG(w.preco / w.protTotal)} por grama de proteína` });
+    const itC = (c, cat) => { const m = Math.max(1, Math.round(c.doses / 30)); return { c: 1, n: c.preco, cat, nome: nomeCr(c), marca: c.marca, preco: brl(c.preco), link: c.link_ml, img: fotoK('c' + c.id), info: `dura ~${m} ${m > 1 ? 'meses' : 'mês'} com 3g por dia` }; };
+    const itP = (p, cat) => ({ c: 2, n: p.preco, cat, nome: nomePt(p), marca: p.marca, preco: brl(p.preco), link: p.link_ml, img: fotoK('p' + p.id), info: `${p.doses} doses${p.cafeina_mg ? ` · ${p.cafeina_mg}mg de cafeína por dose` : ''}` });
     const itens = [
-      { cat: 'Whey · melhor custo-benefício', nome: `${nomeProd(kw)} ${kw.peso_g}g`, marca: kw.marca, preco: brl(kw.preco), link: kw.link_ml, img: fotoK('w' + kw.id), info: `${kw.num_doses} doses · ${brl(kw.custo)} por ${META}g de proteína` },
-      { cat: 'Creatina · pote mais barato', nome: nomeCr(kc), marca: kc.marca, preco: brl(kc.preco), link: kc.link_ml, img: fotoK('c' + kc.id), info: `dura ~${meses} ${meses > 1 ? 'meses' : 'mês'} com 3g por dia` },
-      { cat: 'Pré-treino · pote mais barato', nome: nomePt(kp), marca: kp.marca, preco: brl(kp.preco), link: kp.link_ml, img: fotoK('p' + kp.id), info: `${kp.doses} doses${kp.cafeina_mg ? ` · ${kp.cafeina_mg}mg de cafeína por dose` : ''}` },
+      itW(kw), itC(kc, 'Creatina · pote mais barato'), itP(kp, 'Pré-treino · pote mais barato'),
     ];
+    // Kit de cada página = produto da Resposta rápida dela (o kit.js troca o item da mesma categoria pelo link do 1º botão)
+    const mapa = {};
+    for (const link of RR_LINKS) {
+      const w = frescos.find(x => x.link_ml === link), g = GERAL_EXTRAS.find(x => x.link_ml === link);
+      const c = creatinas.find(x => x.link_ml === link), p = pretreinos.find(x => x.link_ml === link);
+      const it = w ? itW(w) : g ? itG(g) : c ? itC(c, 'Creatina · da resposta rápida') : p ? itP(p, 'Pré-treino · da resposta rápida') : null;
+      if (it) mapa[link] = it;
+    }
     const total = kw.preco + kc.preco + kp.preco;
-    fs.writeFileSync('kit.js', `window.WR_KIT=${JSON.stringify({ data: dataBR(ultimaColeta), total: brl(total), itens })};\n${KIT_UI}\n`);
+    fs.writeFileSync('kit.js', `window.WR_KIT=${JSON.stringify({ data: dataBR(ultimaColeta), total: brl(total), itens, mapa })};\n${KIT_UI}\n`);
     console.log(`Kit: ${itens.map(i => i.nome + ' ' + i.preco).join(' + ')} = ${brl(total)}`);
   }
 }
