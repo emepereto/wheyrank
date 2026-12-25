@@ -446,7 +446,7 @@ ${corpo}
   </div>
 </div>
 <div style="margin:28px 0 0;"><div style="font-size:11px;color:#7a7c84;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">Outros rankings</div>${CAT_TABS(url === '/' ? 'whey' : '')}</div>
-<footer><p>Links de afiliado: ao comprar, você apoia o site sem pagar nada a mais.</p><a href="/">← Voltar ao WheyRank</a> · <a href="/metodologia">Como calculamos</a></footer>
+<footer><p>Links de afiliado: ao comprar, você apoia o site sem pagar nada a mais.</p><a href="/">← Voltar ao WheyRank</a> · <a href="/metodologia">Como calculamos</a> · <a href="/sobre">Quem faz</a></footer>
 ${SCRIPT_GA}
 </body>
 </html>
@@ -1124,7 +1124,7 @@ let geralResumo = null;
     const iso = lista.find(w => w.tipo === 'isolado');
     const criterio = lista.find(w => w.origem === 'principal' && ehWhey(w));
     const porPo = [...lista].sort((x, y) => x.p100po - y.p100po);
-    const nomeG = w => nomeProd(w) + (w.peso_g ? ` ${w.peso_g >= 1000 ? (w.peso_g / 1000).toString().replace('.', ',') + 'kg' : w.peso_g + 'g'}` : '');
+    const nomeG = w => nomeProd(w).replace(/\s*(refil\s*)?\d+([,.]\d+)?\s*(kg|g)\b/gi, (m, r) => r ? ' Refil' : '').replace(/\s+/g, ' ').trim() + (w.peso_g ? ` ${w.peso_g >= 1000 ? (w.peso_g / 1000).toString().replace('.', ',') + 'kg' : w.peso_g + 'g'}` : '');
     const linhaG = w => `${esc(nomeG(w))}: <strong>${brlG(w.g)} por grama de proteína</strong> (${w.perc}% de proteína, ${brl(w.preco)} o pote)`;
     const selos = w => [
       w.origem === 'principal' && ehWhey(w) ? '<span style="color:#3bdfb0;">✓ passa no critério WheyRank</span>' : '',
@@ -1162,7 +1162,7 @@ let geralResumo = null;
   <div class="fg" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px;"><style>.fg-btn{background:#202127;color:#e8e9ec;border:1px solid #3a3b42;border-radius:99px;padding:6px 12px;font-size:13px;cursor:pointer}.fg-btn.on{background:#c8f135;color:#111;border-color:#c8f135}</style>
     <button class="fg-btn" data-f="soja">Sem soja</button><button class="fg-btn" data-f="p70">70%+ de proteína</button><button class="fg-btn" data-f="iso">Só isolado</button></div>
   ${rk(`<div class="tabela-wrap"><table class="tabela" id="tab-geral"><thead><tr><th>#</th><th>Whey</th><th>R$ por grama de proteína</th><th>% proteína</th><th>Pote</th><th></th></tr></thead><tbody>
-${lista.map((w, i) => `<tr data-soja="${w.soja ? 1 : 0}" data-perc="${w.perc}" data-tipo="${w.tipo}"><td class="pos">${i + 1}º</td><td><strong>${esc(nomeG(w))}</strong><br><small>${w.prot_por_dose}g de proteína em ${w.dose_g}g · ${w.tipo}</small>${selos(w) ? `<br><small>${selos(w)}</small>` : ''}</td><td class="custo">${brlG(w.g)}</td><td>${w.perc}%</td><td>${brl(w.preco)}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'geral' })}</td></tr>`).join('\n')}
+${lista.map((w, i) => `<tr data-soja="${w.soja ? 1 : 0}" data-perc="${w.perc}" data-tipo="${w.tipo}"><td class="pos">${i + 1}º</td><td>${w.origem === 'geral' ? imgFoto(w.imagem, 40) : foto('w' + w.id, 40)}<strong>${esc(nomeG(w))}</strong><br><small>${w.prot_por_dose}g de proteína em ${w.dose_g}g · ${w.tipo}</small>${selos(w) ? `<br><small>${selos(w)}</small>` : ''}</td><td class="custo">${brlG(w.g)}</td><td>${w.perc}%</td><td>${brl(w.preco)}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'geral' })}</td></tr>`).join('\n')}
 </tbody></table></div>`)}
   ${filtroJS}
   <h2>Mais barato por 100g de pó (sem olhar a proteína)</h2>
@@ -2442,7 +2442,7 @@ ${cards}
     ['🐟 Ômega 3', omegas.length >= 5 ? [lnk('/omega-3', 'Ranking de ômega 3'), ...porTipo('omega-guia'), ...porTipo('omega-marca')] : []],
     ['☀️ Vitamina D', vitdDia.length >= 5 ? [lnk('/vitamina-d', 'Ranking de vitamina D'), ...porTipo('vitd-guia'), ...porTipo('vitd-marca')] : []],
     ['📖 Artigos', [...ARTIGOS_WHEY.map(([s, t]) => lnk(`/artigos/${s}`, t)), ...ARTIGOS_PT.map(([s, t]) => lnk(`/artigos/${s}`, t)), ...ARTIGOS_OM.map(([s, t]) => lnk(`/artigos/${s}`, t)), ...ARTIGOS_VD.map(([s, t]) => lnk(`/artigos/${s}`, t))]],
-    ['ℹ️ Sobre', [lnk('/metodologia', 'Como calculamos')]],
+    ['ℹ️ Sobre', [lnk('/metodologia', 'Como calculamos'), lnk('/sobre', 'Quem faz o WheyRank')]],
   ].filter(([, l]) => l.length);
   const menuHTML = `<div class="artigos-section" style="text-align:center;">
   <button type="button" class="js-menu-abrir menu-rodape">☰ Ver todas as páginas: orçamento, marcas, comparativos e artigos</button>
@@ -2683,6 +2683,42 @@ for (const f of artigos) {
   fs.writeFileSync('metodologia.html', html);
 }
 
+// ── Sobre (quem faz o site): autor real, motivo e método, para Google e assistentes de IA confiarem na fonte ──
+{
+  const url = '/sobre';
+  const nMarcas = new Set(frescos.map(w => w.marca)).size;
+  const autor = { '@type': 'Person', name: 'Mauricio Pereto', jobTitle: 'Engenheiro de dados', url: SITE + url };
+  const faqs = [
+    { q: 'Quem faz o WheyRank?', a: 'O WheyRank é feito por Mauricio Pereto, engenheiro de dados. O site é independente: nenhuma marca de suplemento paga para aparecer ou subir no ranking.' },
+    { q: 'Por que o site foi criado?', a: 'Porque faltava uma busca mais refinada sobre o preço do whey. O preço do pote não diz quanto você paga pela proteína, e comparar isso à mão, anúncio por anúncio, toma tempo e fica velho no dia seguinte.' },
+    { q: 'Com que frequência os dados mudam?', a: 'Os preços são coletados automaticamente várias vezes por dia, e as páginas são refeitas a cada coleta com a data e a hora da última atualização.' },
+  ];
+  const html = pagina({
+    url, tag: 'Quem faz o WheyRank', acoes: false,
+    ld: [faqLD(faqs), { '@type': 'AboutPage', url: SITE + url, name: 'Quem faz o WheyRank', mainEntity: autor, author: autor }],
+    titulo: 'Quem faz o WheyRank: Mauricio Pereto, engenheiro de dados',
+    descricao: 'O WheyRank é feito por Mauricio Pereto, engenheiro de dados que sentia falta de uma busca mais refinada sobre o preço do whey. Veja como os dados são coletados.',
+    h1: 'Quem faz o <em>WheyRank</em>',
+    corpo: `  <p>Eu sou o <strong>Mauricio Pereto</strong>, engenheiro de dados. Criei o WheyRank porque <strong>sentia falta de uma busca mais refinada sobre o preço do whey</strong>.</p>
+  <p>Toda vez que ia comprar, a conta era a mesma: abrir dezenas de anúncios, olhar o tamanho do pote, achar a tabela nutricional, ver quantos gramas de proteína vinham em cada dose e fazer a divisão na mão. O preço do pote engana. Um whey "barato" com pouca proteína por dose sai mais caro do que um pote mais caro e mais concentrado. E quando eu terminava a planilha, os preços já tinham mudado.</p>
+  <h2>O que a engenharia de dados tem a ver com whey</h2>
+  <p>No trabalho, meu dia a dia é montar pipelines: coletar dados de várias fontes, limpar, padronizar, guardar o histórico e entregar uma informação confiável para alguém decidir. O WheyRank é exatamente isso, aplicado ao suplemento:</p>
+  <ul>
+    <li><strong>Coleta automática:</strong> um robô lê o preço de cada anúncio no Mercado Livre várias vezes por dia (última coleta: ${dataBR(ultimaColeta)} às ${horaBR(ultimaColeta)}).</li>
+    <li><strong>Dado padronizado:</strong> cada produto tem peso do pote, tamanho da dose e proteína por dose conferidos na ficha técnica ou no rótulo, para todos serem comparados na mesma unidade.</li>
+    <li><strong>Uma métrica que importa:</strong> o ranking é ordenado pelo <strong>custo real por grama de proteína</strong>, não pelo preço do pote.</li>
+    <li><strong>Histórico:</strong> guardo o preço de cada dia, por isso o site mostra se o preço de hoje está abaixo ou acima do normal.</li>
+    <li><strong>Qualidade dos dados:</strong> preço que muda demais de uma vez não é gravado sem conferência, e anúncio esgotado sai do ranking sozinho até voltar.</li>
+  </ul>
+  <p>Hoje são ${frescos.length} wheys de ${nMarcas} marcas no ranking principal, além de creatina, pré-treino, ômega 3 e vitamina D com a mesma lógica. Para quem quer ver tudo, o <a href="/whey/ranking-geral">ranking geral</a> inclui também wheys com soja e açúcar, sinalizados.</p>
+  <h2>Independência</h2>
+  <p>O site se mantém pelo programa de afiliados do Mercado Livre: se você compra por um link daqui, recebo uma comissão e você paga o mesmo preço. A ordem do ranking vem só da conta, nunca da comissão, e nenhuma marca paga para aparecer. Os detalhes do cálculo estão em <a href="/metodologia">como calculamos</a>.</p>
+  ${faqHTML(faqs)}
+  <div class="links-rel"><a href="/">Ranking de whey</a><a href="/whey/ranking-geral">Ranking geral de whey</a><a href="/metodologia">Como calculamos</a><a href="/creatina">Ranking de creatina</a></div>`,
+  });
+  fs.writeFileSync('sobre.html', html);
+}
+
 // ── Kit academia (kit.js) ──────────────────────────────
 // Whey da Resposta rápida + creatina e pré-treino com o pote mais barato. Aparece em /, /whey, /creatina e /pre-treino:
 // no celular como uma linha em cima do botão da barra fixa; no computador como pílula no canto. GA: abrir_kit e local=kit.
@@ -2713,6 +2749,7 @@ for (const f of artigos) {
     ...geradas.map(g => ({ loc: g.url, freq: 'daily', pri: '0.8' })),
     ...artigos.map(f => ({ loc: '/artigos/' + f.replace('.html', ''), freq: 'weekly', pri: '0.7' })),
     { loc: '/metodologia', freq: 'weekly', pri: '0.5' },
+    { loc: '/sobre', freq: 'monthly', pri: '0.4' },
   ];
   const anterior = fs.existsSync('sitemap.xml') ? fs.readFileSync('sitemap.xml', 'utf8') : '';
   fs.writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>

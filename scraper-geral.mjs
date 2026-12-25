@@ -36,6 +36,7 @@ async function ler(p) {
     if ((ratio < 0.6 || ratio > 1.7) && !velho(p.preco_atualizado_em)) { suspeitos.push(`${label}: R$${r.preco} (antes R$${p.preco_atual}) — "${r.titulo}"`); return; }
     const patch = { preco_atual: r.preco, preco_atualizado_em: new Date().toISOString(), disponivel: true };
     if (r.nota) patch.nota = r.nota;
+    if (r.imagem) patch.imagem = r.imagem;
     if (r.product_id && r.product_id !== p.ml_item_id) patch.ml_item_id = r.product_id;
     await supa(`wheys_geral?id=eq.${p.id}`, { method: 'PATCH', body: JSON.stringify(patch) });
     ok.push(label);

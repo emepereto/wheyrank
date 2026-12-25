@@ -43,3 +43,39 @@ insert into public.wheys_geral (nome, marca, sabor, peso_g, dose_g, prot_por_dos
   ('Whey Fusion 3W', 'Health Time', 'Chocolate', 1800, 40, 26, '3w', false, false, 'Descrição: 26g de proteínas em 40g; zero açúcar', 'https://meli.la/2v9a4tc', 'MLB69822265', 126.90, now()),
   ('Whey Concentrado Zero Lactose', 'Growth Supplements', 'Morango', 1000, 40, 23, 'concentrado', false, false, 'Ficha: 23g de proteína em 40g', 'https://meli.la/11v9x85', 'MLB74916619', 289.90, now())
 on conflict (ml_item_id) do nothing;
+
+-- Fotos (26/12/2026): id da imagem do ML (URL https://http2.mlstatic.com/D_Q_NP_2X_<imagem>-R.webp); o scraper-geral atualiza.
+alter table public.wheys_geral add column if not exists imagem text;
+
+-- Ampliação (25/12/2026): +29 wheys, ficha lida no anúncio (ficha técnica/descrição).
+insert into public.wheys_geral (nome, marca, sabor, peso_g, dose_g, prot_por_dose, tipo, soja, acucar, fonte, link_ml, ml_item_id, preco_atual, preco_atualizado_em, imagem) values
+  ('Whey Isolado 450g', 'Puravida', 'Chocolate', 450, 31, 22, 'isolado', false, false, 'Ficha: 22g de proteína em 31g', 'https://meli.la/1D2wtQE', 'MLB51972056', 179.00, now(), '957416-MLA99455627834_112025'),
+  ('Cacao Whey Isolado e Hidrolisado 420g', 'Essential Nutrition', 'Cacau', 420, 28, 22, 'isolado', false, false, 'Ficha: 22g de proteína em 28g', 'https://meli.la/2DxQ16B', 'MLB29712868', 325.00, now(), '926817-MLA99449515112_112025'),
+  ('Protein Advanced 100% Whey', 'True Source', null, 900, 29, 24, 'concentrado', true, false, 'Descrição: 24g de proteína em 29g; soja nos ingredientes', 'https://meli.la/237mtBx', 'MLB4171264479', 158.57, now(), '926095-MLB117345916442_102026'),
+  ('Tasty Whey 3W', 'Adaptogen', 'Chocolate', 900, 34, 24, '3w', false, false, 'Ficha: 24g de proteína em 34g', 'https://meli.la/2EVJaa7', 'MLB22627430', 199.90, now(), '658143-MLA117210276732_102026'),
+  ('Whey Protein Isolado', 'Yoha', null, 900, 28, 25, 'isolado', false, false, 'Ficha: 25g de proteína em 28g', 'https://meli.la/2eEcqZ7', 'MLB4270364521', 229.00, now(), '816828-MLB122420963584_122026'),
+  ('Whey Isolado Zero Lactose', 'MuscleClean', null, 900, 25, 22, 'isolado', false, true, 'Ficha: 22g de proteína em 25g; açúcar nos ingredientes', 'https://meli.la/2dy8oew', 'MLB52154116', 63.64, now(), '907610-MLA112359306572_062026'),
+  ('Whey Isolate Definition 1,8kg', 'Bodyaction', null, 1800, 30, 27, 'blend', true, false, 'Ficha: 27g de proteína em 30g; proteína isolada de soja nos ingredientes', 'https://meli.la/33rMAP1', 'MLB19170985', 149.90, now(), '616848-MLA99999748475_112025'),
+  ('Iso Whey', 'Max Titanium', null, 900, 30, 26, 'isolado', false, false, 'Ficha: 26g de proteína em 30g', 'https://meli.la/1WB2ix1', 'MLB20609444', 268.00, now(), null),
+  ('Whey Isolado 1,8kg', 'Dux Nutrition', null, 1800, 30, 24, 'isolado', false, false, 'Ficha: 24g de proteína em 30g', 'https://meli.la/2z8Y1Fv', 'MLB18512113', 723.23, now(), '912900-MLA99940511961_112025'),
+  ('Whey 100% 2kg', 'Planet Pharma', null, 2000, 40, 32, 'concentrado', false, false, 'Descrição: 32g de proteína em 40g', 'https://meli.la/2CFfxkg', 'MLB19806242', 179.00, now(), '755148-MLA107586785551_022026'),
+  ('Whey 3W 2kg', 'Apollo Nutrition', 'Chocolate', 2000, 30, 24, '3w', false, false, 'Descrição: 24g de proteína em 30g', 'https://meli.la/2GKsAye', 'MLB62909208', 189.90, now(), '840951-MLA100086238202_122025'),
+  ('Whey 2kg', 'Health Time', 'Cappuccino', 2000, 40, 30, 'concentrado', false, false, 'Descrição: 30g de proteína em 40g', 'https://meli.la/2645PMv', 'MLB51032939', 144.00, now(), '869409-MLA85452667356_062025'),
+  ('Whey Blend 1,8kg', 'Max Titanium', 'Morango', 1800, 40, 25, 'blend', true, false, 'Ficha: 25g de proteína em 40g; proteína isolada da soja nos ingredientes', 'https://meli.la/2iiJVaz', 'MLB74940106', 198.93, now(), '613300-MLA115682815050_092026'),
+  ('Iso Blend Complex 1,1kg', 'Musclebox', null, 1100, 30, 25, 'blend', false, false, 'Descrição: 25g de proteína em 30g', 'https://meli.la/1tfy4Zv', 'MLB67407622', 59.90, now(), '637639-MLA109785853001_032026'),
+  ('Iso Blend', 'Probiótica', 'Chocolate', 900, 40, 25, 'blend', false, false, 'Descrição: 25g de proteína em 40g', 'https://meli.la/25NaL56', 'MLB19590268', 115.89, now(), '609023-MLA99982141119_112025'),
+  ('100% Pure Whey Zero Lactose', 'Probiótica', null, 900, 30, 22, 'concentrado', false, false, 'Descrição: 22g de proteína em 30g', 'https://meli.la/1KJoaDE', 'MLB19533412', 229.90, now(), '638806-MLA99545892592_122025'),
+  ('Best Whey', 'Atlhetica Nutrition', 'Brigadeiro', 900, 35, 25, 'concentrado', false, false, 'Descrição: 25g de proteínas em 35g', 'https://meli.la/2T6ixdn', 'MLB38735673', 206.57, now(), '745233-MLA99962429883_112025'),
+  ('100% Whey Flavour', 'Atlhetica Nutrition', 'Leite', 900, 33, 20, 'concentrado', false, true, 'Descrição: 20g de proteínas em 33g; açúcar nos ingredientes', 'https://meli.la/1Tyq6Q2', 'MLB19513130', 201.74, now(), '826330-MLA99466591450_112025'),
+  ('100% Pure Whey 907g', 'Integralmedica', 'Baunilha', 907, 30, 21, 'concentrado', false, false, 'Descrição: 21g de proteína em 30g', 'https://meli.la/2nL9qqh', 'MLB36562306', 199.90, now(), '857941-MLA99466485514_112025'),
+  ('Whey Blend Concentrado e Isolado', 'Soldiers Nutrition', 'Chocolate', 900, 30, 20, 'blend', false, false, 'Descrição: 20g de proteína em 30g', 'https://meli.la/17idWgu', 'MLB32427483', 69.90, now(), '858607-MLA112903470040_072026'),
+  ('Whey Blend Refil 900g', 'Max Titanium', 'Baunilha', 900, 40, 25, 'blend', true, false, 'Ficha: 25g de proteína em 40g; isolado de proteína de soja nos ingredientes', 'https://meli.la/1qRsR2Y', 'MLB72854232', 98.18, now(), '696307-MLA117133461235_092026'),
+  ('Whey 3W Blend', 'Universal Nutrition', null, 900, 34, 24, '3w', false, false, 'Descrição: 24g de proteínas em 34g', 'https://meli.la/2TRmiq9', 'MLB38214230', 281.99, now(), '705849-MLA99491896798_112025'),
+  ('ISO 100 Hidrolisado 2,3kg', 'Dymatize', 'Morango', 2300, 30, 25, 'isolado', false, false, 'Ficha: 25g de proteína em 30g', 'https://meli.la/1EoQmQH', 'MLB25643979', 1067.00, now(), '646829-MLA110628123205_042026'),
+  ('Whey Concentrado +Mu', 'Mais Mu', 'Doce de leite', 900, 37, 20, 'concentrado', false, false, 'Descrição: 20g de proteína em 37g', 'https://meli.la/2f5GhaC', 'MLB60834972', 176.24, now(), '921052-MLA95940102971_102025'),
+  ('CleanPro Whey Isolado e Hidrolisado 450g', 'Nutrify', 'Baunilha', 450, 30, 24, 'isolado', false, false, 'Descrição: 24g de proteína em 30g', 'https://meli.la/1XuJhce', 'MLB19548530', 178.00, now(), '879874-MLA99853353593_112025'),
+  ('DK Dark Whey 100%', 'Integralmedica', 'Chocolate', 900, 40, 30, 'concentrado', false, false, 'Ficha: 30g de proteína em 40g', 'https://meli.la/2qH9D6f', 'MLB69850449', 184.92, now(), '858960-MLA111822767929_052026'),
+  ('ISO 100 Hidrolisado 610g', 'Dymatize', 'Baunilha', 610, 32, 25, 'isolado', false, false, 'Ficha: 25g de proteína em 32g', 'https://meli.la/2WuEF42', 'MLB24160894', 443.77, now(), '833203-MLA99504987802_112025'),
+  ('Whey Gourmet Refil 2kg', 'X-Nutri', null, 2000, 40, 29, 'concentrado', false, false, 'Ficha: 29g de proteína em 40g', 'https://meli.la/1DEVudQ', 'MLB74942498', 74.90, now(), '609033-MLA114069497603_072026'),
+  ('Whey 100% HD Gourmet Refil', 'Black Skull', null, 900, 30, 24, 'concentrado', false, false, 'Descrição: 24g de proteínas em 30g', 'https://meli.la/29kb2wm', 'MLB39201241', 96.00, now(), '934714-MLB122257739216_122026')
+on conflict (ml_item_id) do nothing;
