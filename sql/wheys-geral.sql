@@ -79,3 +79,6 @@ insert into public.wheys_geral (nome, marca, sabor, peso_g, dose_g, prot_por_dos
   ('Whey Gourmet Refil 2kg', 'X-Nutri', null, 2000, 40, 29, 'concentrado', false, false, 'Ficha: 29g de proteína em 40g', 'https://meli.la/1DEVudQ', 'MLB74942498', 74.90, now(), '609033-MLA114069497603_072026'),
   ('Whey 100% HD Gourmet Refil', 'Black Skull', null, 900, 30, 24, 'concentrado', false, false, 'Descrição: 24g de proteínas em 30g', 'https://meli.la/29kb2wm', 'MLB39201241', 96.00, now(), '934714-MLB122257739216_122026')
 on conflict (ml_item_id) do nothing;
+
+-- Correção (25/12/2026): blends com proteína de soja na descrição do anúncio (Soldiers, Musclebox, Probiótica Iso Blend)
+update public.wheys_geral set soja = true where ml_item_id in ('MLB32427483','MLB67407622','MLB19590268');
