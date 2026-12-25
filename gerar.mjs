@@ -1117,7 +1117,11 @@ let geralResumo = null;
   const extrasG = (gResp?.ok ? await gResp.json() : [])
     .filter(w => w.preco_atual && w.link_ml && w.peso_g && w.dose_g && w.prot_por_dose && w.disponivel !== false && (hoje - new Date(w.preco_atualizado_em)) / 864e5 <= DIAS_FRESCO)
     .map(w => ({ ...w, preco: Number(w.preco_atual), protTotal: (w.peso_g / w.dose_g) * w.prot_por_dose, origem: 'geral' }));
-  for (const w of extrasG) { if (w.imagem) FOTO_LINK[w.link_ml] = w.imagem; GERAL_EXTRAS.push(w); }
+  // Marcas estabelecidas (com laudos/análises públicas conhecidas). Marca nova da lista geral fica "sem laudo" por padrão:
+  // aviso ⚠ + link para análises em vídeo (canal do Caio Maca). O produto continua no ranking: quem quiser compra mesmo assim.
+  const MARCAS_LAUDO = new Set([...frescos.map(w => w.marca), 'Puravida', 'Essential Nutrition', 'Dymatize', 'True Source', 'Universal Nutrition',
+    'Nutrify', 'Yoha', 'Mais Mu', 'Atlhetica Nutrition', 'New Millen', 'Bulk Nutrition', 'Darkness', 'Integralmedica', 'Probiótica', 'Vitafor', 'Growth Supplements', 'Dux Nutrition', 'Max Titanium', 'Black Skull']);
+  for (const w of extrasG) { w.semLaudo = !MARCAS_LAUDO.has(w.marca); if (w.imagem) FOTO_LINK[w.link_ml] = w.imagem; GERAL_EXTRAS.push(w); }
   const tipoDe = n => /isolad/i.test(n) ? 'isolado' : /3w/i.test(n) ? '3w' : 'concentrado';
   const principais = frescos.map(w => ({ ...w, protTotal: w.num_doses * w.prot_por_dose, tipo: tipoDe(w.nome), soja: false, acucar: null, origem: 'principal' }));
   const lista = [...principais, ...extrasG]
@@ -1132,25 +1136,27 @@ let geralResumo = null;
     const criterio = lista.find(w => w.origem === 'principal' && ehWhey(w));
     const porPo = [...lista].sort((x, y) => x.p100po - y.p100po);
     const nomeG = w => nomeProd(w).replace(/\s*(refil\s*)?\d+([,.]\d+)?\s*(kg|g)\b/gi, (m, r) => r ? ' Refil' : '').replace(/\s+/g, ' ').trim() + (w.peso_g ? ` ${w.peso_g >= 1000 ? (w.peso_g / 1000).toString().replace('.', ',') + 'kg' : w.peso_g + 'g'}` : '');
-    const linhaG = w => `${esc(nomeG(w))}: <strong>${brlG(w.g)} por grama de proteína</strong> (${w.perc}% de proteína, ${brl(w.preco)} o pote)`;
+    const linhaG = w => `${esc(nomeG(w))}: <strong>${brlG(w.g)} por grama de proteína</strong> (${w.perc}% de proteína, ${brl(w.preco)} o pote)${w.semLaudo ? ' ⚠ sem laudo' : ''}`;
+    const analise = (w, txt = 'ver análise em vídeo') => `<a href="https://www.youtube.com/@caiomaca/search?query=${encodeURIComponent('whey ' + w.marca)}" target="_blank" rel="nofollow noopener" class="wr-analise" data-marca="${esc(w.marca)}" style="color:#c8f135;">${txt}</a>`;
     const selos = w => [
       w.origem === 'principal' && ehWhey(w) ? '<span style="color:#3bdfb0;">✓ passa no critério WheyRank</span>' : '',
       w.soja ? '<span style="color:#ff9f5c;">⚠ soja</span>' : '',
       w.acucar ? '<span style="color:#ff9f5c;">⚠ açúcar/maltodextrina</span>' : '',
       w.perc < 50 ? '<span style="color:#ff5c5c;">⚠ menos de 50% de proteína</span>' : '',
       w.comp === 'amino' ? '<span style="color:#ff5c5c;">⚠ aminoácidos somados à proteína</span>' : '',
+      w.semLaudo ? `<span style="color:#ff5c5c;">⚠ marca sem laudo de proteína conhecido</span> (${analise(w)})` : '',
     ].filter(Boolean).join(' · ');
     const dt = dataBR(ultimaColeta);
     geralResumo = { a, semSoja, de70, iso, total: lista.length, url };
     const faqs = [
-      { q: 'Qual o whey mais barato por grama de proteína no Mercado Livre?', a: `Em ${dt}, sem nenhum filtro, é o <strong>${esc(nomeG(a))}</strong>: ${brlG(a.g)} por grama de proteína (${a.perc}% de proteína no pó, ${brl(a.preco)}).` },
+      { q: 'Qual o whey mais barato por grama de proteína no Mercado Livre?', a: `Em ${dt}, sem nenhum filtro, é o <strong>${esc(nomeG(a))}</strong>: ${brlG(a.g)} por grama de proteína (${a.perc}% de proteína no pó, ${brl(a.preco)}).${a.semLaudo ? ' A marca não tem laudo de proteína conhecido.' : ''}${criterio && criterio !== a ? ` O mais barato que passa no critério WheyRank é o ${esc(nomeG(criterio))}, a ${brlG(criterio.g)} por grama.` : ''}` },
       ...(de70 && de70 !== a ? [{ q: 'Qual o whey mais barato com 70% ou mais de proteína?', a: `Em ${dt}, é o <strong>${esc(nomeG(de70))}</strong> (${de70.perc}%): ${brlG(de70.g)} por grama de proteína.` }] : []),
       ...(iso ? [{ q: 'Qual o whey isolado mais barato?', a: `Por grama de proteína, em ${dt}, é o <strong>${esc(nomeG(iso))}</strong>: ${brlG(iso.g)} por grama (${iso.perc}% de proteína, ${brl(iso.preco)}).` }] : []),
       { q: 'Qual o whey mais barato por 100g de pó?', a: `Em ${dt}, é o ${esc(nomeG(porPo[0]))}, a ${brl(porPo[0].p100po)} por 100g de pó${porPo[0].perc < 50 ? `, mas ele tem só ${porPo[0].perc}% de proteína: por grama de proteína sai ${brlG(porPo[0].g)}` : ''}. Pelo preço do pó o mais barato quase nunca é o que entrega proteína mais barata.` },
       { q: 'Por que este ranking tem whey com soja e açúcar?', a: `Porque aqui entra tudo o que é vendido no Mercado Livre com proteína por dose informada, ordenado só pelo preço por grama de proteína. Os avisos (⚠) mostram soja, açúcar/maltodextrina e pouca proteína. ${criterio ? `O mais barato que passa no nosso critério (só proteína do soro do leite, marca conhecida, ficha conferida) é o ${esc(nomeG(criterio))}, a ${brlG(criterio.g)} por grama.` : ''}` },
     ];
     geradas.push({ url, curto: 'Ranking geral (todos os wheys)', tipo: 'conceito' });
-    const filtroJS = `<script>(function(){var b=document.querySelectorAll('.fg-btn'),f={};b.forEach(function(x){x.addEventListener('click',function(){document.querySelectorAll('#tab-geral .rk-mais').forEach(function(r){r.classList.remove('rk-mais')});var vm=document.getElementById('tab-geral').parentNode.nextElementSibling;if(vm&&vm.classList.contains('rk-ver-mais'))vm.remove();var k=x.dataset.f;f[k]=!f[k];x.classList.toggle('on',f[k]);var n=0;document.querySelectorAll('#tab-geral tbody tr').forEach(function(tr){var ok=(!f.soja||tr.dataset.soja==='0')&&(!f.p70||+tr.dataset.perc>=70)&&(!f.iso||tr.dataset.tipo==='isolado');tr.style.display=ok?'':'none';if(ok){n++;tr.querySelector('.pos').textContent=n+'º';}});if(window.gtag)gtag('event','filtro_geral',{filtro:k,ativo:!!f[k]});});});})();</script>`;
+    const filtroJS = `<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.wr-analise');if(a&&window.gtag)gtag('event','ver_analise',{marca:a.dataset.marca});});</script><script>(function(){var b=document.querySelectorAll('.fg-btn'),f={};b.forEach(function(x){x.addEventListener('click',function(){document.querySelectorAll('#tab-geral .rk-mais').forEach(function(r){r.classList.remove('rk-mais')});var vm=document.getElementById('tab-geral').parentNode.nextElementSibling;if(vm&&vm.classList.contains('rk-ver-mais'))vm.remove();var k=x.dataset.f;f[k]=!f[k];x.classList.toggle('on',f[k]);var n=0;document.querySelectorAll('#tab-geral tbody tr').forEach(function(tr){var ok=(!f.soja||tr.dataset.soja==='0')&&(!f.p70||+tr.dataset.perc>=70)&&(!f.iso||tr.dataset.tipo==='isolado');tr.style.display=ok?'':'none';if(ok){n++;tr.querySelector('.pos').textContent=n+'º';}});if(window.gtag)gtag('event','filtro_geral',{filtro:k,ativo:!!f[k]});});});})();</script>`;
     paginas.push(() => ({
       url,
       html: pagina({
@@ -1162,7 +1168,10 @@ let geralResumo = null;
           texto: `<strong>Qual o whey mais barato por grama de proteína no Mercado Livre?</strong> Em ${dt}, sem filtro nenhum, é o ${linhaG(a)}.` +
             `<br>Mais barato sem soja: ${semSoja === a ? 'o mesmo' : linhaG(semSoja)}.` +
             (de70 ? `<br>Mais barato com 70%+ de proteína: ${de70 === a ? 'o mesmo' : linhaG(de70)}.` : '') +
-            (iso ? `<br>Isolado mais barato: ${linhaG(iso)}.` : ''),
+            (iso ? `<br>Isolado mais barato: ${linhaG(iso)}.` : '') +
+            (a.semLaudo ? `<br><span style="color:#ff9f5c;">⚠ ${esc(a.marca)} não tem laudo de proteína conhecido: o teor real pode ser menor que o do rótulo. Antes de comprar, ${analise(a, 'veja análises em vídeo')}.</span>` : '') +
+            (criterio && criterio !== a ? `<br>Mais barato que passa no critério WheyRank (marca conhecida, ficha conferida): ${linhaG(criterio)}.` : ''),
+          extra: a.semLaudo && criterio ? `<a href="${esc(criterio.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomeProd(criterio), criterio.marca, 2, 'resposta')} style="${ESTILO_RR_BTN2}">Prefere marca com ficha conferida? ${esc(criterio.marca)} por ${brl(criterio.preco)} →</a>` : '',
           btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`, nota: `${lista.length} wheys do Mercado Livre, preços de ${dt}. ${NOTA_ML}` })}
   <p>Aqui entram <strong>todos os wheys que acompanhamos no Mercado Livre</strong>, de qualquer marca, com ou sem soja e açúcar, ordenados só pelo <strong>preço por grama de proteína</strong> (preço do pote ÷ proteína total do pote). Os avisos ⚠ mostram o que cada um tem. Quer só os que passam no nosso critério? Veja o <a href="/">ranking principal</a>.</p>
   <h2>Todos os ${lista.length} wheys por preço por grama de proteína</h2>
@@ -2738,7 +2747,7 @@ for (const f of artigos) {
   const kp = porPreco(pretreinos).find(p => p.cafeina_mg >= 150) || porPreco(pretreinos)[0];
   if (kw && kc && kp) {
     const itW = w => ({ c: 0, n: w.preco, cat: 'Whey · melhor custo-benefício', nome: `${nomeProd(w)} ${w.peso_g}g`, marca: w.marca, preco: brl(w.preco), link: w.link_ml, img: fotoK('w' + w.id), info: `${w.num_doses} doses · ${brl(w.custo)} por ${META}g de proteína` });
-    const itG = w => ({ c: 0, n: w.preco, cat: 'Whey · mais barato por grama', nome: `${nomeProd(w).replace(/\s*(refil\s*)?\d+([,.]\d+)?\s*(kg|g)\b/gi, (m, r) => r ? ' Refil' : '').replace(/\s+/g, ' ').trim()} ${w.peso_g >= 1000 ? (w.peso_g / 1000).toString().replace('.', ',') + 'kg' : w.peso_g + 'g'}`, marca: w.marca, preco: brl(w.preco), link: w.link_ml, img: w.imagem ? URL_FOTO(w.imagem) : '', info: `${Math.round(w.prot_por_dose / w.dose_g * 100)}% de proteína · ${brlG(w.preco / w.protTotal)} por grama de proteína` });
+    const itG = w => ({ c: 0, n: w.preco, cat: 'Whey · mais barato por grama', nome: `${nomeProd(w).replace(/\s*(refil\s*)?\d+([,.]\d+)?\s*(kg|g)\b/gi, (m, r) => r ? ' Refil' : '').replace(/\s+/g, ' ').trim()} ${w.peso_g >= 1000 ? (w.peso_g / 1000).toString().replace('.', ',') + 'kg' : w.peso_g + 'g'}`, marca: w.marca, preco: brl(w.preco), link: w.link_ml, img: w.imagem ? URL_FOTO(w.imagem) : '', info: `${w.semLaudo ? '⚠ marca sem laudo de proteína conhecido · ' : ''}${Math.round(w.prot_por_dose / w.dose_g * 100)}% de proteína · ${brlG(w.preco / w.protTotal)} por grama de proteína` });
     const itC = (c, cat) => { const m = Math.max(1, Math.round(c.doses / 30)); return { c: 1, n: c.preco, cat, nome: nomeCr(c), marca: c.marca, preco: brl(c.preco), link: c.link_ml, img: fotoK('c' + c.id), info: `dura ~${m} ${m > 1 ? 'meses' : 'mês'} com 3g por dia` }; };
     const itP = (p, cat) => ({ c: 2, n: p.preco, cat, nome: nomePt(p), marca: p.marca, preco: brl(p.preco), link: p.link_ml, img: fotoK('p' + p.id), info: `${p.doses} doses${p.cafeina_mg ? ` · ${p.cafeina_mg}mg de cafeína por dose` : ''}` });
     const itens = [
