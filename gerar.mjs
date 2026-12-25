@@ -77,8 +77,14 @@ const MARCAS_CONHECIDAS = new Set(['Black Skull', 'Dark Lab', 'Dux Nutrition', '
   'Probiótica', 'Soldiers Nutrition', 'Vitafor', '3VS Nutrition', 'Atlhetica Nutrition', 'FTW', 'Profit', 'Adaptogen', 'Nutrata', 'Puravida',
   'Essential Nutrition', 'Dymatize', 'True Source', 'Universal Nutrition', 'Nutrify', 'Yoha', 'Mais Mu', 'New Millen', 'Bulk Nutrition', 'Darkness',
   'Canibal Inc', 'Equaliv', 'Nutrex', 'Under Labz', 'Absolut Nutrition']);
+const MARCAS_SUP = new Set([...MARCAS_CONHECIDAS, 'Demons Lab', 'Vhita', 'Lavitan', 'Catarinense', 'Neo Química', 'Bigens', 'Now Foods', 'Solgar',
+  'Sundown', "Nature's Bounty", 'Eurofarma', 'Myralis', 'Nutren', 'Ocean Drop', 'Central Nutrition', 'Recover Farma', 'Max Titanium', 'Herbarium', 'Sanavita']);
+// ⚠ e link de análise em vídeo nas respostas; o produto continua no ranking (quem quiser compra mesmo assim)
+const avisoSup = (p, nome) => `<br><span style="color:#ff9f5c;font-size:13px;">⚠ ${esc(p.marca)} não tem laudo conhecido: o que vem no pote pode ser menos que o do rótulo. Antes de comprar, ${linkAnalise(p.marca, nome, 'veja análises em vídeo')}.</span>`;
+const PILL_LAUDO = { c: 'simb', t: '⚠ Marca sem laudo conhecido' };
 const linkAnalise = (marca, prod, txt = 'ver análise em vídeo') => `<a href="https://www.youtube.com/@caiomaca/search?query=${encodeURIComponent(prod + ' ' + marca)}" target="_blank" rel="nofollow noopener" class="wr-analise" data-marca="${esc(marca)}" style="color:#c8f135;">${txt}</a>`;
-const SCRIPT_ANALISE = `<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.wr-analise');if(a&&window.gtag)gtag('event','ver_analise',{marca:a.dataset.marca});});</script>`;
+const JS_ANALISE = `if(!window.__wrAn){window.__wrAn=1;document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.wr-analise');if(a&&window.gtag)gtag('event','ver_analise',{marca:a.dataset.marca});});}`;
+const SCRIPT_ANALISE = `<script>${JS_ANALISE}</script>`;
 // Links usados no botão principal de alguma Resposta rápida: o kit da página troca o item da mesma categoria por esse produto
 const RR_LINKS = new Set();
 const GERAL_EXTRAS = []; // wheys da lista geral (preenchido no bloco do ranking geral; o kit usa)
@@ -147,6 +153,7 @@ const btnML = (w, txt = 'Ver no Mercado Livre →', { pos = 0, local = '' } = {}
 const SCRIPT_GA = `<script>
 if(!window.__wrClique){window.__wrClique=1;document.addEventListener('click',function(e){var b=e.target.closest('.btn-ml');if(!b||typeof gtag!=='function')return;
 gtag('event','clique_mercado_livre',{event_category:'compra',event_label:b.dataset.produto||document.title,marca:b.dataset.marca||'',posicao:Number(b.dataset.pos)||0,local:b.dataset.local||'',pagina:location.pathname,value:1});});}
+${JS_ANALISE}
 </script>`;
 
 // ── Trazer a pessoa de volta (sem grupo/canal) ─────────────
@@ -1223,7 +1230,7 @@ let geralResumo = null;
       { q: 'Por que este ranking tem whey com soja e açúcar?', a: `Porque aqui entra tudo o que é vendido no Mercado Livre com proteína por dose informada, ordenado só pelo preço por grama de proteína. Os avisos (⚠) mostram soja, açúcar/maltodextrina e pouca proteína. ${criterio ? `O mais barato que passa no nosso critério (só proteína do soro do leite, marca conhecida, ficha conferida) é o ${esc(nomeG(criterio))}, a ${brlG(criterio.g)} por grama.` : ''}` },
     ];
     geradas.push({ url, curto: 'Ranking geral (todos os wheys)', tipo: 'conceito' });
-    const filtroJS = `<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.wr-analise');if(a&&window.gtag)gtag('event','ver_analise',{marca:a.dataset.marca});});</script><script>(function(){var b=document.querySelectorAll('.fg-btn'),f={};b.forEach(function(x){x.addEventListener('click',function(){document.querySelectorAll('#tab-geral .rk-mais').forEach(function(r){r.classList.remove('rk-mais')});var vm=document.getElementById('tab-geral').parentNode.nextElementSibling;if(vm&&vm.classList.contains('rk-ver-mais'))vm.remove();var k=x.dataset.f;f[k]=!f[k];x.classList.toggle('on',f[k]);var n=0;document.querySelectorAll('#tab-geral tbody tr').forEach(function(tr){var ok=(!f.soja||tr.dataset.soja==='0')&&(!f.p70||+tr.dataset.perc>=70)&&(!f.iso||tr.dataset.tipo==='isolado')&&(!f.laudo||tr.dataset.laudo==='1');tr.style.display=ok?'':'none';if(ok){n++;tr.querySelector('.pos').textContent=n+'º';}});if(window.gtag)gtag('event','filtro_geral',{filtro:k,ativo:!!f[k]});});});})();</script>`;
+    const filtroJS = `<script>(function(){var b=document.querySelectorAll('.fg-btn'),f={};b.forEach(function(x){x.addEventListener('click',function(){document.querySelectorAll('#tab-geral .rk-mais').forEach(function(r){r.classList.remove('rk-mais')});var vm=document.getElementById('tab-geral').parentNode.nextElementSibling;if(vm&&vm.classList.contains('rk-ver-mais'))vm.remove();var k=x.dataset.f;f[k]=!f[k];x.classList.toggle('on',f[k]);var n=0;document.querySelectorAll('#tab-geral tbody tr').forEach(function(tr){var ok=(!f.soja||tr.dataset.soja==='0')&&(!f.p70||+tr.dataset.perc>=70)&&(!f.iso||tr.dataset.tipo==='isolado')&&(!f.laudo||tr.dataset.laudo==='1');tr.style.display=ok?'':'none';if(ok){n++;tr.querySelector('.pos').textContent=n+'º';}});if(window.gtag)gtag('event','filtro_geral',{filtro:k,ativo:!!f[k]});});});})();</script>`;
     paginas.push(() => ({
       url,
       html: pagina({
@@ -1654,7 +1661,7 @@ const pretreinos = (ptResp.ok ? await ptResp.json() : [])
     regFoto(p.link_ml, 'p' + p.id);
     const preco = Number(p.preco_atual);
     const eficazes = [p.cafeina_mg >= 150, p.beta_alanina_mg >= 2000, p.citrulina_mg >= 6000, p.creatina_mg >= 3000].filter(Boolean).length;
-    return { ...p, preco, porDose: preco / p.doses, eficazes };
+    return { ...p, preco, porDose: preco / p.doses, eficazes, semLaudo: !MARCAS_SUP.has(p.marca) };
   })
   // Primeiro os que têm 2+ ativos na dose dos estudos, depois o resto; dentro de cada grupo, menor preço por dose.
   // Assim o 1º do ranking é sempre o recomendado na resposta rápida.
@@ -1689,6 +1696,7 @@ function selosPt(p) {
   if (p.taurina_mg) s.push({ c: 'neutro', t: `Taurina ${mgTxt(p.taurina_mg)}` });
   if (p.tirosina_mg) s.push({ c: 'neutro', t: `Tirosina ${mgTxt(p.tirosina_mg)}` });
   if (p.blend_proprietario) s.push({ c: 'simb', t: '⚠ Blend proprietário: doses escondidas' });
+  if (p.semLaudo) s.push(PILL_LAUDO);
   return s;
 }
 const ESTILO_SELO = {
@@ -1702,11 +1710,13 @@ const resumoPt = p => `${intensidade(p.cafeina_mg) === 'sem cafeína' ? 'sem caf
 
 function respostaRapidaPt(lista, pergunta) {
   // Recomenda o mais barato por dose entre os que têm ao menos 2 ativos em dose eficaz (ou o 1º, se nenhum tiver)
-  const a = lista.find(p => p.eficazes >= 2) || lista[0];
-  const b = lista.find(p => p.marca !== a.marca && p.eficazes >= 2);
+  const a = lista.find(p => p.eficazes >= 2 && !p.semLaudo) || lista.find(p => !p.semLaudo) || lista[0];
+  const b = lista.find(p => p.marca !== a.marca && p.eficazes >= 2 && !p.semLaudo);
+  const z = lista.find(p => p.eficazes >= 2); // mais barato dos completos, mesmo sem laudo
+  const linhaZ = z && z !== a && z.semLaudo && z.porDose < a.porDose ? `<br><span style="color:#9a9ca4;font-size:13px;">Mais barato por dose: ${esc(nomePt(z))}, ${brl(z.porDose)}, mas a marca não tem laudo conhecido (${linkAnalise(z.marca, z.nome)}).</span>` : '';
   return blocoRR({
     data: dataBR(ultimaPt), link: a.link_ml, nome: nomePt(a), marca: a.marca, extra: btnOutraPt(b),
-    texto: `<strong>${pergunta}</strong><br>Em ${dataBR(ultimaColeta)}, é o <strong>${esc(nomePt(a))}</strong>, por <strong>${brl(a.preco)}</strong> (<strong>${brl(a.porDose)} por dose</strong>).<br><span style="font-size:13px;">Por dose: ${resumoPt(a)}.</span>${selos('p' + a.id, a.nota) ? '<br>' + selos('p' + a.id, a.nota) : ''}`,
+    texto: `<strong>${pergunta}</strong><br>Em ${dataBR(ultimaColeta)}, é o <strong>${esc(nomePt(a))}</strong>, por <strong>${brl(a.preco)}</strong> (<strong>${brl(a.porDose)} por dose</strong>).<br><span style="font-size:13px;">Por dose: ${resumoPt(a)}.</span>${selos('p' + a.id, a.nota) ? '<br>' + selos('p' + a.id, a.nota) : ''}${linhaZ}${a.semLaudo ? avisoSup(a, a.nome) : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
     nota: `Preço visto em ${dataBR(ultimaPt)} às ${horaBR(ultimaPt)}. Indicado = mais barato por dose entre os que têm 2+ ativos na dose dos estudos.`,
   });
@@ -1719,7 +1729,7 @@ const btnOutraPt = b => b?.link_ml ? `<a href="${esc(b.link_ml)}" target="_blank
 function rrPtModo(a, b, pergunta, extra, nota) {
   return blocoRR({
     data: dataBR(ultimaPt), link: a.link_ml, nome: nomePt(a), marca: a.marca, extra: btnOutraPt(b),
-    texto: `<strong>${pergunta}</strong><br>Em ${dataBR(ultimaColeta)}, é o <strong>${esc(nomePt(a))}</strong>, por <strong>${brl(a.preco)}</strong> (<strong>${brl(a.porDose)} por dose</strong>).<br><span style="font-size:13px;">Por dose: ${resumoPt(a)}. ${extra}</span>${selos('p' + a.id, a.nota) ? '<br>' + selos('p' + a.id, a.nota) : ''}`,
+    texto: `<strong>${pergunta}</strong><br>Em ${dataBR(ultimaColeta)}, é o <strong>${esc(nomePt(a))}</strong>, por <strong>${brl(a.preco)}</strong> (<strong>${brl(a.porDose)} por dose</strong>).<br><span style="font-size:13px;">Por dose: ${resumoPt(a)}. ${extra}</span>${selos('p' + a.id, a.nota) ? '<br>' + selos('p' + a.id, a.nota) : ''}${a.semLaudo ? avisoSup(a, a.nome) : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
     nota: `Preço visto em ${dataBR(ultimaPt)} às ${horaBR(ultimaPt)}. ${nota}`,
   });
@@ -1727,8 +1737,8 @@ function rrPtModo(a, b, pergunta, extra, nota) {
 function respostasModosPt(lista) {
   const porPreco = [...lista].sort((x, y) => x.porDose - y.porDose);
   const porComp = [...lista].sort((x, y) => y.eficazes - x.eficazes || x.porDose - y.porDose);
-  const outra = (l, a) => l.find(p => p.marca !== a.marca);
-  const p = porPreco[0], c = porComp[0];
+  const outra = (l, a) => l.find(p => p.marca !== a.marca && !p.semLaudo);
+  const p = porPreco[0], c = porComp.find(x => !x.semLaudo) || porComp[0];
   return {
     preco: rrPtModo(p, outra(porPreco, p), 'Qual o pré-treino mais barato por dose?',
       p.eficazes >= 2 ? `${p.eficazes} dos 4 ativos principais vêm na dose dos estudos.` : `Atenção: só ${p.eficazes} dos 4 ativos principais vem na dose dos estudos, por isso ele não é o nosso indicado de custo-benefício.`,
@@ -2047,11 +2057,11 @@ const pillSelo = s => `<span class="pill" style="${ESTILO_SELO[s.c]}">${esc(s.t)
 const omegas = (await lerTabela('omegas')).filter(frescoJs).map(p => {
   const preco = Number(p.preco_atual), doses = p.capsulas / p.caps_dose, mgDose = p.epa_mg + p.dha_mg;
   const gTotal = doses * mgDose / 1000, porG = preco / gTotal, mgCap = Math.round(mgDose / p.caps_dose);
-  return { ...p, preco, doses, mgDose, mgCap, gTotal, porG, mes: porG * 30, ef: [mgCap >= 500, p.tg, !!p.selo].filter(Boolean).length };
+  return { ...p, preco, doses, mgDose, mgCap, gTotal, porG, mes: porG * 30, ef: [mgCap >= 500, p.tg, !!p.selo].filter(Boolean).length, semLaudo: !p.selo && !MARCAS_SUP.has(p.marca) };
 }).sort((a, b) => (b.ef >= 2) - (a.ef >= 2) || a.porG - b.porG);
 const vitds = (await lerTabela('vitaminas_d')).filter(frescoJs).map(p => {
   const preco = Number(p.preco_atual), uiTotal = p.doses * p.ui_dose;
-  return { ...p, preco, uiTotal, mes: preco / uiTotal * 60000, por1000: preco / uiTotal * 1000, alta: p.ui_dose > 4000 };
+  return { ...p, preco, uiTotal, mes: preco / uiTotal * 60000, por1000: preco / uiTotal * 1000, alta: p.ui_dose > 4000, semLaudo: !MARCAS_SUP.has(p.marca) };
 }).sort((a, b) => (b.k2_mcg >= 90) - (a.k2_mcg >= 90) || a.mes - b.mes);
 const vitdDia = vitds.filter(p => !p.alta);
 const vitdAlta = vitds.filter(p => p.alta);
@@ -2085,7 +2095,7 @@ const VD = {
 for (const C of [OM, VD]) {
   C.ultima = (C === OM ? omegas : vitds).map(p => comZ(p.preco_atualizado_em)).sort().pop();
   C.btn = (p, txt = 'Comprar →', { pos = 0, local = '' } = {}) => `<a href="${esc(p.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(C.nome(p), p.marca, pos, local)}>${txt}</a>`;
-  C.pills = p => C.selos(p).map(pillSelo).join('');
+  C.pills = p => [...C.selos(p), ...(p.semLaudo ? [PILL_LAUDO] : [])].map(pillSelo).join('');
 }
 OM.forca = p => p.ef; OM.tier = p => p.ef >= 2;
 VD.forca = p => p.k2_mcg; VD.tier = p => p.k2_mcg >= 90;
@@ -2129,15 +2139,18 @@ ${SCRIPT_GA}`;
 }
 
 function rrSup(C, lista, pergunta) {
-  const a = lista[0];
-  const b = C === VD && !comK2(a) ? outraMarca(lista, a, comK2) : outraMarca(lista, a);
+  // "mais barato" mostra o mais barato de verdade (com aviso); as outras perguntas indicam a 1ª marca conhecida
+  const a = /mais barat/i.test(pergunta) ? lista[0] : (lista.find(p => !p.semLaudo) || lista[0]);
+  const b = C === VD && !comK2(a) ? outraMarca(lista, a, p => comK2(p) && !p.semLaudo) : outraMarca(lista, a, p => !p.semLaudo);
+  const z = lista[0];
+  const linhaZ = (z !== a && z.semLaudo && z.mes < a.mes ? `<br><span style="color:#9a9ca4;font-size:13px;">Mais barato: ${esc(C.nome(z))}, ${brl(z.mes)} por mês, mas a marca não tem laudo conhecido (${linkAnalise(z.marca, z.nome)}).</span>` : '') + (a.semLaudo ? avisoSup(a, a.nome) : '');
   const linhaB = !b ? '' : C === VD && comK2(b)
     ? `<br><span style="color:#9a9ca4;font-size:13px;">Com K2: ${esc(C.nome(b))}, ${brl(b.mes)} por mês (${b.k2_mcg}mcg de K2)</span>`
     : `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(C.nome(b))}, ${brl(b.mes)} por mês</span>`;
   const conta = C === OM ? `<strong>${brl(a.mes)} por mês</strong> com 1g de EPA+DHA por dia` : `<strong>${brl(a.mes)} por mês</strong> tomando 2.000 UI por dia`;
   return blocoRR({
     data: dataBR(C.ultima), link: a.link_ml, nome: C.nome(a), marca: a.marca,
-    texto: `<strong>${pergunta}</strong><br>Em ${dataBR(ultimaColeta)}, é o <strong>${esc(C.nome(a))}</strong>, por <strong>${brl(a.preco)}</strong> (${conta}).<br><span style="font-size:13px;">${C.resumo(a)}.</span>${selos(C.chave + a.id, a.nota) ? '<br>' + selos(C.chave + a.id, a.nota) : ''}${linhaB}`,
+    texto: `<strong>${pergunta}</strong><br>Em ${dataBR(ultimaColeta)}, é o <strong>${esc(C.nome(a))}</strong>, por <strong>${brl(a.preco)}</strong> (${conta}).<br><span style="font-size:13px;">${C.resumo(a)}.</span>${selos(C.chave + a.id, a.nota) ? '<br>' + selos(C.chave + a.id, a.nota) : ''}${linhaB}${linhaZ}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
     nota: `Preço visto em ${dataBR(C.ultima)} às ${horaBR(C.ultima)}. Pode mudar no Mercado Livre.`,
   });
@@ -2857,7 +2870,7 @@ for (const f of artigos) {
   const kw = frescos.find(w => ehWhey(w) && w.link_ml);
   const kc = porPreco(creatinas.filter(c => c.link_ml && c.peso_g >= 250))[0];
   // pré-treino: o pote mais barato com cafeína na dose que funciona (150mg+); se não houver, o mais barato
-  const kp = porPreco(pretreinos).find(p => p.cafeina_mg >= 150) || porPreco(pretreinos)[0];
+  const kp = porPreco(pretreinos).find(p => p.cafeina_mg >= 150 && !p.semLaudo) || porPreco(pretreinos).find(p => p.cafeina_mg >= 150) || porPreco(pretreinos)[0];
   if (kw && kc && kp) {
     const itW = w => ({ c: 0, n: w.preco, cat: 'Whey · melhor custo-benefício', nome: `${nomeProd(w)} ${w.peso_g}g`, marca: w.marca, preco: brl(w.preco), link: w.link_ml, img: fotoK('w' + w.id), info: `${w.num_doses} doses · ${brl(w.custo)} por ${META}g de proteína` });
     const itG = w => ({ c: 0, n: w.preco, cat: 'Whey · mais barato por grama', nome: `${nomeProd(w).replace(/\s*(refil\s*)?\d+([,.]\d+)?\s*(kg|g)\b/gi, (m, r) => r ? ' Refil' : '').replace(/\s+/g, ' ').trim()} ${w.peso_g >= 1000 ? (w.peso_g / 1000).toString().replace('.', ',') + 'kg' : w.peso_g + 'g'}`, marca: w.marca, preco: brl(w.preco), link: w.link_ml, img: w.imagem ? URL_FOTO(w.imagem) : '', info: `${w.semLaudo ? '⚠ marca sem laudo de proteína conhecido · ' : ''}${Math.round(w.prot_por_dose / w.dose_g * 100)}% de proteína · ${brlG(w.preco / w.protTotal)} por grama de proteína` });
