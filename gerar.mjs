@@ -38,6 +38,8 @@ if (!SUPABASE_URL || !SUPABASE_KEY) { console.error('Defina SUPABASE_URL e SUPAB
 // ── Helpers ────────────────────────────────────────────────
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const brl = n => 'R$' + Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// R$ por grama com 3 casas (ex.: R$0,149), o formato que comparadores e o ChatGPT usam
+const brlG = n => 'R$' + Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const slug = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const dataBR = d => new Date(d).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 const hoje = new Date();
@@ -331,7 +333,7 @@ function respostaRapida(lista, pergunta) {
   return blocoRR({
     extra: p ? `<a href="${esc(p.link_ml)}" target="_blank" rel="sponsored noopener" class="btn-ml" ${dataAttrs(nomeProd(p), p.marca, 2, 'resposta')} style="${ESTILO_RR_BTN2}">${a.comp === 'amino' ? 'Prefere whey sem aminoácido adicionado?' : 'Prefere só whey, sem colágeno?'} ${esc(p.marca)} por ${brl(p.preco)} →</a>` : '',
     data: dataBR(ultimaColeta), link: a.link_ml, nome: nomeProd(a), marca: a.marca, grafico: sparkW(a, { w: 180, h: 40 }),
-    texto: `<strong>${pergunta}</strong><br>Em ${dataBR(ultimaColeta)}, é o <strong>${esc(nomeProd(a))} ${a.peso_g}g</strong>, por <strong>${brl(a.preco)}</strong> no Mercado Livre (${brl(a.custo)} a cada ${META}g de proteína, ${brl(a.custo / META * 100)} por 100g).${sel ? `<br>${sel}` : ''}${b && !p ? `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(nomeProd(b))}, ${brl(b.preco)}</span>` : ''}`,
+    texto: `<strong>${pergunta}</strong><br>Em ${dataBR(ultimaColeta)}, é o <strong>${esc(nomeProd(a))} ${a.peso_g}g</strong>, por <strong>${brl(a.preco)}</strong> no Mercado Livre (<strong>${brlG(a.custo / META)} por grama de proteína</strong>, ${brl(a.custo)} a cada ${META}g).${sel ? `<br>${sel}` : ''}${b && !p ? `<br><span style="color:#9a9ca4;font-size:13px;">Outra marca: ${esc(nomeProd(b))}, ${brl(b.preco)}</span>` : ''}`,
     btnTxt: `Ver ${esc(a.marca)} por ${brl(a.preco)} no Mercado Livre →`,
     nota: `Preço visto em ${dataBR(ultimaColeta)} às ${horaBR(ultimaColeta)}. Pode mudar no Mercado Livre.`,
   });
@@ -531,7 +533,7 @@ function promo(chave, precoHoje) {
 }
 
 // Mini-gráfico (sparkline) do histórico: linha cinza (de-ênfase), tracejado = preço normal,
-// ponto verde = hoje. Cada dia tem área de hover com <title> (data + preço). Sem JS: é SVG puro.
+// ponto verde = hoje. Sem <title> por dia: centenas deles poluíam o texto que robôs/IA leem (o resumo fica no aria-label).
 const diaMes = d => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 function spark(chave, precoHoje, { w = 92, h = 26, nome = '' } = {}) {
   const hist = historico[chave] || {};
@@ -544,7 +546,7 @@ function spark(chave, precoHoje, { w = 92, h = 26, nome = '' } = {}) {
   const y = v => hi === lo ? h / 2 : pad + ((hi - v) * (h - 2 * pad)) / (hi - lo);
   const pts = vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const passo = (w - 2 * pad) / (vals.length - 1);
-  const hits = vals.map((v, i) => `<rect x="${(x(i) - passo / 2).toFixed(1)}" y="0" width="${passo.toFixed(1)}" height="${h}" fill="transparent"><title>${diaMes(dias[i])}: ${brl(v)}</title></rect>`).join('');
+  const hits = vals.map((v, i) => `<rect x="${(x(i) - passo / 2).toFixed(1)}" y="0" width="${passo.toFixed(1)}" height="${h}" fill="transparent" data-t="${diaMes(dias[i])}: ${brl(v)}"/>`).join('');
   const ult = vals.length - 1;
   const svg = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Preço de ${esc(nome)} nos últimos ${vals.length} dias: de ${brl(Math.min(...vals))} a ${brl(Math.max(...vals))}, hoje ${brl(precoHoje)}" style="vertical-align:middle;overflow:visible">${p ? `<line x1="${pad}" x2="${w - pad}" y1="${y(p.normal).toFixed(1)}" y2="${y(p.normal).toFixed(1)}" stroke="#4a4c54" stroke-width="1" stroke-dasharray="2 3"/>` : ''}<polyline points="${pts}" fill="none" stroke="#7a7c84" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(ult).toFixed(1)}" cy="${y(vals[ult]).toFixed(1)}" r="3.5" fill="#c8f135" stroke="#18191d" stroke-width="2"/>${hits}</svg>`;
   let txt = '';
@@ -1066,28 +1068,28 @@ ${lista.map((w, i) => `<tr><td class="pos">${i + 1}º</td><td>${foto('w' + w.id)
   const media = frescos.reduce((s, w) => s + g(w), 0) / frescos.length;
   const caro = frescos[frescos.length - 1];
   const faqs = [
-    { q: 'Quanto custa 1g de proteína no whey?', a: `Hoje vai de <strong>${brl(g(l))}</strong> (${esc(nomeProd(l))}) a ${brl(g(caro))} (${esc(nomeProd(caro))}) por grama de proteína. A média dos ${frescos.length} wheys que acompanhamos é ${brl(media)}.` },
-    { q: 'Como calcular o preço por grama de proteína do whey?', a: `Divida o preço do pote pela proteína total do pote. Proteína total = proteína por dose × número de doses. Exemplo: ${esc(nomeProd(l))} custa ${brl(l.preco)} e tem ${l.prot_por_dose}g × ${l.num_doses} doses = ${Math.round(l.prot_por_dose * l.num_doses)}g de proteína, ou seja, ${brl(g(l))} por grama.` },
-    { q: 'Qual o whey mais barato por grama de proteína?', a: `Em ${dataBR(ultimaColeta)}, é o <strong>${esc(nomeProd(l))}</strong>, a ${brl(g(l))} por grama de proteína (${brl(l.preco)} o pote).` },
+    { q: 'Quanto custa 1g de proteína no whey?', a: `Hoje vai de <strong>${brlG(g(l))}</strong> (${esc(nomeProd(l))}) a ${brlG(g(caro))} (${esc(nomeProd(caro))}) por grama de proteína. A média dos ${frescos.length} wheys que acompanhamos é ${brlG(media)}.` },
+    { q: 'Como calcular o preço por grama de proteína do whey?', a: `Divida o preço do pote pela proteína total do pote. Proteína total = proteína por dose × número de doses. Exemplo: ${esc(nomeProd(l))} custa ${brl(l.preco)} e tem ${l.prot_por_dose}g × ${l.num_doses} doses = ${Math.round(l.prot_por_dose * l.num_doses)}g de proteína, ou seja, ${brlG(g(l))} por grama.` },
+    { q: 'Qual o whey mais barato por grama de proteína?', a: `Em ${dataBR(ultimaColeta)}, é o <strong>${esc(nomeProd(l))}</strong>, a ${brlG(g(l))} por grama de proteína (${brl(l.preco)} o pote).` },
     { q: 'Por que não comparar só o preço do pote?', a: 'Porque cada whey tem uma quantidade diferente de proteína por dose e de doses por pote. Um pote mais barato pode entregar menos proteína e sair mais caro por grama.' },
   ];
   const tabG = `<div class="tabela-wrap"><table class="tabela"><thead><tr><th>#</th><th>Whey</th><th>Pote</th><th>Proteína no pote</th><th>R$ por g de proteína</th><th></th></tr></thead><tbody>
-${frescos.slice(0, 15).map((w, i) => `<tr><td class="pos">${i + 1}º</td><td>${foto('w' + w.id)}<strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${w.prot_por_dose}g por dose de ${w.dose_g}g</small></td><td>${brl(w.preco)}</td><td>${Math.round(w.prot_por_dose * w.num_doses)}g</td><td class="custo">${brl(g(w))}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
+${frescos.slice(0, 15).map((w, i) => `<tr><td class="pos">${i + 1}º</td><td>${foto('w' + w.id)}<strong>${esc(nomeProd(w))}</strong><br><small>${w.peso_g}g · ${w.prot_por_dose}g por dose de ${w.dose_g}g</small></td><td>${brl(w.preco)}</td><td>${Math.round(w.prot_por_dose * w.num_doses)}g</td><td class="custo">${brlG(g(w))}</td><td>${btnML(w, 'Comprar →', { pos: i + 1, local: 'tabela' })}</td></tr>`).join('\n')}
 </tbody></table></div>`;
   geradas.push({ url, curto: 'Preço por grama de proteína', tipo: 'conceito' });
   paginas.push(() => ({
     url,
     html: pagina({
       url, tag: 'Como comparar',
-      titulo: `Quanto custa 1g de proteína no whey? Ranking por preço por grama (${MesCurto})`,
-      descricao: `Hoje o grama de proteína no whey custa de ${brl(g(l))} a ${brl(g(caro))}. Veja o cálculo e o ranking dos wheys pelo preço por grama de proteína, com preços do Mercado Livre.`,
+      titulo: `Whey mais barato por grama de proteína: ${l.marca} a ${brlG(g(l))}/g (${MesCurto})`,
+      descricao: `Hoje o grama de proteína no whey custa de ${brlG(g(l))} a ${brlG(g(caro))}. Veja o cálculo e o ranking dos wheys pelo preço por grama de proteína, com preços do Mercado Livre.`,
       h1: `Quanto custa <em>1g de proteína</em> no whey?`,
       corpo: `  ${blocoRR({ data: dataBR(ultimaColeta), link: l.link_ml, nome: nomeProd(l), marca: l.marca,
-        texto: `<strong>Quanto custa 1g de proteína no whey?</strong> Hoje, de <strong>${brl(g(l))}</strong> a ${brl(g(caro))}. O mais barato por grama é o <strong>${esc(nomeProd(l))}</strong>: ${brl(l.preco)} o pote com ${Math.round(l.prot_por_dose * l.num_doses)}g de proteína. A média dos ${frescos.length} wheys que acompanhamos é ${brl(media)} por grama.`,
+        texto: `<strong>Quanto custa 1g de proteína no whey?</strong> Hoje, de <strong>${brlG(g(l))}</strong> a ${brlG(g(caro))}. O mais barato por grama é o <strong>${esc(nomeProd(l))}</strong>: ${brl(l.preco)} o pote com ${Math.round(l.prot_por_dose * l.num_doses)}g de proteína. A média dos ${frescos.length} wheys que acompanhamos é ${brlG(media)} por grama.`,
         btnTxt: `Ver ${esc(l.marca)} por ${brl(l.preco)} no Mercado Livre →`, nota: `Preços de ${dataBR(ultimaColeta)}. ${NOTA_ML}` })}
   <h2>Como calcular</h2>
   <p><strong>Preço por grama de proteína = preço do pote ÷ (proteína por dose × número de doses).</strong> É a forma justa de comparar wheys: um pote mais barato pode ter menos proteína por dose, menos doses, ou as duas coisas.</p>
-  <p>Exemplo com o líder de hoje: ${brl(l.preco)} ÷ (${l.prot_por_dose}g × ${l.num_doses} doses) = <strong>${brl(g(l))} por grama</strong>, ou ${brl(l.custo)} para cada ${META}g de proteína (uma dose típica).</p>
+  <p>Exemplo com o líder de hoje: ${brl(l.preco)} ÷ (${l.prot_por_dose}g × ${l.num_doses} doses) = <strong>${brlG(g(l))} por grama</strong>, ou ${brl(l.custo)} para cada ${META}g de proteína (uma dose típica).</p>
   <h2>Os 15 wheys mais baratos por grama de proteína</h2>
   ${tabG}
   ${faqHTML(faqs)}
@@ -2672,7 +2674,7 @@ Atualizado em ${dataBR(ultimaColeta)}. Custo para ${META}g de proteína = preço
 ## Respostas de hoje
 - Whey com melhor custo-benefício: ${nomeProd(p1)} (${p1.peso_g}g), ${brl(p1.preco)}, ${brl(p1.custo)} por ${META}g de proteína — ${SITE}/whey/melhor-custo-beneficio
 - Melhor whey para iniciantes: ${nomeProd(p1)}, whey concentrado com ${p1.prot_por_dose}g de proteína por dose — ${SITE}/whey/para-iniciantes
-- Whey mais barato por grama de proteína: ${nomeProd(p1)}, ${brl(p1.custo / META * 100)} por 100g de proteína — ${SITE}/whey/preco-por-grama-de-proteina
+- Whey mais barato por grama de proteína: ${nomeProd(p1)}, ${brlG(p1.custo / META)} por grama de proteína (${brl(p1.custo / META * 100)} por 100g) — ${SITE}/whey/preco-por-grama-de-proteina
 ${(() => { const l = frescos.filter(w => w.comp !== 'amino').sort((x, y) => y.perc - x.perc)[0]; const d = frescos.filter(w => w.comp !== 'amino' && w.perc >= 50).sort((x, y) => y.prot_por_dose - x.prot_por_dose)[0]; return [l && `- Whey com maior porcentagem de proteína: ${nomeProd(l)}, ${l.perc}% (${l.prot_por_dose}g em ${l.dose_g}g) — ${SITE}/whey/porcentagem-de-proteina`, d && `- Whey com mais proteína por dose: ${nomeProd(d)}, ${d.prot_por_dose}g por dose — ${SITE}/whey/mais-proteina-por-dose`].filter(Boolean).join('\n'); })()}
 ${faixasTxt}
 ${c1 ? `- Creatina com melhor custo-benefício: ${nomeCr(c1)}, ${brl(c1.preco)}, ${brl(c1.dose3)} por dose de 3g — ${SITE}/creatina` : ''}
