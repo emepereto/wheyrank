@@ -896,8 +896,8 @@ const puros = frescos.filter(ehWhey);
       url,
       html: pagina({
         url, tag: 'Pote grande',
-        titulo: `Melhor whey 1kg (${MesCurto}): ranking custo-benefício`,
-        descricao: `Hoje o melhor whey de 1kg é o ${nomeProd(lista[0])} (${brl(lista[0].preco)}). Potes de 1kg ranqueados pelo custo real por grama de proteína, preços do Mercado Livre.`,
+        titulo: `Whey protein 1kg (${MesCurto}): ${lista[0].marca} por ${brl(lista[0].preco)} lidera`,
+        descricao: `Melhor whey protein 1kg hoje: ${nomeProd(lista[0])} por ${brl(lista[0].preco)} no Mercado Livre. Potes de 1kg ranqueados pelo custo real por grama de proteína, preços do Mercado Livre.`,
         h1: `Melhor whey de <em>1kg</em>`,
         corpo: `  ${respostaRapida(lista, 'Qual o melhor whey de 1kg?')}
   <p>Potes maiores costumam sair mais baratos por grama, mas não sempre. Aqui estão só os wheys de <strong>1kg ou mais</strong>, ordenados pelo custo real de proteína.</p>
@@ -1989,8 +1989,8 @@ if (pretreinos.length >= 5) {
       arquivo: `pre-treino/${slug(m)}.html`,
       html: pagina({
         url: u, tag: 'Pré-treino por marca', dataMod: ultimaPt,
-        titulo: `Pré-treino ${m}: preço por dose e composição (${MesCurto})`,
-        descricao: `Pré-treino ${m} (${lista.map(p => p.nome).join(', ')}): preço no Mercado Livre, custo por dose, cafeína, beta-alanina e creatina por dose. ${pos}º de ${pretreinos.length} no ranking.`,
+        titulo: `Pré-treino ${m}: ${brl(melhor.preco)} (${brl(melhor.porDose)}/dose), vale a pena? (${MesCurto})`,
+        descricao: `Pré-treino ${m} hoje por ${brl(melhor.preco)} no Mercado Livre, ${pos}º de ${pretreinos.length} no ranking por dose. Veja cafeína, beta-alanina e creatina por dose (${lista.map(p => p.nome).join(', ')}).`,
         h1: `Pré-treino <em>${esc(m)}</em> vale a pena?`,
         corpo: `  <p>O <strong>${esc(nomePt(melhor))}</strong> está em <strong>${pos}º lugar</strong> no ranking de pré-treino por preço por dose, entre ${pretreinos.length} pré-treinos com rótulo conferido. Por dose: ${resumoPt(melhor)}.</p>
   <p style="margin:12px 0;">${btnPt(melhor, `Ver por ${brl(melhor.preco)} no Mercado Livre →`, { pos: 1, local: 'marca' })}</p>
@@ -2400,8 +2400,8 @@ function paginasSup(C, guias, principal) {
       arquivo: `${C.dir}/${slug(m)}.html`,
       html: pagina({
         url: u, tag: `${nomeCurto} por marca`, dataMod: C.ultima,
-        titulo: `${nomeCurto} ${m}: preço e custo real (${MesCurto})`,
-        descricao: `${nomeCurto} ${m}: preço no Mercado Livre e custo por mês de cada versão. ${pos}º de ${C.lista.length} no ranking.`,
+        titulo: `${nomeCurto} ${m}: ${brl(melhor.preco)} (${brl(melhor.mes)}/mês), vale a pena? (${MesCurto})`,
+        descricao: `${nomeCurto} ${m} hoje por ${brl(melhor.preco)} no Mercado Livre (${brl(melhor.mes)} por mês), ${pos}º de ${C.lista.length} no ranking de custo real. Veja todas as versões e se vale a pena.`,
         h1: `${nomeCurto} <em>${esc(m)}</em> vale a pena?`,
         corpo: `  <p>O <strong>${esc(C.nome(melhor))}</strong> está em <strong>${pos}º lugar</strong> no ranking de ${C.singular} pelo custo real, entre ${C.lista.length} opções com ficha conferida. ${C.resumo(melhor)}.</p>
   <p style="margin:12px 0;">${C.btn(melhor, `Ver por ${brl(melhor.preco)} no Mercado Livre →`, { pos: 1, local: 'marca' })}</p>
@@ -2643,6 +2643,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')fechar();});
   // prévia da home com o líder de hoje (1º botão do ML da página = Resposta rápida)
   const ogHome = ogDaPagina({ h1: 'Melhor whey custo-benefício', corpo: html, data: dataBR(ultimaColeta) });
   if (ogHome) html = html.replace(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${ogHome}">`);
+  // ano do título acompanha a data ("melhor whey 2027")
+  html = html.replace(/<title>Melhor Whey Protein d{4}:/, `<title>Melhor Whey Protein ${hojeISO.slice(0, 4)}:`);
   fs.writeFileSync('index.html', comRobots(html));
 }
 
